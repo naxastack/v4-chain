@@ -68,9 +68,12 @@ func (am AppModule) ExportGenesis(ctx sdk.Context, cdc codec.JSONCodec) json.Raw
 	}
 	return cdc.MustMarshalJSON(g)
 }
-func (AppModule) ConsensusVersion() uint64 { return 1 }
+func (AppModule) ConsensusVersion() uint64 { return 2 }
 
 func (am AppModule) EndBlock(ctx context.Context) error {
+	if e := am.keeper.ReconcileSources(sdk.UnwrapSDKContext(ctx)); e != nil {
+		return e
+	}
 	return am.keeper.SealRegistryBlock(sdk.UnwrapSDKContext(ctx))
 }
 

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math/big"
@@ -12,6 +13,9 @@ import (
 	"runtime/debug"
 	"sync"
 	"time"
+
+	"github.com/dydxprotocol/v4-chain/bitcoin-observer/noderuntime"
+	bitcoinconfig "github.com/dydxprotocol/v4-chain/protocol/daemons/bitcoin"
 
 	custommodule "github.com/dydxprotocol/v4-chain/protocol/app/module"
 
@@ -92,6 +96,7 @@ import (
 	capabilitykeeper "github.com/cosmos/ibc-go/modules/capability/keeper"
 	capabilitytypes "github.com/cosmos/ibc-go/modules/capability/types"
 	antetypes "github.com/dydxprotocol/v4-chain/protocol/app/ante/types"
+	btcbankadapter "github.com/dydxprotocol/v4-chain/protocol/x/btcbridge/bankadapter"
 	"github.com/gorilla/mux"
 	"github.com/rakyll/statik/fs"
 	"github.com/spf13/cast"
@@ -365,7 +370,12 @@ type App struct {
 	// closure of all relevant data structures that are shared with various keepers. Daemon services startup is
 	// delayed until after the gRPC service is initialized so that the gRPC service will be available and the daemons
 	// can correctly operate.
-	startDaemons func()
+	startDaemons         func()
+	startBitcoinObserver func()
+	bitcoinObserver      *noderuntime.Runtime
+	bitcoinCancel        context.CancelFunc
+	nodeCloseOnce        sync.Once
+	nodeCloseErr         error
 
 	PriceFeedClient    *pricefeedclient.Client
 	LiquidationsClient *liquidationclient.Client
@@ -523,6 +533,31 @@ func New(
 			return nil
 		},
 	)
+	bitcoinCfg, bitcoinErr := bitcoinconfig.ConfigFromOptions(appOpts, app.ChainID())
+	if bitcoinErr != nil {
+		panic(bitcoinErr)
+	}
+	app.bitcoinObserver, bitcoinErr = noderuntime.New(bitcoinCfg, func(v noderuntime.Snapshot) {
+		logger.Info("BTC_OBSERVER_STATE", "pid", os.Getpid(), "phase", v.Phase,
+			"height", v.Height, "hash", v.Hash, "headers", v.Headers, "filters", v.Filters,
+			"registry_height", v.RegistryHeight, "registry_version", v.RegistryVersion,
+			"events", v.Events, "matched", v.Matched, "evidence", v.Evidence,
+			"indexed_next", v.IndexedNext, "covered_facts", v.Covered, "assembled_candidates", v.Assembled,
+			"header_publication_next", v.HeaderPublicationNext,
+			"heartbeat_ready_local", v.HeartbeatReady, "heartbeat_queued", v.HeartbeatQueued,
+			"source_restarts", v.SourceRestarts, "error", v.Error)
+	})
+	if bitcoinErr != nil {
+		panic(bitcoinErr)
+	}
+	nodeCtx, bitcoinCancel := context.WithCancel(context.Background())
+	app.bitcoinCancel = bitcoinCancel
+	// The callback runs only after API route registration, never in consensus.
+	app.startBitcoinObserver = func() {
+		if err := app.bitcoinObserver.Start(nodeCtx); err != nil {
+			logger.Error("BTC_OBSERVER_START_FAILED", "error", err)
+		}
+	}
 	app.initOracleMetrics(appOpts)
 
 	app.ParamsKeeper = initParamsKeeper(appCodec, cdc, keys[paramstypes.StoreKey], tkeys[paramstypes.TStoreKey])
@@ -561,7 +596,7 @@ func New(
 		app.AccountKeeper,
 	)
 
-	app.BankKeeper = bankkeeper.NewBaseKeeper(
+	bankBase := bankkeeper.NewBaseKeeper(
 		appCodec,
 		runtime.NewKVStoreService(keys[banktypes.StoreKey]),
 		app.AccountKeeper,
@@ -569,6 +604,8 @@ func New(
 		lib.GovModuleAddress.String(),
 		logger,
 	)
+	generalBank, btcIssuerBank := btcbankadapter.New(bankBase, keys[btcbridgetypes.StoreKey])
+	app.BankKeeper = generalBank
 	app.StakingKeeper = stakingkeeper.NewKeeper(
 		appCodec,
 		runtime.NewKVStoreService(keys[stakingtypes.StoreKey]),
@@ -1145,7 +1182,7 @@ func New(
 		},
 	)
 	accountplusModule := accountplusmodule.NewAppModule(appCodec, app.AccountPlusKeeper)
-	app.BtcBridgeKeeper = btcbridgekeeper.NewKeeper(keys[btcbridgetypes.StoreKey])
+	app.BtcBridgeKeeper = btcbridgekeeper.NewKeeper(keys[btcbridgetypes.StoreKey]).WithIssuance(app.AssetsKeeper, btcIssuerBank)
 	btcbridgeModule := btcbridgemodule.NewAppModule(app.BtcBridgeKeeper)
 
 	clobFlags := clobflags.GetClobFlagValuesFromOptions(appOpts)
@@ -1288,7 +1325,9 @@ func New(
 			encodingConfig.TxConfig,
 		),
 		auth.NewAppModule(appCodec, app.AccountKeeper, nil, app.getSubspace(authtypes.ModuleName)),
-		bank.NewAppModule(appCodec, app.BankKeeper, app.AccountKeeper, app.getSubspace(banktypes.ModuleName)),
+		// The SDK migrator asserts BaseKeeper. Keep this restricted concrete copy
+		// private to x/bank; every business module still receives app.BankKeeper.
+		bank.NewAppModule(appCodec, btcbankadapter.ModuleKeeper(bankBase), app.AccountKeeper, app.getSubspace(banktypes.ModuleName)),
 		authzmodule.NewAppModule(appCodec, app.AuthzKeeper, app.AccountKeeper, app.BankKeeper, app.interfaceRegistry),
 		capability.NewAppModule(appCodec, *app.CapabilityKeeper, false),
 		feegrantmodule.NewAppModule(appCodec, app.AccountKeeper, app.BankKeeper, app.FeeGrantKeeper, app.interfaceRegistry),
@@ -1590,8 +1629,8 @@ func New(
 
 	// ProposalHandler setup.
 	prepareProposalHandler, processProposalHandler := app.createProposalHandlers(appFlags, txConfig, appOpts)
-	app.SetPrepareProposal(prepareProposalHandler)
-	app.SetProcessProposal(processProposalHandler)
+	app.SetPrepareProposal(bitcoinconfig.WrapPrepare(prepareProposalHandler, txConfig.TxDecoder(), app.BtcBridgeKeeper, app.bitcoinObserver))
+	app.SetProcessProposal(bitcoinconfig.WrapProcess(processProposalHandler, txConfig.TxDecoder(), app.BtcBridgeKeeper, app.bitcoinObserver))
 
 	app.SetBlockDelayGetter(app.BlockTimeKeeper.GetBlockDelay)
 
@@ -1822,7 +1861,7 @@ func (app *App) initializeRateLimiters() {
 func (app *App) GetBaseApp() *baseapp.BaseApp { return app.BaseApp }
 
 // PreBlocker application updates before each begin block.
-func (app *App) PreBlocker(ctx sdk.Context, _ *abci.RequestFinalizeBlock) (*sdk.ResponsePreBlock, error) {
+func (app *App) PreBlocker(ctx sdk.Context, req *abci.RequestFinalizeBlock) (*sdk.ResponsePreBlock, error) {
 	app.scheduleForkUpgrade(ctx)
 
 	// Set gas meter to the free gas meter.
@@ -1832,6 +1871,25 @@ func (app *App) PreBlocker(ctx sdk.Context, _ *abci.RequestFinalizeBlock) (*sdk.
 	// Note that we don't need to reset the gas meter after the pre-blocker
 	// because Go is pass by value.
 	ctx = ctx.WithGasMeter(antetypes.NewFreeInfiniteGasMeter())
+	if req != nil {
+		var material []sdk.Msg
+		for _, raw := range req.Txs {
+			if tx, e := app.txConfig.TxDecoder()(raw); e == nil {
+				if e := app.BtcBridgeKeeper.ValidateCreditDependencyScope(ctx, tx.GetMsgs()); e != nil {
+					if markErr := app.BtcBridgeKeeper.MarkInvalidCommittedCreditScope(ctx); markErr != nil {
+						return nil, markErr
+					}
+				}
+				material = append(material, tx.GetMsgs()...)
+			}
+		}
+		if err := app.BtcBridgeKeeper.MarkCommittedAdmission(ctx, material); err != nil {
+			if errors.Is(err, btcbridgekeeper.ErrAdmissionHost) || errors.Is(err, btcbridgetypes.ErrStateUnavailable) {
+				return nil, err
+			}
+			ctx.Logger().Error("BTC_COMMITTED_MATERIAL_REJECT", "error", err)
+		}
+	}
 	return app.ModuleManager.PreBlock(ctx)
 }
 
@@ -1978,6 +2036,7 @@ func (app *App) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIConfig
 
 	// Now that the API server has been configured, start the daemons.
 	app.startDaemons()
+	app.startBitcoinObserver()
 }
 
 // RegisterTxService implements the Application.RegisterTxService method.
@@ -2043,16 +2102,54 @@ func (app *App) setAnteHandler(txConfig client.TxConfig) {
 	anteHandler := app.buildAnteHandler(txConfig)
 	// Prevent a cycle between when we create the clob keeper and the ante handler.
 	app.ClobKeeper.SetAnteHandler(anteHandler)
-	app.SetAnteHandler(anteHandler)
+	app.SetAnteHandler(func(ctx sdk.Context, tx sdk.Tx, simulate bool) (sdk.Context, error) {
+		next, err := anteHandler(ctx, tx, simulate)
+		if err == nil {
+			if _, e := bitcoinconfig.Inspect(tx.GetMsgs()); e != nil {
+				return next, e
+			}
+			if e := app.BtcBridgeKeeper.ValidateCreditDependencyScope(next, tx.GetMsgs()); e != nil {
+				return next, e
+			}
+		}
+		if err == nil && ctx.IsCheckTx() && !simulate {
+			if material, e := bitcoinconfig.Inspect(tx.GetMsgs()); e == nil {
+				if view, needs, e := app.BtcBridgeKeeper.ResolveAdmissionMaterial(next, material); e == nil && len(needs) > 0 {
+					_ = app.bitcoinObserver.WarmAdmission(view, needs)
+				}
+			}
+		}
+		return next, err
+	})
 }
 
 // Close invokes an ordered shutdown of routines.
 func (app *App) Close() error {
-	app.BaseApp.Close()
-	if app.oraclePrometheusServer != nil {
-		app.oraclePrometheusServer.Close()
+	app.nodeCloseOnce.Do(func() {
+		if app.bitcoinCancel != nil {
+			app.bitcoinCancel()
+		}
+		var btcErr error
+		if app.bitcoinObserver != nil {
+			btcErr = app.bitcoinObserver.Close()
+			v := app.bitcoinObserver.Snapshot()
+			app.Logger().Info("BTC_OBSERVER_JOINED", "pid", os.Getpid(), "phase", v.Phase, "running", v.Running, "stopped", v.Stopped)
+		}
+		baseErr := app.BaseApp.Close()
+		if app.oraclePrometheusServer != nil {
+			app.oraclePrometheusServer.Close()
+		}
+		app.nodeCloseErr = errors.Join(btcErr, baseErr, app.closeOnce())
+	})
+	return app.nodeCloseErr
+}
+
+// BitcoinObserverStatus returns only a copied diagnostic view, never a Keeper.
+func (app *App) BitcoinObserverStatus() noderuntime.Snapshot {
+	if app.bitcoinObserver == nil {
+		return noderuntime.Snapshot{Phase: "disabled"}
 	}
-	return app.closeOnce()
+	return app.bitcoinObserver.Snapshot()
 }
 
 // RegisterSwaggerAPI registers swagger route with API Server

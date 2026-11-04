@@ -103,6 +103,11 @@ func TestAppIsFullyInitialized(t *testing.T) {
 			tApp := testapp.NewTestAppBuilder(t).WithAppOptions(tc.customFlags).Build()
 			tApp.InitChain()
 			uninitializedFields := getUninitializedStructFields(reflect.ValueOf(*tApp.App))
+			// A fresh application has not started Close and has no close error.
+			// These lifecycle fields must be zero, not artificially initialized.
+			for _, field := range []string{"nodeCloseOnce", "nodeCloseErr"} {
+				require.True(t, reflect.ValueOf(*tApp.App).FieldByName(field).IsZero(), field)
+			}
 
 			expectedUninitializedFields := []string{
 				// Note that the daemon clients are currently hard coded as disabled in GetDefaultTestAppOptions.
@@ -119,6 +124,8 @@ func TestAppIsFullyInitialized(t *testing.T) {
 				// expected. getUninitializedStructFields relies on fields being the non-default and
 				// reports the following as uninitialized.
 				"event",
+				"nodeCloseOnce",
+				"nodeCloseErr",
 			}
 			for _, field := range expectedUninitializedFields {
 				if idx := slices.Index(uninitializedFields, field); idx >= 0 {

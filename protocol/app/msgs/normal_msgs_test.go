@@ -132,6 +132,10 @@ func TestNormalMsgs_Key(t *testing.T) {
 		"/dydxprotocol.btcbridge.MsgRequestDepositAddressResponse",
 		"/dydxprotocol.btcbridge.MsgSubmitHeaders",
 		"/dydxprotocol.btcbridge.MsgSubmitHeadersResponse",
+		"/dydxprotocol.btcbridge.MsgSubmitTxEvidence",
+		"/dydxprotocol.btcbridge.MsgSubmitTxEvidenceResponse",
+		"/dydxprotocol.btcbridge.MsgCreditDeposit",
+		"/dydxprotocol.btcbridge.MsgCreditDepositResponse",
 
 		// clob
 		"/dydxprotocol.clob.MsgBatchCancel",

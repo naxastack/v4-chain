@@ -58,6 +58,7 @@ func (gs GenesisState) Validate() error {
 	}
 
 	assetIdSet := make(map[uint32]struct{})
+	assetsByID := make(map[uint32]Asset)
 	denomSet := make(map[string]struct{})
 	expectedId := uint32(0)
 
@@ -75,6 +76,7 @@ func (gs GenesisState) Validate() error {
 			return ErrInvalidMarketId
 		}
 		assetIdSet[asset.Id] = struct{}{}
+		assetsByID[asset.Id] = asset
 		denomSet[asset.Denom] = struct{}{}
 		expectedId++
 	}
@@ -87,7 +89,7 @@ func (gs GenesisState) Validate() error {
 		if _, exists := policyIds[policy.AssetId]; exists {
 			return ErrAssetPolicyAlreadyExists
 		}
-		if err := ValidateAssetPolicy(policy); err != nil {
+		if err := ValidateAssetPolicyForAsset(assetsByID[policy.AssetId], policy); err != nil {
 			return err
 		}
 		policyIds[policy.AssetId] = struct{}{}

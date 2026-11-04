@@ -26,7 +26,7 @@ var (
 )
 
 func DefaultParams() Params {
-	return Params{Enabled: false, Network: "regtest", RuleVersion: 1, MaxBatch: 128, MaxRecords: 100000, MaxRollback: 128}
+	return Params{Enabled: false, Network: "regtest", RuleVersion: 1, MaxBatch: 128, MaxRecords: 100000, MaxRollback: 128, Evidence: DefaultEvidenceParams()}
 }
 func DefaultGenesis() *GenesisState { return &GenesisState{Params: DefaultParams()} }
 func (p Params) HeaderConfig() headers.Config {
@@ -37,14 +37,40 @@ func (p Params) Validate() error {
 		return fmt.Errorf("only isolated regtest rule 1 is supported")
 	}
 	_, e := headers.New(p.HeaderConfig())
-	return e
+	if e != nil {
+		return e
+	}
+	ep := p.EffectiveEvidenceParams()
+	if ep.Enabled && !p.Enabled {
+		return errors.New("evidence cannot enable a disabled header module")
+	}
+	if e := ep.Validate(); e != nil {
+		return e
+	}
+	if e := p.EffectiveAdmissionParams().Validate(); e != nil {
+		return e
+	}
+	ip := p.EffectiveIssuanceParams()
+	if ip.Enabled && (!p.Enabled || !ep.Enabled) {
+		return errors.New("issuance requires enabled headers and evidence")
+	}
+	return ip.Validate()
 }
 func (g GenesisState) Validate() error {
+	if g.MigrateLegacyFacts && (len(g.IssuanceSnapshot) > 0 || !g.Params.EffectiveIssuanceParams().Enabled || g.Evidence == nil || len(g.Evidence.Snapshot) == 0) {
+		return errors.New("legacy fact migration requires enabled issuance, prior evidence and no replacement ledger")
+	}
+	if len(g.IssuanceSnapshot) > 64<<20 {
+		return errors.New("issuance snapshot exceeds 64 MiB")
+	}
 	if e := g.Params.Validate(); e != nil {
 		return e
 	}
 	if len(g.HeaderSnapshot) > 64<<20 {
 		return errors.New("Bitcoin genesis snapshot exceeds 64 MiB")
+	}
+	if g.Evidence != nil && (len(g.Evidence.Snapshot) > 64<<20 || (g.Evidence.MigrateLegacy && len(g.Evidence.Snapshot) == 0)) {
+		return errors.New("invalid evidence genesis snapshot/migration")
 	}
 	if g.Registry != nil {
 		if _, e := g.Registry.Config.Core(g.Registry.Config.NaxaChainId); e != nil {
@@ -77,7 +103,9 @@ func (m MsgSubmitHeaders) ValidateBasic() error {
 	return nil
 }
 func RegisterCodec(cdc *codec.LegacyAmino) {
+	cdc.RegisterConcrete(&MsgCreditDeposit{}, "naxa/btcbridge/credit-deposit", nil)
 	cdc.RegisterConcrete(&MsgSubmitHeaders{}, "naxa/btcbridge/submit-headers", nil)
+	cdc.RegisterConcrete(&MsgSubmitTxEvidence{}, "naxa/btcbridge/submit-tx-evidence", nil)
 	cdc.RegisterConcrete(&MsgRequestDepositAddress{}, "naxa/btcbridge/request-deposit-address", nil)
 	cdc.RegisterConcrete(&MsgFinalizeDepositAddress{}, "naxa/btcbridge/finalize-deposit-address", nil)
 }

@@ -38,13 +38,23 @@ type SubmitResult struct {
 	Transition       headers.Transition
 	RecoveryRequired bool
 }
-type Keeper struct{ storeKey storetypes.StoreKey }
+type Keeper struct {
+	storeKey storetypes.StoreKey
+	assets   AssetReader
+	bank     IssuerBank
+}
 
 func NewKeeper(key storetypes.StoreKey) Keeper {
 	if key == nil {
 		panic("nil Bitcoin header store key")
 	}
 	return Keeper{storeKey: key}
+}
+
+// WithIssuance installs only the private issuance capability, never a raw bank.
+func (k Keeper) WithIssuance(assets AssetReader, bank IssuerBank) Keeper {
+	k.assets, k.bank = assets, bank
+	return k
 }
 func validateParams(p Params) error {
 	if p.RuleVersion != 1 || p.Headers.Network != "regtest" {
@@ -164,6 +174,9 @@ func (k Keeper) SubmitHeaders(ctx sdk.Context, batch [][]byte) (SubmitResult, er
 	if len(batch) < 1 || len(batch) > 128 {
 		return SubmitResult{}, errors.New("header batch must contain 1..128 headers")
 	}
+	if e := k.checkOtherBTCPhase(ctx, lastEvidenceSubmissionHeight); e != nil {
+		return SubmitResult{}, e
+	}
 	ctx.GasMeter().ConsumeGas(uint64(len(batch))*5000, "Bitcoin header validation budget")
 	cache, write := ctx.CacheContext()
 	c, e := k.chain(cache, false)
@@ -180,6 +193,9 @@ func (k Keeper) SubmitHeaders(ctx sdk.Context, batch [][]byte) (SubmitResult, er
 	}
 	result := SubmitResult{Tip: c.Tip(), Transition: transition, RecoveryRequired: recovery}
 	if len(transition.Removed) > 0 {
+		if e := k.startSourceReconcile(cache); e != nil {
+			return SubmitResult{}, e
+		}
 		if e := k.reconcileRegistry(cache, c); e != nil {
 			return SubmitResult{}, e
 		}
@@ -190,6 +206,9 @@ func (k Keeper) SubmitHeaders(ctx sdk.Context, batch [][]byte) (SubmitResult, er
 			kind = "btc_headers_recovery_required"
 		}
 		cache.EventManager().EmitEvent(sdk.NewEvent(kind, sdk.NewAttribute("height", strconv.FormatInt(int64(result.Tip.Height), 10)), sdk.NewAttribute("hash", result.Tip.Hash.String()), sdk.NewAttribute("revision", strconv.FormatUint(result.Tip.Revision, 10))))
+	}
+	if e := k.markBTCPhase(cache, lastHeaderSubmissionHeight); e != nil {
+		return SubmitResult{}, e
 	}
 	write()
 	return result, nil

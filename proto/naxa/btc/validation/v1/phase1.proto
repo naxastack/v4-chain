@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package naxa.btc.validation.v1;
+
+option go_package = "github.com/dydxprotocol/v4-chain/protocol/bitcoin/observation/wire";
+
+// Frozen D10 payload encoding shared by on-chain and observer validation.
+message Position {
+  uint32 height = 1;
+  bytes hash = 2;
+}
+message ScopePayload {
+  string naxa_chain_id = 1;
+  bytes bitcoin_genesis = 2;
+  Position header_base = 3;
+  Position scan_anchor = 4;
+  bytes control_script_digest = 5;
+  uint64 registry_version = 6;
+  uint64 rule_version = 7;
+  uint64 observer_epoch = 8;
+  Position block = 9;
+  bytes parent_hash = 10;
+  bytes previous_scope_id = 11;
+}
+message EvidenceRef {
+  bytes block_hash = 1;
+  uint32 tx_index = 2;
+  bytes txid = 3;
+}
+message ObservedEvent {
+  EvidenceRef evidence = 1;
+  uint32 kind = 2;
+  uint32 io_index = 3;
+}
+message ManifestPayload {
+  bytes scope_id = 1;
+  repeated ObservedEvent events = 2;
+}
+message ScriptSetPayload {
+  bytes bitcoin_genesis = 1;
+  uint64 version = 2;
+  repeated bytes scripts = 3;
+}

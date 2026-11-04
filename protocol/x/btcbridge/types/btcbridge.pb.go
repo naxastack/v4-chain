@@ -34,12 +34,15 @@ const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 
 // Params fixes the isolated Bitcoin header network and resource bounds.
 type Params struct {
-	Enabled     bool   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	Network     string `protobuf:"bytes,2,opt,name=network,proto3" json:"network,omitempty"`
-	RuleVersion uint32 `protobuf:"varint,3,opt,name=rule_version,json=ruleVersion,proto3" json:"rule_version,omitempty"`
-	MaxBatch    uint32 `protobuf:"varint,4,opt,name=max_batch,json=maxBatch,proto3" json:"max_batch,omitempty"`
-	MaxRecords  uint32 `protobuf:"varint,5,opt,name=max_records,json=maxRecords,proto3" json:"max_records,omitempty"`
-	MaxRollback uint32 `protobuf:"varint,6,opt,name=max_rollback,json=maxRollback,proto3" json:"max_rollback,omitempty"`
+	Enabled     bool             `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Network     string           `protobuf:"bytes,2,opt,name=network,proto3" json:"network,omitempty"`
+	RuleVersion uint32           `protobuf:"varint,3,opt,name=rule_version,json=ruleVersion,proto3" json:"rule_version,omitempty"`
+	MaxBatch    uint32           `protobuf:"varint,4,opt,name=max_batch,json=maxBatch,proto3" json:"max_batch,omitempty"`
+	MaxRecords  uint32           `protobuf:"varint,5,opt,name=max_records,json=maxRecords,proto3" json:"max_records,omitempty"`
+	MaxRollback uint32           `protobuf:"varint,6,opt,name=max_rollback,json=maxRollback,proto3" json:"max_rollback,omitempty"`
+	Evidence    *EvidenceParams  `protobuf:"bytes,7,opt,name=evidence,proto3" json:"evidence,omitempty"`
+	Admission   *AdmissionParams `protobuf:"bytes,8,opt,name=admission,proto3" json:"admission,omitempty"`
+	Issuance    *IssuanceParams  `protobuf:"bytes,9,opt,name=issuance,proto3" json:"issuance,omitempty"`
 }
 
 func (m *Params) Reset()         { *m = Params{} }
@@ -117,6 +120,1304 @@ func (m *Params) GetMaxRollback() uint32 {
 	return 0
 }
 
+func (m *Params) GetEvidence() *EvidenceParams {
+	if m != nil {
+		return m.Evidence
+	}
+	return nil
+}
+
+func (m *Params) GetAdmission() *AdmissionParams {
+	if m != nil {
+		return m.Admission
+	}
+	return nil
+}
+
+func (m *Params) GetIssuance() *IssuanceParams {
+	if m != nil {
+		return m.Issuance
+	}
+	return nil
+}
+
+// IssuanceParams bind the isolated test asset and finite issuance limits.
+type IssuanceParams struct {
+	Enabled        bool   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	AssetId        uint32 `protobuf:"varint,2,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`
+	Denom          string `protobuf:"bytes,3,opt,name=denom,proto3" json:"denom,omitempty"`
+	PerOutputSat   int64  `protobuf:"varint,4,opt,name=per_output_sat,json=perOutputSat,proto3" json:"per_output_sat,omitempty"`
+	PerBlockSat    int64  `protobuf:"varint,5,opt,name=per_block_sat,json=perBlockSat,proto3" json:"per_block_sat,omitempty"`
+	WindowSat      int64  `protobuf:"varint,6,opt,name=window_sat,json=windowSat,proto3" json:"window_sat,omitempty"`
+	WindowBlocks   uint64 `protobuf:"varint,7,opt,name=window_blocks,json=windowBlocks,proto3" json:"window_blocks,omitempty"`
+	MaxCredits     uint64 `protobuf:"varint,8,opt,name=max_credits,json=maxCredits,proto3" json:"max_credits,omitempty"`
+	MaxInputs      uint32 `protobuf:"varint,9,opt,name=max_inputs,json=maxInputs,proto3" json:"max_inputs,omitempty"`
+	MaxOutputs     uint32 `protobuf:"varint,10,opt,name=max_outputs,json=maxOutputs,proto3" json:"max_outputs,omitempty"`
+	MaxFactRecords uint64 `protobuf:"varint,11,opt,name=max_fact_records,json=maxFactRecords,proto3" json:"max_fact_records,omitempty"`
+	MaxFactBytes   uint64 `protobuf:"varint,12,opt,name=max_fact_bytes,json=maxFactBytes,proto3" json:"max_fact_bytes,omitempty"`
+	MaxPositions   uint32 `protobuf:"varint,13,opt,name=max_positions,json=maxPositions,proto3" json:"max_positions,omitempty"`
+	MaxSpends      uint32 `protobuf:"varint,14,opt,name=max_spends,json=maxSpends,proto3" json:"max_spends,omitempty"`
+}
+
+func (m *IssuanceParams) Reset()         { *m = IssuanceParams{} }
+func (m *IssuanceParams) String() string { return proto.CompactTextString(m) }
+func (*IssuanceParams) ProtoMessage()    {}
+func (*IssuanceParams) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{1}
+}
+func (m *IssuanceParams) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *IssuanceParams) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_IssuanceParams.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *IssuanceParams) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_IssuanceParams.Merge(m, src)
+}
+func (m *IssuanceParams) XXX_Size() int {
+	return m.Size()
+}
+func (m *IssuanceParams) XXX_DiscardUnknown() {
+	xxx_messageInfo_IssuanceParams.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_IssuanceParams proto.InternalMessageInfo
+
+func (m *IssuanceParams) GetEnabled() bool {
+	if m != nil {
+		return m.Enabled
+	}
+	return false
+}
+
+func (m *IssuanceParams) GetAssetId() uint32 {
+	if m != nil {
+		return m.AssetId
+	}
+	return 0
+}
+
+func (m *IssuanceParams) GetDenom() string {
+	if m != nil {
+		return m.Denom
+	}
+	return ""
+}
+
+func (m *IssuanceParams) GetPerOutputSat() int64 {
+	if m != nil {
+		return m.PerOutputSat
+	}
+	return 0
+}
+
+func (m *IssuanceParams) GetPerBlockSat() int64 {
+	if m != nil {
+		return m.PerBlockSat
+	}
+	return 0
+}
+
+func (m *IssuanceParams) GetWindowSat() int64 {
+	if m != nil {
+		return m.WindowSat
+	}
+	return 0
+}
+
+func (m *IssuanceParams) GetWindowBlocks() uint64 {
+	if m != nil {
+		return m.WindowBlocks
+	}
+	return 0
+}
+
+func (m *IssuanceParams) GetMaxCredits() uint64 {
+	if m != nil {
+		return m.MaxCredits
+	}
+	return 0
+}
+
+func (m *IssuanceParams) GetMaxInputs() uint32 {
+	if m != nil {
+		return m.MaxInputs
+	}
+	return 0
+}
+
+func (m *IssuanceParams) GetMaxOutputs() uint32 {
+	if m != nil {
+		return m.MaxOutputs
+	}
+	return 0
+}
+
+func (m *IssuanceParams) GetMaxFactRecords() uint64 {
+	if m != nil {
+		return m.MaxFactRecords
+	}
+	return 0
+}
+
+func (m *IssuanceParams) GetMaxFactBytes() uint64 {
+	if m != nil {
+		return m.MaxFactBytes
+	}
+	return 0
+}
+
+func (m *IssuanceParams) GetMaxPositions() uint32 {
+	if m != nil {
+		return m.MaxPositions
+	}
+	return 0
+}
+
+func (m *IssuanceParams) GetMaxSpends() uint32 {
+	if m != nil {
+		return m.MaxSpends
+	}
+	return 0
+}
+
+// MsgCreditDeposit cannot override the registered recipient or output amount.
+type MsgCreditDeposit struct {
+	Sender      string          `protobuf:"bytes,1,opt,name=sender,proto3" json:"sender,omitempty"`
+	TxRef       *TxEvidenceRef  `protobuf:"bytes,2,opt,name=tx_ref,json=txRef,proto3" json:"tx_ref,omitempty"`
+	Vout        uint32          `protobuf:"varint,3,opt,name=vout,proto3" json:"vout,omitempty"`
+	PrevoutRefs []TxEvidenceRef `protobuf:"bytes,4,rep,name=prevout_refs,json=prevoutRefs,proto3" json:"prevout_refs"`
+	RuleVersion uint32          `protobuf:"varint,5,opt,name=rule_version,json=ruleVersion,proto3" json:"rule_version,omitempty"`
+}
+
+func (m *MsgCreditDeposit) Reset()         { *m = MsgCreditDeposit{} }
+func (m *MsgCreditDeposit) String() string { return proto.CompactTextString(m) }
+func (*MsgCreditDeposit) ProtoMessage()    {}
+func (*MsgCreditDeposit) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{2}
+}
+func (m *MsgCreditDeposit) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgCreditDeposit) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgCreditDeposit.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgCreditDeposit) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgCreditDeposit.Merge(m, src)
+}
+func (m *MsgCreditDeposit) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgCreditDeposit) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgCreditDeposit.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgCreditDeposit proto.InternalMessageInfo
+
+func (m *MsgCreditDeposit) GetSender() string {
+	if m != nil {
+		return m.Sender
+	}
+	return ""
+}
+
+func (m *MsgCreditDeposit) GetTxRef() *TxEvidenceRef {
+	if m != nil {
+		return m.TxRef
+	}
+	return nil
+}
+
+func (m *MsgCreditDeposit) GetVout() uint32 {
+	if m != nil {
+		return m.Vout
+	}
+	return 0
+}
+
+func (m *MsgCreditDeposit) GetPrevoutRefs() []TxEvidenceRef {
+	if m != nil {
+		return m.PrevoutRefs
+	}
+	return nil
+}
+
+func (m *MsgCreditDeposit) GetRuleVersion() uint32 {
+	if m != nil {
+		return m.RuleVersion
+	}
+	return 0
+}
+
+// CreditView identifies a permanent, exactly-once credit.
+type CreditView struct {
+	BitcoinGenesis []byte         `protobuf:"bytes,1,opt,name=bitcoin_genesis,json=bitcoinGenesis,proto3" json:"bitcoin_genesis,omitempty"`
+	Txid           []byte         `protobuf:"bytes,2,opt,name=txid,proto3" json:"txid,omitempty"`
+	Vout           uint32         `protobuf:"varint,3,opt,name=vout,proto3" json:"vout,omitempty"`
+	Recipient      string         `protobuf:"bytes,4,opt,name=recipient,proto3" json:"recipient,omitempty"`
+	AmountSat      uint64         `protobuf:"varint,5,opt,name=amount_sat,json=amountSat,proto3" json:"amount_sat,omitempty"`
+	Height         uint64         `protobuf:"varint,6,opt,name=height,proto3" json:"height,omitempty"`
+	JournalId      uint64         `protobuf:"varint,7,opt,name=journal_id,json=journalId,proto3" json:"journal_id,omitempty"`
+	FirstEvidence  *TxEvidenceRef `protobuf:"bytes,8,opt,name=first_evidence,json=firstEvidence,proto3" json:"first_evidence,omitempty"`
+}
+
+func (m *CreditView) Reset()         { *m = CreditView{} }
+func (m *CreditView) String() string { return proto.CompactTextString(m) }
+func (*CreditView) ProtoMessage()    {}
+func (*CreditView) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{3}
+}
+func (m *CreditView) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *CreditView) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_CreditView.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *CreditView) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_CreditView.Merge(m, src)
+}
+func (m *CreditView) XXX_Size() int {
+	return m.Size()
+}
+func (m *CreditView) XXX_DiscardUnknown() {
+	xxx_messageInfo_CreditView.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_CreditView proto.InternalMessageInfo
+
+func (m *CreditView) GetBitcoinGenesis() []byte {
+	if m != nil {
+		return m.BitcoinGenesis
+	}
+	return nil
+}
+
+func (m *CreditView) GetTxid() []byte {
+	if m != nil {
+		return m.Txid
+	}
+	return nil
+}
+
+func (m *CreditView) GetVout() uint32 {
+	if m != nil {
+		return m.Vout
+	}
+	return 0
+}
+
+func (m *CreditView) GetRecipient() string {
+	if m != nil {
+		return m.Recipient
+	}
+	return ""
+}
+
+func (m *CreditView) GetAmountSat() uint64 {
+	if m != nil {
+		return m.AmountSat
+	}
+	return 0
+}
+
+func (m *CreditView) GetHeight() uint64 {
+	if m != nil {
+		return m.Height
+	}
+	return 0
+}
+
+func (m *CreditView) GetJournalId() uint64 {
+	if m != nil {
+		return m.JournalId
+	}
+	return 0
+}
+
+func (m *CreditView) GetFirstEvidence() *TxEvidenceRef {
+	if m != nil {
+		return m.FirstEvidence
+	}
+	return nil
+}
+
+// MsgCreditDepositResponse does not emit a second credit on a duplicate.
+type MsgCreditDepositResponse struct {
+	Credit          *CreditView `protobuf:"bytes,1,opt,name=credit,proto3" json:"credit,omitempty"`
+	AlreadyCredited bool        `protobuf:"varint,2,opt,name=already_credited,json=alreadyCredited,proto3" json:"already_credited,omitempty"`
+}
+
+func (m *MsgCreditDepositResponse) Reset()         { *m = MsgCreditDepositResponse{} }
+func (m *MsgCreditDepositResponse) String() string { return proto.CompactTextString(m) }
+func (*MsgCreditDepositResponse) ProtoMessage()    {}
+func (*MsgCreditDepositResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{4}
+}
+func (m *MsgCreditDepositResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgCreditDepositResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgCreditDepositResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgCreditDepositResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgCreditDepositResponse.Merge(m, src)
+}
+func (m *MsgCreditDepositResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgCreditDepositResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgCreditDepositResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgCreditDepositResponse proto.InternalMessageInfo
+
+func (m *MsgCreditDepositResponse) GetCredit() *CreditView {
+	if m != nil {
+		return m.Credit
+	}
+	return nil
+}
+
+func (m *MsgCreditDepositResponse) GetAlreadyCredited() bool {
+	if m != nil {
+		return m.AlreadyCredited
+	}
+	return false
+}
+
+// OutputClassification is a preview, never proof of unspentness or minting.
+type OutputClassification struct {
+	Vout                    uint32   `protobuf:"varint,1,opt,name=vout,proto3" json:"vout,omitempty"`
+	AmountSat               uint64   `protobuf:"varint,2,opt,name=amount_sat,json=amountSat,proto3" json:"amount_sat,omitempty"`
+	Recipient               string   `protobuf:"bytes,3,opt,name=recipient,proto3" json:"recipient,omitempty"`
+	Controlled              bool     `protobuf:"varint,4,opt,name=controlled,proto3" json:"controlled,omitempty"`
+	Reasons                 []string `protobuf:"bytes,5,rep,name=reasons,proto3" json:"reasons,omitempty"`
+	EligibleForCreditChecks bool     `protobuf:"varint,6,opt,name=eligible_for_credit_checks,json=eligibleForCreditChecks,proto3" json:"eligible_for_credit_checks,omitempty"`
+}
+
+func (m *OutputClassification) Reset()         { *m = OutputClassification{} }
+func (m *OutputClassification) String() string { return proto.CompactTextString(m) }
+func (*OutputClassification) ProtoMessage()    {}
+func (*OutputClassification) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{5}
+}
+func (m *OutputClassification) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *OutputClassification) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_OutputClassification.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *OutputClassification) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_OutputClassification.Merge(m, src)
+}
+func (m *OutputClassification) XXX_Size() int {
+	return m.Size()
+}
+func (m *OutputClassification) XXX_DiscardUnknown() {
+	xxx_messageInfo_OutputClassification.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_OutputClassification proto.InternalMessageInfo
+
+func (m *OutputClassification) GetVout() uint32 {
+	if m != nil {
+		return m.Vout
+	}
+	return 0
+}
+
+func (m *OutputClassification) GetAmountSat() uint64 {
+	if m != nil {
+		return m.AmountSat
+	}
+	return 0
+}
+
+func (m *OutputClassification) GetRecipient() string {
+	if m != nil {
+		return m.Recipient
+	}
+	return ""
+}
+
+func (m *OutputClassification) GetControlled() bool {
+	if m != nil {
+		return m.Controlled
+	}
+	return false
+}
+
+func (m *OutputClassification) GetReasons() []string {
+	if m != nil {
+		return m.Reasons
+	}
+	return nil
+}
+
+func (m *OutputClassification) GetEligibleForCreditChecks() bool {
+	if m != nil {
+		return m.EligibleForCreditChecks
+	}
+	return false
+}
+
+// QueryDepositClassificationRequest supplies exact direct prevout references.
+type QueryDepositClassificationRequest struct {
+	TxRef       *TxEvidenceRef  `protobuf:"bytes,1,opt,name=tx_ref,json=txRef,proto3" json:"tx_ref,omitempty"`
+	PrevoutRefs []TxEvidenceRef `protobuf:"bytes,2,rep,name=prevout_refs,json=prevoutRefs,proto3" json:"prevout_refs"`
+}
+
+func (m *QueryDepositClassificationRequest) Reset()         { *m = QueryDepositClassificationRequest{} }
+func (m *QueryDepositClassificationRequest) String() string { return proto.CompactTextString(m) }
+func (*QueryDepositClassificationRequest) ProtoMessage()    {}
+func (*QueryDepositClassificationRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{6}
+}
+func (m *QueryDepositClassificationRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryDepositClassificationRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryDepositClassificationRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryDepositClassificationRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryDepositClassificationRequest.Merge(m, src)
+}
+func (m *QueryDepositClassificationRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryDepositClassificationRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryDepositClassificationRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryDepositClassificationRequest proto.InternalMessageInfo
+
+func (m *QueryDepositClassificationRequest) GetTxRef() *TxEvidenceRef {
+	if m != nil {
+		return m.TxRef
+	}
+	return nil
+}
+
+func (m *QueryDepositClassificationRequest) GetPrevoutRefs() []TxEvidenceRef {
+	if m != nil {
+		return m.PrevoutRefs
+	}
+	return nil
+}
+
+// QueryDepositClassificationResponse keeps preview and admission separate.
+type QueryDepositClassificationResponse struct {
+	Kind              string                 `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	Outputs           []OutputClassification `protobuf:"bytes,2,rep,name=outputs,proto3" json:"outputs"`
+	FeeKnown          bool                   `protobuf:"varint,3,opt,name=fee_known,json=feeKnown,proto3" json:"fee_known,omitempty"`
+	FeeSat            uint64                 `protobuf:"varint,4,opt,name=fee_sat,json=feeSat,proto3" json:"fee_sat,omitempty"`
+	Tip               *HeaderTip             `protobuf:"bytes,5,opt,name=tip,proto3" json:"tip,omitempty"`
+	RuleVersion       uint32                 `protobuf:"varint,6,opt,name=rule_version,json=ruleVersion,proto3" json:"rule_version,omitempty"`
+	VerificationScope string                 `protobuf:"bytes,7,opt,name=verification_scope,json=verificationScope,proto3" json:"verification_scope,omitempty"`
+}
+
+func (m *QueryDepositClassificationResponse) Reset()         { *m = QueryDepositClassificationResponse{} }
+func (m *QueryDepositClassificationResponse) String() string { return proto.CompactTextString(m) }
+func (*QueryDepositClassificationResponse) ProtoMessage()    {}
+func (*QueryDepositClassificationResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{7}
+}
+func (m *QueryDepositClassificationResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryDepositClassificationResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryDepositClassificationResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryDepositClassificationResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryDepositClassificationResponse.Merge(m, src)
+}
+func (m *QueryDepositClassificationResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryDepositClassificationResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryDepositClassificationResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryDepositClassificationResponse proto.InternalMessageInfo
+
+func (m *QueryDepositClassificationResponse) GetKind() string {
+	if m != nil {
+		return m.Kind
+	}
+	return ""
+}
+
+func (m *QueryDepositClassificationResponse) GetOutputs() []OutputClassification {
+	if m != nil {
+		return m.Outputs
+	}
+	return nil
+}
+
+func (m *QueryDepositClassificationResponse) GetFeeKnown() bool {
+	if m != nil {
+		return m.FeeKnown
+	}
+	return false
+}
+
+func (m *QueryDepositClassificationResponse) GetFeeSat() uint64 {
+	if m != nil {
+		return m.FeeSat
+	}
+	return 0
+}
+
+func (m *QueryDepositClassificationResponse) GetTip() *HeaderTip {
+	if m != nil {
+		return m.Tip
+	}
+	return nil
+}
+
+func (m *QueryDepositClassificationResponse) GetRuleVersion() uint32 {
+	if m != nil {
+		return m.RuleVersion
+	}
+	return 0
+}
+
+func (m *QueryDepositClassificationResponse) GetVerificationScope() string {
+	if m != nil {
+		return m.VerificationScope
+	}
+	return ""
+}
+
+// QueryCreditRequest uses a permanent outpoint, not a changing evidence position.
+type QueryCreditRequest struct {
+	BitcoinGenesis []byte `protobuf:"bytes,1,opt,name=bitcoin_genesis,json=bitcoinGenesis,proto3" json:"bitcoin_genesis,omitempty"`
+	Txid           []byte `protobuf:"bytes,2,opt,name=txid,proto3" json:"txid,omitempty"`
+	Vout           uint32 `protobuf:"varint,3,opt,name=vout,proto3" json:"vout,omitempty"`
+}
+
+func (m *QueryCreditRequest) Reset()         { *m = QueryCreditRequest{} }
+func (m *QueryCreditRequest) String() string { return proto.CompactTextString(m) }
+func (*QueryCreditRequest) ProtoMessage()    {}
+func (*QueryCreditRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{8}
+}
+func (m *QueryCreditRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryCreditRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryCreditRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryCreditRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryCreditRequest.Merge(m, src)
+}
+func (m *QueryCreditRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryCreditRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryCreditRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryCreditRequest proto.InternalMessageInfo
+
+func (m *QueryCreditRequest) GetBitcoinGenesis() []byte {
+	if m != nil {
+		return m.BitcoinGenesis
+	}
+	return nil
+}
+
+func (m *QueryCreditRequest) GetTxid() []byte {
+	if m != nil {
+		return m.Txid
+	}
+	return nil
+}
+
+func (m *QueryCreditRequest) GetVout() uint32 {
+	if m != nil {
+		return m.Vout
+	}
+	return 0
+}
+
+// QueryCreditResponse returns only committed credits.
+type QueryCreditResponse struct {
+	Credit *CreditView `protobuf:"bytes,1,opt,name=credit,proto3" json:"credit,omitempty"`
+}
+
+func (m *QueryCreditResponse) Reset()         { *m = QueryCreditResponse{} }
+func (m *QueryCreditResponse) String() string { return proto.CompactTextString(m) }
+func (*QueryCreditResponse) ProtoMessage()    {}
+func (*QueryCreditResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{9}
+}
+func (m *QueryCreditResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryCreditResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryCreditResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryCreditResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryCreditResponse.Merge(m, src)
+}
+func (m *QueryCreditResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryCreditResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryCreditResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryCreditResponse proto.InternalMessageInfo
+
+func (m *QueryCreditResponse) GetCredit() *CreditView {
+	if m != nil {
+		return m.Credit
+	}
+	return nil
+}
+
+// QueryReserveSummaryRequest reads book accounting.
+type QueryReserveSummaryRequest struct {
+}
+
+func (m *QueryReserveSummaryRequest) Reset()         { *m = QueryReserveSummaryRequest{} }
+func (m *QueryReserveSummaryRequest) String() string { return proto.CompactTextString(m) }
+func (*QueryReserveSummaryRequest) ProtoMessage()    {}
+func (*QueryReserveSummaryRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{10}
+}
+func (m *QueryReserveSummaryRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryReserveSummaryRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryReserveSummaryRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryReserveSummaryRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryReserveSummaryRequest.Merge(m, src)
+}
+func (m *QueryReserveSummaryRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryReserveSummaryRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryReserveSummaryRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryReserveSummaryRequest proto.InternalMessageInfo
+
+// QueryReserveSummaryResponse does not fabricate independent reserve observations.
+type QueryReserveSummaryResponse struct {
+	ReserveSat            uint64     `protobuf:"varint,1,opt,name=reserve_sat,json=reserveSat,proto3" json:"reserve_sat,omitempty"`
+	SupplySat             uint64     `protobuf:"varint,2,opt,name=supply_sat,json=supplySat,proto3" json:"supply_sat,omitempty"`
+	UnissuedSat           uint64     `protobuf:"varint,3,opt,name=unissued_sat,json=unissuedSat,proto3" json:"unissued_sat,omitempty"`
+	DeficitSat            uint64     `protobuf:"varint,4,opt,name=deficit_sat,json=deficitSat,proto3" json:"deficit_sat,omitempty"`
+	Paused                bool       `protobuf:"varint,5,opt,name=paused,proto3" json:"paused,omitempty"`
+	Reconciling           bool       `protobuf:"varint,6,opt,name=reconciling,proto3" json:"reconciling,omitempty"`
+	Reason                string     `protobuf:"bytes,7,opt,name=reason,proto3" json:"reason,omitempty"`
+	ObservedReserveStatus string     `protobuf:"bytes,8,opt,name=observed_reserve_status,json=observedReserveStatus,proto3" json:"observed_reserve_status,omitempty"`
+	Tip                   *HeaderTip `protobuf:"bytes,9,opt,name=tip,proto3" json:"tip,omitempty"`
+	UnissuedAvailableSat  uint64     `protobuf:"varint,10,opt,name=unissued_available_sat,json=unissuedAvailableSat,proto3" json:"unissued_available_sat,omitempty"`
+	UnissuedRestrictedSat uint64     `protobuf:"varint,11,opt,name=unissued_restricted_sat,json=unissuedRestrictedSat,proto3" json:"unissued_restricted_sat,omitempty"`
+}
+
+func (m *QueryReserveSummaryResponse) Reset()         { *m = QueryReserveSummaryResponse{} }
+func (m *QueryReserveSummaryResponse) String() string { return proto.CompactTextString(m) }
+func (*QueryReserveSummaryResponse) ProtoMessage()    {}
+func (*QueryReserveSummaryResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{11}
+}
+func (m *QueryReserveSummaryResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryReserveSummaryResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryReserveSummaryResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryReserveSummaryResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryReserveSummaryResponse.Merge(m, src)
+}
+func (m *QueryReserveSummaryResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryReserveSummaryResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryReserveSummaryResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryReserveSummaryResponse proto.InternalMessageInfo
+
+func (m *QueryReserveSummaryResponse) GetReserveSat() uint64 {
+	if m != nil {
+		return m.ReserveSat
+	}
+	return 0
+}
+
+func (m *QueryReserveSummaryResponse) GetSupplySat() uint64 {
+	if m != nil {
+		return m.SupplySat
+	}
+	return 0
+}
+
+func (m *QueryReserveSummaryResponse) GetUnissuedSat() uint64 {
+	if m != nil {
+		return m.UnissuedSat
+	}
+	return 0
+}
+
+func (m *QueryReserveSummaryResponse) GetDeficitSat() uint64 {
+	if m != nil {
+		return m.DeficitSat
+	}
+	return 0
+}
+
+func (m *QueryReserveSummaryResponse) GetPaused() bool {
+	if m != nil {
+		return m.Paused
+	}
+	return false
+}
+
+func (m *QueryReserveSummaryResponse) GetReconciling() bool {
+	if m != nil {
+		return m.Reconciling
+	}
+	return false
+}
+
+func (m *QueryReserveSummaryResponse) GetReason() string {
+	if m != nil {
+		return m.Reason
+	}
+	return ""
+}
+
+func (m *QueryReserveSummaryResponse) GetObservedReserveStatus() string {
+	if m != nil {
+		return m.ObservedReserveStatus
+	}
+	return ""
+}
+
+func (m *QueryReserveSummaryResponse) GetTip() *HeaderTip {
+	if m != nil {
+		return m.Tip
+	}
+	return nil
+}
+
+func (m *QueryReserveSummaryResponse) GetUnissuedAvailableSat() uint64 {
+	if m != nil {
+		return m.UnissuedAvailableSat
+	}
+	return 0
+}
+
+func (m *QueryReserveSummaryResponse) GetUnissuedRestrictedSat() uint64 {
+	if m != nil {
+		return m.UnissuedRestrictedSat
+	}
+	return 0
+}
+
+// QuerySourceRequest identifies one permanent source outpoint.
+type QuerySourceRequest struct {
+	BitcoinGenesis []byte `protobuf:"bytes,1,opt,name=bitcoin_genesis,json=bitcoinGenesis,proto3" json:"bitcoin_genesis,omitempty"`
+	Txid           []byte `protobuf:"bytes,2,opt,name=txid,proto3" json:"txid,omitempty"`
+	Vout           uint32 `protobuf:"varint,3,opt,name=vout,proto3" json:"vout,omitempty"`
+}
+
+func (m *QuerySourceRequest) Reset()         { *m = QuerySourceRequest{} }
+func (m *QuerySourceRequest) String() string { return proto.CompactTextString(m) }
+func (*QuerySourceRequest) ProtoMessage()    {}
+func (*QuerySourceRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{12}
+}
+func (m *QuerySourceRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QuerySourceRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QuerySourceRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QuerySourceRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QuerySourceRequest.Merge(m, src)
+}
+func (m *QuerySourceRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QuerySourceRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QuerySourceRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QuerySourceRequest proto.InternalMessageInfo
+
+func (m *QuerySourceRequest) GetBitcoinGenesis() []byte {
+	if m != nil {
+		return m.BitcoinGenesis
+	}
+	return nil
+}
+
+func (m *QuerySourceRequest) GetTxid() []byte {
+	if m != nil {
+		return m.Txid
+	}
+	return nil
+}
+
+func (m *QuerySourceRequest) GetVout() uint32 {
+	if m != nil {
+		return m.Vout
+	}
+	return 0
+}
+
+// QuerySourceResponse exposes the source without changing its accounting.
+type QuerySourceResponse struct {
+	AmountSat  uint64 `protobuf:"varint,1,opt,name=amount_sat,json=amountSat,proto3" json:"amount_sat,omitempty"`
+	Active     bool   `protobuf:"varint,2,opt,name=active,proto3" json:"active,omitempty"`
+	Credited   bool   `protobuf:"varint,3,opt,name=credited,proto3" json:"credited,omitempty"`
+	Restricted bool   `protobuf:"varint,4,opt,name=restricted,proto3" json:"restricted,omitempty"`
+	Reason     string `protobuf:"bytes,5,opt,name=reason,proto3" json:"reason,omitempty"`
+}
+
+func (m *QuerySourceResponse) Reset()         { *m = QuerySourceResponse{} }
+func (m *QuerySourceResponse) String() string { return proto.CompactTextString(m) }
+func (*QuerySourceResponse) ProtoMessage()    {}
+func (*QuerySourceResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{13}
+}
+func (m *QuerySourceResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QuerySourceResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QuerySourceResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QuerySourceResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QuerySourceResponse.Merge(m, src)
+}
+func (m *QuerySourceResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QuerySourceResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QuerySourceResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QuerySourceResponse proto.InternalMessageInfo
+
+func (m *QuerySourceResponse) GetAmountSat() uint64 {
+	if m != nil {
+		return m.AmountSat
+	}
+	return 0
+}
+
+func (m *QuerySourceResponse) GetActive() bool {
+	if m != nil {
+		return m.Active
+	}
+	return false
+}
+
+func (m *QuerySourceResponse) GetCredited() bool {
+	if m != nil {
+		return m.Credited
+	}
+	return false
+}
+
+func (m *QuerySourceResponse) GetRestricted() bool {
+	if m != nil {
+		return m.Restricted
+	}
+	return false
+}
+
+func (m *QuerySourceResponse) GetReason() string {
+	if m != nil {
+		return m.Reason
+	}
+	return ""
+}
+
+// QueryJournalRequest uses a sequence cursor, with a hard page limit.
+type QueryJournalRequest struct {
+	AfterId uint64 `protobuf:"varint,1,opt,name=after_id,json=afterId,proto3" json:"after_id,omitempty"`
+	Limit   uint32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+}
+
+func (m *QueryJournalRequest) Reset()         { *m = QueryJournalRequest{} }
+func (m *QueryJournalRequest) String() string { return proto.CompactTextString(m) }
+func (*QueryJournalRequest) ProtoMessage()    {}
+func (*QueryJournalRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{14}
+}
+func (m *QueryJournalRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryJournalRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryJournalRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryJournalRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryJournalRequest.Merge(m, src)
+}
+func (m *QueryJournalRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryJournalRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryJournalRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryJournalRequest proto.InternalMessageInfo
+
+func (m *QueryJournalRequest) GetAfterId() uint64 {
+	if m != nil {
+		return m.AfterId
+	}
+	return 0
+}
+
+func (m *QueryJournalRequest) GetLimit() uint32 {
+	if m != nil {
+		return m.Limit
+	}
+	return 0
+}
+
+// JournalEntry is one immutable provenance operation.
+type JournalEntry struct {
+	Id        uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Operation string `protobuf:"bytes,2,opt,name=operation,proto3" json:"operation,omitempty"`
+	Txid      []byte `protobuf:"bytes,3,opt,name=txid,proto3" json:"txid,omitempty"`
+	Vout      uint32 `protobuf:"varint,4,opt,name=vout,proto3" json:"vout,omitempty"`
+	AmountSat uint64 `protobuf:"varint,5,opt,name=amount_sat,json=amountSat,proto3" json:"amount_sat,omitempty"`
+	Height    uint64 `protobuf:"varint,6,opt,name=height,proto3" json:"height,omitempty"`
+}
+
+func (m *JournalEntry) Reset()         { *m = JournalEntry{} }
+func (m *JournalEntry) String() string { return proto.CompactTextString(m) }
+func (*JournalEntry) ProtoMessage()    {}
+func (*JournalEntry) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{15}
+}
+func (m *JournalEntry) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *JournalEntry) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_JournalEntry.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *JournalEntry) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_JournalEntry.Merge(m, src)
+}
+func (m *JournalEntry) XXX_Size() int {
+	return m.Size()
+}
+func (m *JournalEntry) XXX_DiscardUnknown() {
+	xxx_messageInfo_JournalEntry.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_JournalEntry proto.InternalMessageInfo
+
+func (m *JournalEntry) GetId() uint64 {
+	if m != nil {
+		return m.Id
+	}
+	return 0
+}
+
+func (m *JournalEntry) GetOperation() string {
+	if m != nil {
+		return m.Operation
+	}
+	return ""
+}
+
+func (m *JournalEntry) GetTxid() []byte {
+	if m != nil {
+		return m.Txid
+	}
+	return nil
+}
+
+func (m *JournalEntry) GetVout() uint32 {
+	if m != nil {
+		return m.Vout
+	}
+	return 0
+}
+
+func (m *JournalEntry) GetAmountSat() uint64 {
+	if m != nil {
+		return m.AmountSat
+	}
+	return 0
+}
+
+func (m *JournalEntry) GetHeight() uint64 {
+	if m != nil {
+		return m.Height
+	}
+	return 0
+}
+
+// QueryJournalResponse returns a bounded page.
+type QueryJournalResponse struct {
+	Entries []JournalEntry `protobuf:"bytes,1,rep,name=entries,proto3" json:"entries"`
+	NextId  uint64         `protobuf:"varint,2,opt,name=next_id,json=nextId,proto3" json:"next_id,omitempty"`
+}
+
+func (m *QueryJournalResponse) Reset()         { *m = QueryJournalResponse{} }
+func (m *QueryJournalResponse) String() string { return proto.CompactTextString(m) }
+func (*QueryJournalResponse) ProtoMessage()    {}
+func (*QueryJournalResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{16}
+}
+func (m *QueryJournalResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryJournalResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryJournalResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryJournalResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryJournalResponse.Merge(m, src)
+}
+func (m *QueryJournalResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryJournalResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryJournalResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryJournalResponse proto.InternalMessageInfo
+
+func (m *QueryJournalResponse) GetEntries() []JournalEntry {
+	if m != nil {
+		return m.Entries
+	}
+	return nil
+}
+
+func (m *QueryJournalResponse) GetNextId() uint64 {
+	if m != nil {
+		return m.NextId
+	}
+	return 0
+}
+
+// AdmissionParams are immutable deterministic proposal budgets, not local health.
+type AdmissionParams struct {
+	MaxProofs     uint32 `protobuf:"varint,1,opt,name=max_proofs,json=maxProofs,proto3" json:"max_proofs,omitempty"`
+	MaxNeeds      uint32 `protobuf:"varint,2,opt,name=max_needs,json=maxNeeds,proto3" json:"max_needs,omitempty"`
+	MaxBlocks     uint32 `protobuf:"varint,3,opt,name=max_blocks,json=maxBlocks,proto3" json:"max_blocks,omitempty"`
+	MaxRawTxTotal uint64 `protobuf:"varint,4,opt,name=max_raw_tx_total,json=maxRawTxTotal,proto3" json:"max_raw_tx_total,omitempty"`
+}
+
+func (m *AdmissionParams) Reset()         { *m = AdmissionParams{} }
+func (m *AdmissionParams) String() string { return proto.CompactTextString(m) }
+func (*AdmissionParams) ProtoMessage()    {}
+func (*AdmissionParams) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{17}
+}
+func (m *AdmissionParams) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *AdmissionParams) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_AdmissionParams.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *AdmissionParams) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_AdmissionParams.Merge(m, src)
+}
+func (m *AdmissionParams) XXX_Size() int {
+	return m.Size()
+}
+func (m *AdmissionParams) XXX_DiscardUnknown() {
+	xxx_messageInfo_AdmissionParams.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_AdmissionParams proto.InternalMessageInfo
+
+func (m *AdmissionParams) GetMaxProofs() uint32 {
+	if m != nil {
+		return m.MaxProofs
+	}
+	return 0
+}
+
+func (m *AdmissionParams) GetMaxNeeds() uint32 {
+	if m != nil {
+		return m.MaxNeeds
+	}
+	return 0
+}
+
+func (m *AdmissionParams) GetMaxBlocks() uint32 {
+	if m != nil {
+		return m.MaxBlocks
+	}
+	return 0
+}
+
+func (m *AdmissionParams) GetMaxRawTxTotal() uint64 {
+	if m != nil {
+		return m.MaxRawTxTotal
+	}
+	return 0
+}
+
 // HeaderTip identifies the selected chain and its invalidation revision.
 type HeaderTip struct {
 	Hash         []byte `protobuf:"bytes,1,opt,name=hash,proto3" json:"hash,omitempty"`
@@ -129,7 +1430,7 @@ func (m *HeaderTip) Reset()         { *m = HeaderTip{} }
 func (m *HeaderTip) String() string { return proto.CompactTextString(m) }
 func (*HeaderTip) ProtoMessage()    {}
 func (*HeaderTip) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{1}
+	return fileDescriptor_25d697d922472de2, []int{18}
 }
 func (m *HeaderTip) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -188,16 +1489,19 @@ func (m *HeaderTip) GetLastProgress() int64 {
 
 // GenesisState initializes a disabled module unless explicitly enabled for regtest.
 type GenesisState struct {
-	Params         Params           `protobuf:"bytes,1,opt,name=params,proto3" json:"params"`
-	HeaderSnapshot []byte           `protobuf:"bytes,2,opt,name=header_snapshot,json=headerSnapshot,proto3" json:"header_snapshot,omitempty"`
-	Registry       *RegistryGenesis `protobuf:"bytes,3,opt,name=registry,proto3" json:"registry,omitempty"`
+	Params             Params           `protobuf:"bytes,1,opt,name=params,proto3" json:"params"`
+	HeaderSnapshot     []byte           `protobuf:"bytes,2,opt,name=header_snapshot,json=headerSnapshot,proto3" json:"header_snapshot,omitempty"`
+	Registry           *RegistryGenesis `protobuf:"bytes,3,opt,name=registry,proto3" json:"registry,omitempty"`
+	Evidence           *EvidenceGenesis `protobuf:"bytes,4,opt,name=evidence,proto3" json:"evidence,omitempty"`
+	IssuanceSnapshot   []byte           `protobuf:"bytes,5,opt,name=issuance_snapshot,json=issuanceSnapshot,proto3" json:"issuance_snapshot,omitempty"`
+	MigrateLegacyFacts bool             `protobuf:"varint,6,opt,name=migrate_legacy_facts,json=migrateLegacyFacts,proto3" json:"migrate_legacy_facts,omitempty"`
 }
 
 func (m *GenesisState) Reset()         { *m = GenesisState{} }
 func (m *GenesisState) String() string { return proto.CompactTextString(m) }
 func (*GenesisState) ProtoMessage()    {}
 func (*GenesisState) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{2}
+	return fileDescriptor_25d697d922472de2, []int{19}
 }
 func (m *GenesisState) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -247,6 +1551,27 @@ func (m *GenesisState) GetRegistry() *RegistryGenesis {
 	return nil
 }
 
+func (m *GenesisState) GetEvidence() *EvidenceGenesis {
+	if m != nil {
+		return m.Evidence
+	}
+	return nil
+}
+
+func (m *GenesisState) GetIssuanceSnapshot() []byte {
+	if m != nil {
+		return m.IssuanceSnapshot
+	}
+	return nil
+}
+
+func (m *GenesisState) GetMigrateLegacyFacts() bool {
+	if m != nil {
+		return m.MigrateLegacyFacts
+	}
+	return false
+}
+
 // MsgSubmitHeaders binds headers to the configured network and rule version.
 type MsgSubmitHeaders struct {
 	Sender      string   `protobuf:"bytes,1,opt,name=sender,proto3" json:"sender,omitempty"`
@@ -259,7 +1584,7 @@ func (m *MsgSubmitHeaders) Reset()         { *m = MsgSubmitHeaders{} }
 func (m *MsgSubmitHeaders) String() string { return proto.CompactTextString(m) }
 func (*MsgSubmitHeaders) ProtoMessage()    {}
 func (*MsgSubmitHeaders) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{3}
+	return fileDescriptor_25d697d922472de2, []int{20}
 }
 func (m *MsgSubmitHeaders) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -330,7 +1655,7 @@ func (m *MsgSubmitHeadersResponse) Reset()         { *m = MsgSubmitHeadersRespon
 func (m *MsgSubmitHeadersResponse) String() string { return proto.CompactTextString(m) }
 func (*MsgSubmitHeadersResponse) ProtoMessage()    {}
 func (*MsgSubmitHeadersResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{4}
+	return fileDescriptor_25d697d922472de2, []int{21}
 }
 func (m *MsgSubmitHeadersResponse) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -409,7 +1734,7 @@ func (m *QueryStatusRequest) Reset()         { *m = QueryStatusRequest{} }
 func (m *QueryStatusRequest) String() string { return proto.CompactTextString(m) }
 func (*QueryStatusRequest) ProtoMessage()    {}
 func (*QueryStatusRequest) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{5}
+	return fileDescriptor_25d697d922472de2, []int{22}
 }
 func (m *QueryStatusRequest) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -451,7 +1776,7 @@ func (m *QueryStatusResponse) Reset()         { *m = QueryStatusResponse{} }
 func (m *QueryStatusResponse) String() string { return proto.CompactTextString(m) }
 func (*QueryStatusResponse) ProtoMessage()    {}
 func (*QueryStatusResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{6}
+	return fileDescriptor_25d697d922472de2, []int{23}
 }
 func (m *QueryStatusResponse) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -524,7 +1849,7 @@ func (m *QueryHeaderRequest) Reset()         { *m = QueryHeaderRequest{} }
 func (m *QueryHeaderRequest) String() string { return proto.CompactTextString(m) }
 func (*QueryHeaderRequest) ProtoMessage()    {}
 func (*QueryHeaderRequest) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{7}
+	return fileDescriptor_25d697d922472de2, []int{24}
 }
 func (m *QueryHeaderRequest) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -575,7 +1900,7 @@ func (m *QueryHeaderResponse) Reset()         { *m = QueryHeaderResponse{} }
 func (m *QueryHeaderResponse) String() string { return proto.CompactTextString(m) }
 func (*QueryHeaderResponse) ProtoMessage()    {}
 func (*QueryHeaderResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{8}
+	return fileDescriptor_25d697d922472de2, []int{25}
 }
 func (m *QueryHeaderResponse) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -668,7 +1993,7 @@ func (m *ApprovedAddress) Reset()         { *m = ApprovedAddress{} }
 func (m *ApprovedAddress) String() string { return proto.CompactTextString(m) }
 func (*ApprovedAddress) ProtoMessage()    {}
 func (*ApprovedAddress) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{9}
+	return fileDescriptor_25d697d922472de2, []int{26}
 }
 func (m *ApprovedAddress) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -763,7 +2088,7 @@ func (m *RegistryConfig) Reset()         { *m = RegistryConfig{} }
 func (m *RegistryConfig) String() string { return proto.CompactTextString(m) }
 func (*RegistryConfig) ProtoMessage()    {}
 func (*RegistryConfig) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{10}
+	return fileDescriptor_25d697d922472de2, []int{27}
 }
 func (m *RegistryConfig) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -865,7 +2190,7 @@ func (m *RegistryGenesis) Reset()         { *m = RegistryGenesis{} }
 func (m *RegistryGenesis) String() string { return proto.CompactTextString(m) }
 func (*RegistryGenesis) ProtoMessage()    {}
 func (*RegistryGenesis) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{11}
+	return fileDescriptor_25d697d922472de2, []int{28}
 }
 func (m *RegistryGenesis) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -919,7 +2244,7 @@ func (m *MsgRequestDepositAddress) Reset()         { *m = MsgRequestDepositAddre
 func (m *MsgRequestDepositAddress) String() string { return proto.CompactTextString(m) }
 func (*MsgRequestDepositAddress) ProtoMessage()    {}
 func (*MsgRequestDepositAddress) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{12}
+	return fileDescriptor_25d697d922472de2, []int{29}
 }
 func (m *MsgRequestDepositAddress) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -982,7 +2307,7 @@ func (m *MsgFinalizeDepositAddress) Reset()         { *m = MsgFinalizeDepositAdd
 func (m *MsgFinalizeDepositAddress) String() string { return proto.CompactTextString(m) }
 func (*MsgFinalizeDepositAddress) ProtoMessage()    {}
 func (*MsgFinalizeDepositAddress) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{13}
+	return fileDescriptor_25d697d922472de2, []int{30}
 }
 func (m *MsgFinalizeDepositAddress) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -1078,7 +2403,7 @@ func (m *DepositAddressView) Reset()         { *m = DepositAddressView{} }
 func (m *DepositAddressView) String() string { return proto.CompactTextString(m) }
 func (*DepositAddressView) ProtoMessage()    {}
 func (*DepositAddressView) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{14}
+	return fileDescriptor_25d697d922472de2, []int{31}
 }
 func (m *DepositAddressView) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -1285,7 +2610,7 @@ func (m *MsgRequestDepositAddressResponse) Reset()         { *m = MsgRequestDepo
 func (m *MsgRequestDepositAddressResponse) String() string { return proto.CompactTextString(m) }
 func (*MsgRequestDepositAddressResponse) ProtoMessage()    {}
 func (*MsgRequestDepositAddressResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{15}
+	return fileDescriptor_25d697d922472de2, []int{32}
 }
 func (m *MsgRequestDepositAddressResponse) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -1338,7 +2663,7 @@ func (m *MsgFinalizeDepositAddressResponse) Reset()         { *m = MsgFinalizeDe
 func (m *MsgFinalizeDepositAddressResponse) String() string { return proto.CompactTextString(m) }
 func (*MsgFinalizeDepositAddressResponse) ProtoMessage()    {}
 func (*MsgFinalizeDepositAddressResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{16}
+	return fileDescriptor_25d697d922472de2, []int{33}
 }
 func (m *MsgFinalizeDepositAddressResponse) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -1391,7 +2716,7 @@ func (m *QueryDepositAddressRequest) Reset()         { *m = QueryDepositAddressR
 func (m *QueryDepositAddressRequest) String() string { return proto.CompactTextString(m) }
 func (*QueryDepositAddressRequest) ProtoMessage()    {}
 func (*QueryDepositAddressRequest) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{17}
+	return fileDescriptor_25d697d922472de2, []int{34}
 }
 func (m *QueryDepositAddressRequest) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -1445,7 +2770,7 @@ func (m *QueryLookupScriptRequest) Reset()         { *m = QueryLookupScriptReque
 func (m *QueryLookupScriptRequest) String() string { return proto.CompactTextString(m) }
 func (*QueryLookupScriptRequest) ProtoMessage()    {}
 func (*QueryLookupScriptRequest) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{18}
+	return fileDescriptor_25d697d922472de2, []int{35}
 }
 func (m *QueryLookupScriptRequest) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -1504,7 +2829,7 @@ func (m *QueryDepositAddressResponse) Reset()         { *m = QueryDepositAddress
 func (m *QueryDepositAddressResponse) String() string { return proto.CompactTextString(m) }
 func (*QueryDepositAddressResponse) ProtoMessage()    {}
 func (*QueryDepositAddressResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{19}
+	return fileDescriptor_25d697d922472de2, []int{36}
 }
 func (m *QueryDepositAddressResponse) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -1550,7 +2875,7 @@ func (m *QueryLookupScriptResponse) Reset()         { *m = QueryLookupScriptResp
 func (m *QueryLookupScriptResponse) String() string { return proto.CompactTextString(m) }
 func (*QueryLookupScriptResponse) ProtoMessage()    {}
 func (*QueryLookupScriptResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{20}
+	return fileDescriptor_25d697d922472de2, []int{37}
 }
 func (m *QueryLookupScriptResponse) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -1604,7 +2929,7 @@ func (m *ScriptSetPayload) Reset()         { *m = ScriptSetPayload{} }
 func (m *ScriptSetPayload) String() string { return proto.CompactTextString(m) }
 func (*ScriptSetPayload) ProtoMessage()    {}
 func (*ScriptSetPayload) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{21}
+	return fileDescriptor_25d697d922472de2, []int{38}
 }
 func (m *ScriptSetPayload) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -1670,7 +2995,7 @@ func (m *RegistrySnapshotRef) Reset()         { *m = RegistrySnapshotRef{} }
 func (m *RegistrySnapshotRef) String() string { return proto.CompactTextString(m) }
 func (*RegistrySnapshotRef) ProtoMessage()    {}
 func (*RegistrySnapshotRef) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{22}
+	return fileDescriptor_25d697d922472de2, []int{39}
 }
 func (m *RegistrySnapshotRef) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -1765,7 +3090,7 @@ func (m *QueryRegistrySnapshotRequest) Reset()         { *m = QueryRegistrySnaps
 func (m *QueryRegistrySnapshotRequest) String() string { return proto.CompactTextString(m) }
 func (*QueryRegistrySnapshotRequest) ProtoMessage()    {}
 func (*QueryRegistrySnapshotRequest) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{23}
+	return fileDescriptor_25d697d922472de2, []int{40}
 }
 func (m *QueryRegistrySnapshotRequest) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -1824,7 +3149,7 @@ func (m *QueryRegistrySnapshotResponse) Reset()         { *m = QueryRegistrySnap
 func (m *QueryRegistrySnapshotResponse) String() string { return proto.CompactTextString(m) }
 func (*QueryRegistrySnapshotResponse) ProtoMessage()    {}
 func (*QueryRegistrySnapshotResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{24}
+	return fileDescriptor_25d697d922472de2, []int{41}
 }
 func (m *QueryRegistrySnapshotResponse) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -1921,7 +3246,7 @@ func (m *QueryRegistryChangesRequest) Reset()         { *m = QueryRegistryChange
 func (m *QueryRegistryChangesRequest) String() string { return proto.CompactTextString(m) }
 func (*QueryRegistryChangesRequest) ProtoMessage()    {}
 func (*QueryRegistryChangesRequest) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{25}
+	return fileDescriptor_25d697d922472de2, []int{42}
 }
 func (m *QueryRegistryChangesRequest) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -1991,7 +3316,7 @@ func (m *QueryRegistryChangesResponse) Reset()         { *m = QueryRegistryChang
 func (m *QueryRegistryChangesResponse) String() string { return proto.CompactTextString(m) }
 func (*QueryRegistryChangesResponse) ProtoMessage()    {}
 func (*QueryRegistryChangesResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_25d697d922472de2, []int{26}
+	return fileDescriptor_25d697d922472de2, []int{43}
 }
 func (m *QueryRegistryChangesResponse) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -2055,8 +3380,602 @@ func (m *QueryRegistryChangesResponse) GetPagination() *query.PageResponse {
 	return nil
 }
 
+// EvidenceParams are immutable isolated-regtest storage/confirmation limits.
+// Absent legacy configuration is interpreted as disabled, never auto-enabled.
+type EvidenceParams struct {
+	Enabled           bool   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	ConfirmationDepth uint32 `protobuf:"varint,2,opt,name=confirmation_depth,json=confirmationDepth,proto3" json:"confirmation_depth,omitempty"`
+	MaxRecords        uint64 `protobuf:"varint,3,opt,name=max_records,json=maxRecords,proto3" json:"max_records,omitempty"`
+	MaxBytes          uint64 `protobuf:"varint,4,opt,name=max_bytes,json=maxBytes,proto3" json:"max_bytes,omitempty"`
+	MaxPositionRefs   uint32 `protobuf:"varint,5,opt,name=max_position_refs,json=maxPositionRefs,proto3" json:"max_position_refs,omitempty"`
+}
+
+func (m *EvidenceParams) Reset()         { *m = EvidenceParams{} }
+func (m *EvidenceParams) String() string { return proto.CompactTextString(m) }
+func (*EvidenceParams) ProtoMessage()    {}
+func (*EvidenceParams) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{44}
+}
+func (m *EvidenceParams) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *EvidenceParams) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_EvidenceParams.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *EvidenceParams) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_EvidenceParams.Merge(m, src)
+}
+func (m *EvidenceParams) XXX_Size() int {
+	return m.Size()
+}
+func (m *EvidenceParams) XXX_DiscardUnknown() {
+	xxx_messageInfo_EvidenceParams.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_EvidenceParams proto.InternalMessageInfo
+
+func (m *EvidenceParams) GetEnabled() bool {
+	if m != nil {
+		return m.Enabled
+	}
+	return false
+}
+
+func (m *EvidenceParams) GetConfirmationDepth() uint32 {
+	if m != nil {
+		return m.ConfirmationDepth
+	}
+	return 0
+}
+
+func (m *EvidenceParams) GetMaxRecords() uint64 {
+	if m != nil {
+		return m.MaxRecords
+	}
+	return 0
+}
+
+func (m *EvidenceParams) GetMaxBytes() uint64 {
+	if m != nil {
+		return m.MaxBytes
+	}
+	return 0
+}
+
+func (m *EvidenceParams) GetMaxPositionRefs() uint32 {
+	if m != nil {
+		return m.MaxPositionRefs
+	}
+	return 0
+}
+
+// EvidenceGenesis restores a complete audited namespace, not public RPC data.
+type EvidenceGenesis struct {
+	Snapshot      []byte `protobuf:"bytes,1,opt,name=snapshot,proto3" json:"snapshot,omitempty"`
+	MigrateLegacy bool   `protobuf:"varint,2,opt,name=migrate_legacy,json=migrateLegacy,proto3" json:"migrate_legacy,omitempty"`
+}
+
+func (m *EvidenceGenesis) Reset()         { *m = EvidenceGenesis{} }
+func (m *EvidenceGenesis) String() string { return proto.CompactTextString(m) }
+func (*EvidenceGenesis) ProtoMessage()    {}
+func (*EvidenceGenesis) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{45}
+}
+func (m *EvidenceGenesis) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *EvidenceGenesis) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_EvidenceGenesis.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *EvidenceGenesis) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_EvidenceGenesis.Merge(m, src)
+}
+func (m *EvidenceGenesis) XXX_Size() int {
+	return m.Size()
+}
+func (m *EvidenceGenesis) XXX_DiscardUnknown() {
+	xxx_messageInfo_EvidenceGenesis.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_EvidenceGenesis proto.InternalMessageInfo
+
+func (m *EvidenceGenesis) GetSnapshot() []byte {
+	if m != nil {
+		return m.Snapshot
+	}
+	return nil
+}
+
+func (m *EvidenceGenesis) GetMigrateLegacy() bool {
+	if m != nil {
+		return m.MigrateLegacy
+	}
+	return false
+}
+
+// TxEvidenceRef uses raw Bitcoin hash bytes; it is not an ownership claim.
+type TxEvidenceRef struct {
+	BitcoinGenesis []byte `protobuf:"bytes,1,opt,name=bitcoin_genesis,json=bitcoinGenesis,proto3" json:"bitcoin_genesis,omitempty"`
+	BlockHash      []byte `protobuf:"bytes,2,opt,name=block_hash,json=blockHash,proto3" json:"block_hash,omitempty"`
+	TxIndex        uint32 `protobuf:"varint,3,opt,name=tx_index,json=txIndex,proto3" json:"tx_index,omitempty"`
+	Txid           []byte `protobuf:"bytes,4,opt,name=txid,proto3" json:"txid,omitempty"`
+}
+
+func (m *TxEvidenceRef) Reset()         { *m = TxEvidenceRef{} }
+func (m *TxEvidenceRef) String() string { return proto.CompactTextString(m) }
+func (*TxEvidenceRef) ProtoMessage()    {}
+func (*TxEvidenceRef) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{46}
+}
+func (m *TxEvidenceRef) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *TxEvidenceRef) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_TxEvidenceRef.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *TxEvidenceRef) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_TxEvidenceRef.Merge(m, src)
+}
+func (m *TxEvidenceRef) XXX_Size() int {
+	return m.Size()
+}
+func (m *TxEvidenceRef) XXX_DiscardUnknown() {
+	xxx_messageInfo_TxEvidenceRef.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_TxEvidenceRef proto.InternalMessageInfo
+
+func (m *TxEvidenceRef) GetBitcoinGenesis() []byte {
+	if m != nil {
+		return m.BitcoinGenesis
+	}
+	return nil
+}
+
+func (m *TxEvidenceRef) GetBlockHash() []byte {
+	if m != nil {
+		return m.BlockHash
+	}
+	return nil
+}
+
+func (m *TxEvidenceRef) GetTxIndex() uint32 {
+	if m != nil {
+		return m.TxIndex
+	}
+	return 0
+}
+
+func (m *TxEvidenceRef) GetTxid() []byte {
+	if m != nil {
+		return m.Txid
+	}
+	return nil
+}
+
+// MsgSubmitTxEvidence is a paid permissionless transaction-level proof.
+type MsgSubmitTxEvidence struct {
+	Sender         string   `protobuf:"bytes,1,opt,name=sender,proto3" json:"sender,omitempty"`
+	Network        string   `protobuf:"bytes,2,opt,name=network,proto3" json:"network,omitempty"`
+	RuleVersion    uint32   `protobuf:"varint,3,opt,name=rule_version,json=ruleVersion,proto3" json:"rule_version,omitempty"`
+	BitcoinGenesis []byte   `protobuf:"bytes,4,opt,name=bitcoin_genesis,json=bitcoinGenesis,proto3" json:"bitcoin_genesis,omitempty"`
+	BlockHash      []byte   `protobuf:"bytes,5,opt,name=block_hash,json=blockHash,proto3" json:"block_hash,omitempty"`
+	TxIndex        uint32   `protobuf:"varint,6,opt,name=tx_index,json=txIndex,proto3" json:"tx_index,omitempty"`
+	RawTx          []byte   `protobuf:"bytes,7,opt,name=raw_tx,json=rawTx,proto3" json:"raw_tx,omitempty"`
+	MerkleSiblings [][]byte `protobuf:"bytes,8,rep,name=merkle_siblings,json=merkleSiblings,proto3" json:"merkle_siblings,omitempty"`
+}
+
+func (m *MsgSubmitTxEvidence) Reset()         { *m = MsgSubmitTxEvidence{} }
+func (m *MsgSubmitTxEvidence) String() string { return proto.CompactTextString(m) }
+func (*MsgSubmitTxEvidence) ProtoMessage()    {}
+func (*MsgSubmitTxEvidence) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{47}
+}
+func (m *MsgSubmitTxEvidence) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgSubmitTxEvidence) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgSubmitTxEvidence.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgSubmitTxEvidence) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgSubmitTxEvidence.Merge(m, src)
+}
+func (m *MsgSubmitTxEvidence) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgSubmitTxEvidence) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgSubmitTxEvidence.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgSubmitTxEvidence proto.InternalMessageInfo
+
+func (m *MsgSubmitTxEvidence) GetSender() string {
+	if m != nil {
+		return m.Sender
+	}
+	return ""
+}
+
+func (m *MsgSubmitTxEvidence) GetNetwork() string {
+	if m != nil {
+		return m.Network
+	}
+	return ""
+}
+
+func (m *MsgSubmitTxEvidence) GetRuleVersion() uint32 {
+	if m != nil {
+		return m.RuleVersion
+	}
+	return 0
+}
+
+func (m *MsgSubmitTxEvidence) GetBitcoinGenesis() []byte {
+	if m != nil {
+		return m.BitcoinGenesis
+	}
+	return nil
+}
+
+func (m *MsgSubmitTxEvidence) GetBlockHash() []byte {
+	if m != nil {
+		return m.BlockHash
+	}
+	return nil
+}
+
+func (m *MsgSubmitTxEvidence) GetTxIndex() uint32 {
+	if m != nil {
+		return m.TxIndex
+	}
+	return 0
+}
+
+func (m *MsgSubmitTxEvidence) GetRawTx() []byte {
+	if m != nil {
+		return m.RawTx
+	}
+	return nil
+}
+
+func (m *MsgSubmitTxEvidence) GetMerkleSiblings() [][]byte {
+	if m != nil {
+		return m.MerkleSiblings
+	}
+	return nil
+}
+
+// TxEvidenceView separates current inclusion from actual-position/UTXO authority.
+type TxEvidenceView struct {
+	Ref               TxEvidenceRef `protobuf:"bytes,1,opt,name=ref,proto3" json:"ref"`
+	RawTx             []byte        `protobuf:"bytes,2,opt,name=raw_tx,json=rawTx,proto3" json:"raw_tx,omitempty"`
+	MerkleSiblings    [][]byte      `protobuf:"bytes,3,rep,name=merkle_siblings,json=merkleSiblings,proto3" json:"merkle_siblings,omitempty"`
+	InclusionHeight   uint32        `protobuf:"varint,4,opt,name=inclusion_height,json=inclusionHeight,proto3" json:"inclusion_height,omitempty"`
+	HeaderReady       bool          `protobuf:"varint,5,opt,name=header_ready,json=headerReady,proto3" json:"header_ready,omitempty"`
+	Canonical         bool          `protobuf:"varint,6,opt,name=canonical,proto3" json:"canonical,omitempty"`
+	Confirmations     uint64        `protobuf:"varint,7,opt,name=confirmations,proto3" json:"confirmations,omitempty"`
+	Confirmed         bool          `protobuf:"varint,8,opt,name=confirmed,proto3" json:"confirmed,omitempty"`
+	PositionBinding   string        `protobuf:"bytes,9,opt,name=position_binding,json=positionBinding,proto3" json:"position_binding,omitempty"`
+	IssuanceReady     bool          `protobuf:"varint,10,opt,name=issuance_ready,json=issuanceReady,proto3" json:"issuance_ready,omitempty"`
+	VerificationScope string        `protobuf:"bytes,11,opt,name=verification_scope,json=verificationScope,proto3" json:"verification_scope,omitempty"`
+}
+
+func (m *TxEvidenceView) Reset()         { *m = TxEvidenceView{} }
+func (m *TxEvidenceView) String() string { return proto.CompactTextString(m) }
+func (*TxEvidenceView) ProtoMessage()    {}
+func (*TxEvidenceView) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{48}
+}
+func (m *TxEvidenceView) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *TxEvidenceView) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_TxEvidenceView.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *TxEvidenceView) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_TxEvidenceView.Merge(m, src)
+}
+func (m *TxEvidenceView) XXX_Size() int {
+	return m.Size()
+}
+func (m *TxEvidenceView) XXX_DiscardUnknown() {
+	xxx_messageInfo_TxEvidenceView.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_TxEvidenceView proto.InternalMessageInfo
+
+func (m *TxEvidenceView) GetRef() TxEvidenceRef {
+	if m != nil {
+		return m.Ref
+	}
+	return TxEvidenceRef{}
+}
+
+func (m *TxEvidenceView) GetRawTx() []byte {
+	if m != nil {
+		return m.RawTx
+	}
+	return nil
+}
+
+func (m *TxEvidenceView) GetMerkleSiblings() [][]byte {
+	if m != nil {
+		return m.MerkleSiblings
+	}
+	return nil
+}
+
+func (m *TxEvidenceView) GetInclusionHeight() uint32 {
+	if m != nil {
+		return m.InclusionHeight
+	}
+	return 0
+}
+
+func (m *TxEvidenceView) GetHeaderReady() bool {
+	if m != nil {
+		return m.HeaderReady
+	}
+	return false
+}
+
+func (m *TxEvidenceView) GetCanonical() bool {
+	if m != nil {
+		return m.Canonical
+	}
+	return false
+}
+
+func (m *TxEvidenceView) GetConfirmations() uint64 {
+	if m != nil {
+		return m.Confirmations
+	}
+	return 0
+}
+
+func (m *TxEvidenceView) GetConfirmed() bool {
+	if m != nil {
+		return m.Confirmed
+	}
+	return false
+}
+
+func (m *TxEvidenceView) GetPositionBinding() string {
+	if m != nil {
+		return m.PositionBinding
+	}
+	return ""
+}
+
+func (m *TxEvidenceView) GetIssuanceReady() bool {
+	if m != nil {
+		return m.IssuanceReady
+	}
+	return false
+}
+
+func (m *TxEvidenceView) GetVerificationScope() string {
+	if m != nil {
+		return m.VerificationScope
+	}
+	return ""
+}
+
+// MsgSubmitTxEvidenceResponse reports storage only, never a credit receipt.
+type MsgSubmitTxEvidenceResponse struct {
+	Evidence  TxEvidenceView `protobuf:"bytes,1,opt,name=evidence,proto3" json:"evidence"`
+	Duplicate bool           `protobuf:"varint,2,opt,name=duplicate,proto3" json:"duplicate,omitempty"`
+}
+
+func (m *MsgSubmitTxEvidenceResponse) Reset()         { *m = MsgSubmitTxEvidenceResponse{} }
+func (m *MsgSubmitTxEvidenceResponse) String() string { return proto.CompactTextString(m) }
+func (*MsgSubmitTxEvidenceResponse) ProtoMessage()    {}
+func (*MsgSubmitTxEvidenceResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{49}
+}
+func (m *MsgSubmitTxEvidenceResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgSubmitTxEvidenceResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgSubmitTxEvidenceResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgSubmitTxEvidenceResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgSubmitTxEvidenceResponse.Merge(m, src)
+}
+func (m *MsgSubmitTxEvidenceResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgSubmitTxEvidenceResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgSubmitTxEvidenceResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgSubmitTxEvidenceResponse proto.InternalMessageInfo
+
+func (m *MsgSubmitTxEvidenceResponse) GetEvidence() TxEvidenceView {
+	if m != nil {
+		return m.Evidence
+	}
+	return TxEvidenceView{}
+}
+
+func (m *MsgSubmitTxEvidenceResponse) GetDuplicate() bool {
+	if m != nil {
+		return m.Duplicate
+	}
+	return false
+}
+
+// QueryTxEvidenceRequest selects one exact candidate; no unbounded listing.
+type QueryTxEvidenceRequest struct {
+	Network string         `protobuf:"bytes,1,opt,name=network,proto3" json:"network,omitempty"`
+	Ref     *TxEvidenceRef `protobuf:"bytes,2,opt,name=ref,proto3" json:"ref,omitempty"`
+}
+
+func (m *QueryTxEvidenceRequest) Reset()         { *m = QueryTxEvidenceRequest{} }
+func (m *QueryTxEvidenceRequest) String() string { return proto.CompactTextString(m) }
+func (*QueryTxEvidenceRequest) ProtoMessage()    {}
+func (*QueryTxEvidenceRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{50}
+}
+func (m *QueryTxEvidenceRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryTxEvidenceRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryTxEvidenceRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryTxEvidenceRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryTxEvidenceRequest.Merge(m, src)
+}
+func (m *QueryTxEvidenceRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryTxEvidenceRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryTxEvidenceRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryTxEvidenceRequest proto.InternalMessageInfo
+
+func (m *QueryTxEvidenceRequest) GetNetwork() string {
+	if m != nil {
+		return m.Network
+	}
+	return ""
+}
+
+func (m *QueryTxEvidenceRequest) GetRef() *TxEvidenceRef {
+	if m != nil {
+		return m.Ref
+	}
+	return nil
+}
+
+// QueryTxEvidenceResponse preserves orphan audit bytes without issuance rights.
+type QueryTxEvidenceResponse struct {
+	Evidence TxEvidenceView `protobuf:"bytes,1,opt,name=evidence,proto3" json:"evidence"`
+}
+
+func (m *QueryTxEvidenceResponse) Reset()         { *m = QueryTxEvidenceResponse{} }
+func (m *QueryTxEvidenceResponse) String() string { return proto.CompactTextString(m) }
+func (*QueryTxEvidenceResponse) ProtoMessage()    {}
+func (*QueryTxEvidenceResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_25d697d922472de2, []int{51}
+}
+func (m *QueryTxEvidenceResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryTxEvidenceResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryTxEvidenceResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryTxEvidenceResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryTxEvidenceResponse.Merge(m, src)
+}
+func (m *QueryTxEvidenceResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryTxEvidenceResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryTxEvidenceResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryTxEvidenceResponse proto.InternalMessageInfo
+
+func (m *QueryTxEvidenceResponse) GetEvidence() TxEvidenceView {
+	if m != nil {
+		return m.Evidence
+	}
+	return TxEvidenceView{}
+}
+
 func init() {
 	proto.RegisterType((*Params)(nil), "dydxprotocol.btcbridge.Params")
+	proto.RegisterType((*IssuanceParams)(nil), "dydxprotocol.btcbridge.IssuanceParams")
+	proto.RegisterType((*MsgCreditDeposit)(nil), "dydxprotocol.btcbridge.MsgCreditDeposit")
+	proto.RegisterType((*CreditView)(nil), "dydxprotocol.btcbridge.CreditView")
+	proto.RegisterType((*MsgCreditDepositResponse)(nil), "dydxprotocol.btcbridge.MsgCreditDepositResponse")
+	proto.RegisterType((*OutputClassification)(nil), "dydxprotocol.btcbridge.OutputClassification")
+	proto.RegisterType((*QueryDepositClassificationRequest)(nil), "dydxprotocol.btcbridge.QueryDepositClassificationRequest")
+	proto.RegisterType((*QueryDepositClassificationResponse)(nil), "dydxprotocol.btcbridge.QueryDepositClassificationResponse")
+	proto.RegisterType((*QueryCreditRequest)(nil), "dydxprotocol.btcbridge.QueryCreditRequest")
+	proto.RegisterType((*QueryCreditResponse)(nil), "dydxprotocol.btcbridge.QueryCreditResponse")
+	proto.RegisterType((*QueryReserveSummaryRequest)(nil), "dydxprotocol.btcbridge.QueryReserveSummaryRequest")
+	proto.RegisterType((*QueryReserveSummaryResponse)(nil), "dydxprotocol.btcbridge.QueryReserveSummaryResponse")
+	proto.RegisterType((*QuerySourceRequest)(nil), "dydxprotocol.btcbridge.QuerySourceRequest")
+	proto.RegisterType((*QuerySourceResponse)(nil), "dydxprotocol.btcbridge.QuerySourceResponse")
+	proto.RegisterType((*QueryJournalRequest)(nil), "dydxprotocol.btcbridge.QueryJournalRequest")
+	proto.RegisterType((*JournalEntry)(nil), "dydxprotocol.btcbridge.JournalEntry")
+	proto.RegisterType((*QueryJournalResponse)(nil), "dydxprotocol.btcbridge.QueryJournalResponse")
+	proto.RegisterType((*AdmissionParams)(nil), "dydxprotocol.btcbridge.AdmissionParams")
 	proto.RegisterType((*HeaderTip)(nil), "dydxprotocol.btcbridge.HeaderTip")
 	proto.RegisterType((*GenesisState)(nil), "dydxprotocol.btcbridge.GenesisState")
 	proto.RegisterType((*MsgSubmitHeaders)(nil), "dydxprotocol.btcbridge.MsgSubmitHeaders")
@@ -2083,6 +4002,14 @@ func init() {
 	proto.RegisterType((*QueryRegistrySnapshotResponse)(nil), "dydxprotocol.btcbridge.QueryRegistrySnapshotResponse")
 	proto.RegisterType((*QueryRegistryChangesRequest)(nil), "dydxprotocol.btcbridge.QueryRegistryChangesRequest")
 	proto.RegisterType((*QueryRegistryChangesResponse)(nil), "dydxprotocol.btcbridge.QueryRegistryChangesResponse")
+	proto.RegisterType((*EvidenceParams)(nil), "dydxprotocol.btcbridge.EvidenceParams")
+	proto.RegisterType((*EvidenceGenesis)(nil), "dydxprotocol.btcbridge.EvidenceGenesis")
+	proto.RegisterType((*TxEvidenceRef)(nil), "dydxprotocol.btcbridge.TxEvidenceRef")
+	proto.RegisterType((*MsgSubmitTxEvidence)(nil), "dydxprotocol.btcbridge.MsgSubmitTxEvidence")
+	proto.RegisterType((*TxEvidenceView)(nil), "dydxprotocol.btcbridge.TxEvidenceView")
+	proto.RegisterType((*MsgSubmitTxEvidenceResponse)(nil), "dydxprotocol.btcbridge.MsgSubmitTxEvidenceResponse")
+	proto.RegisterType((*QueryTxEvidenceRequest)(nil), "dydxprotocol.btcbridge.QueryTxEvidenceRequest")
+	proto.RegisterType((*QueryTxEvidenceResponse)(nil), "dydxprotocol.btcbridge.QueryTxEvidenceResponse")
 }
 
 func init() {
@@ -2090,150 +4017,261 @@ func init() {
 }
 
 var fileDescriptor_25d697d922472de2 = []byte{
-	// 2273 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xd4, 0x59, 0x4f, 0x6c, 0x1c, 0x49,
-	0xf5, 0x4e, 0x7b, 0xc6, 0xf6, 0xcc, 0xf3, 0x78, 0xec, 0x94, 0x9d, 0x64, 0x32, 0x49, 0x1c, 0xa7,
-	0x93, 0x8d, 0xfd, 0x73, 0xd6, 0x33, 0x3f, 0x3b, 0x61, 0x61, 0x03, 0x97, 0xfc, 0x61, 0x13, 0xef,
-	0x12, 0x14, 0x3a, 0x61, 0x91, 0x10, 0xd2, 0xa8, 0xa6, 0xbb, 0xd2, 0x53, 0xf2, 0x4c, 0x77, 0x6f,
-	0x57, 0xcf, 0xac, 0x87, 0x13, 0x5a, 0x10, 0x5a, 0x10, 0x07, 0xc4, 0x8a, 0x23, 0x47, 0x84, 0x40,
-	0x42, 0xe4, 0x0a, 0x27, 0x8e, 0x0b, 0xa7, 0x95, 0xb8, 0x70, 0x42, 0x28, 0x59, 0x29, 0x77, 0x2e,
-	0x70, 0x44, 0xf5, 0xaf, 0xa7, 0xbb, 0xa7, 0xc7, 0xce, 0x38, 0xbb, 0x2b, 0x71, 0x49, 0xa6, 0x5e,
-	0xd5, 0xab, 0xfa, 0xea, 0xeb, 0x57, 0xdf, 0x7b, 0x55, 0x86, 0xab, 0xce, 0xd0, 0x39, 0x08, 0x42,
-	0x3f, 0xf2, 0x6d, 0xbf, 0xdb, 0x6c, 0x47, 0x76, 0x3b, 0xa4, 0x8e, 0x4b, 0x46, 0xbf, 0x1a, 0xa2,
-	0x13, 0x9d, 0x4e, 0x8e, 0x6b, 0xc4, 0xbd, 0xf5, 0x55, 0xd7, 0x77, 0x7d, 0x61, 0x6f, 0xf2, 0x5f,
-	0x72, 0x74, 0xfd, 0x8c, 0xed, 0xb3, 0x9e, 0xcf, 0x9a, 0x3d, 0xe6, 0x36, 0x07, 0x3b, 0xfc, 0x3f,
-	0xd5, 0x71, 0xde, 0xf5, 0x7d, 0xb7, 0x4b, 0x9a, 0x38, 0xa0, 0x4d, 0xec, 0x79, 0x7e, 0x84, 0x23,
-	0xea, 0x7b, 0x4c, 0xf5, 0x9e, 0xc4, 0x3d, 0xea, 0xf9, 0x4d, 0xf1, 0xaf, 0x32, 0x6d, 0xa9, 0x99,
-	0xda, 0x98, 0x91, 0xe6, 0x7b, 0x7d, 0x12, 0x0e, 0x9b, 0x83, 0x9d, 0x36, 0x89, 0xf0, 0x4e, 0x33,
-	0xc0, 0x2e, 0xf5, 0x84, 0xbf, 0x1c, 0x6b, 0xfe, 0xd9, 0x80, 0xb9, 0x87, 0x38, 0xc4, 0x3d, 0x86,
-	0x6a, 0x30, 0x4f, 0x3c, 0xdc, 0xee, 0x12, 0xa7, 0x66, 0xac, 0x1b, 0x9b, 0x25, 0x4b, 0x37, 0x79,
-	0x8f, 0x47, 0xa2, 0xf7, 0xfd, 0x70, 0xbf, 0x36, 0xb3, 0x6e, 0x6c, 0x96, 0x2d, 0xdd, 0x44, 0x97,
-	0xa0, 0x12, 0xf6, 0xbb, 0xa4, 0x35, 0x20, 0x21, 0xa3, 0xbe, 0x57, 0x2b, 0xac, 0x1b, 0x9b, 0x8b,
-	0xd6, 0x02, 0xb7, 0xbd, 0x2b, 0x4d, 0xe8, 0x1c, 0x94, 0x7b, 0xf8, 0xa0, 0xd5, 0xc6, 0x91, 0xdd,
-	0xa9, 0x15, 0x45, 0x7f, 0xa9, 0x87, 0x0f, 0x6e, 0xf3, 0x36, 0xba, 0x08, 0x0b, 0xbc, 0x33, 0x24,
-	0xb6, 0x1f, 0x3a, 0xac, 0x36, 0x2b, 0xba, 0xa1, 0x87, 0x0f, 0x2c, 0x69, 0xe1, 0x0b, 0x88, 0x01,
-	0x7e, 0xb7, 0xdb, 0xc6, 0xf6, 0x7e, 0x6d, 0x4e, 0x2e, 0xc0, 0x47, 0x28, 0x93, 0x79, 0x00, 0xe5,
-	0xfb, 0x04, 0x3b, 0x24, 0x7c, 0x4c, 0x03, 0x84, 0xa0, 0xd8, 0xc1, 0xac, 0x23, 0x76, 0x50, 0xb1,
-	0xc4, 0x6f, 0x74, 0x1a, 0xe6, 0x3a, 0x84, 0xba, 0x9d, 0x48, 0xa0, 0x5f, 0xb4, 0x54, 0x0b, 0xd5,
-	0xa1, 0x14, 0x92, 0x01, 0x8d, 0x81, 0x17, 0xad, 0xb8, 0x8d, 0x2e, 0xc3, 0x62, 0x17, 0xb3, 0xa8,
-	0x15, 0x84, 0xbe, 0x1b, 0x12, 0xc6, 0x04, 0xf2, 0x82, 0x55, 0xe1, 0xc6, 0x87, 0xca, 0x66, 0xfe,
-	0xc9, 0x80, 0xca, 0x3d, 0xe2, 0x11, 0x46, 0xd9, 0xa3, 0x08, 0x47, 0x04, 0x7d, 0x0d, 0xe6, 0x02,
-	0x41, 0xa6, 0x58, 0x7f, 0x61, 0x77, 0xad, 0x91, 0x1f, 0x02, 0x0d, 0x49, 0xf9, 0xed, 0xe2, 0xc7,
-	0xff, 0xb8, 0x78, 0xc2, 0x52, 0x3e, 0x68, 0x03, 0x96, 0x3a, 0x62, 0x23, 0x2d, 0xe6, 0xe1, 0x80,
-	0x75, 0x7c, 0x09, 0xb8, 0x62, 0x55, 0xa5, 0xf9, 0x91, 0xb2, 0xa2, 0x3b, 0x1c, 0xb8, 0x4b, 0x59,
-	0x14, 0x0e, 0x05, 0xf0, 0x85, 0xdd, 0x8d, 0x49, 0x0b, 0x59, 0x6a, 0x9c, 0x82, 0x69, 0xc5, 0x8e,
-	0xe6, 0x53, 0x03, 0x96, 0x1f, 0x30, 0xf7, 0x51, 0xbf, 0xdd, 0xa3, 0x91, 0x24, 0x90, 0x71, 0xaa,
-	0x18, 0xf1, 0x1c, 0x12, 0x8a, 0x0d, 0x94, 0x2d, 0xd5, 0x7a, 0xb5, 0x08, 0xa8, 0xc1, 0xbc, 0xdc,
-	0x00, 0x67, 0xb1, 0xb0, 0x59, 0xb1, 0x74, 0xf3, 0xe6, 0xf6, 0x07, 0x2f, 0x9e, 0x6e, 0xa9, 0x35,
-	0x7e, 0xfa, 0xe2, 0xe9, 0xd6, 0x05, 0x0f, 0x1f, 0xe0, 0xc4, 0x89, 0x62, 0x02, 0xdc, 0xb6, 0x1a,
-	0x6e, 0xfe, 0xdb, 0x80, 0x5a, 0x16, 0xb2, 0x45, 0x58, 0xe0, 0x7b, 0x8c, 0xa0, 0x37, 0xa1, 0x10,
-	0xd1, 0x40, 0x11, 0x7f, 0x69, 0x12, 0x1f, 0x71, 0xa4, 0x28, 0xee, 0xb9, 0x0f, 0x0f, 0x04, 0x46,
-	0xba, 0xc4, 0x8e, 0x88, 0x23, 0xb6, 0x57, 0xb2, 0xe2, 0x36, 0xba, 0x06, 0x27, 0x79, 0x74, 0x0e,
-	0x48, 0x38, 0x6c, 0x85, 0xe4, 0xbd, 0x3e, 0x0d, 0x89, 0x23, 0x36, 0x59, 0xb2, 0x96, 0x75, 0x87,
-	0xa5, 0xec, 0xfc, 0x0b, 0xda, 0x7e, 0xaf, 0xe7, 0x7b, 0x2d, 0xec, 0xd9, 0x84, 0x45, 0x7e, 0x28,
-	0xe2, 0xa6, 0x62, 0x55, 0xa5, 0xf9, 0x96, 0xb2, 0x72, 0x4a, 0x42, 0xd2, 0xf3, 0x07, 0xc4, 0xa9,
-	0xcd, 0x4a, 0x4a, 0x54, 0x13, 0xad, 0xc2, 0x2c, 0x76, 0x1c, 0xe2, 0xd4, 0xe6, 0x84, 0x5d, 0x36,
-	0xcc, 0x55, 0x40, 0xdf, 0xe2, 0x07, 0x99, 0x87, 0x59, 0x9f, 0xf1, 0xf5, 0x08, 0x8b, 0xcc, 0xff,
-	0x18, 0xb0, 0x92, 0x32, 0x2b, 0x2a, 0x5e, 0x2d, 0x0c, 0x15, 0x91, 0x33, 0xc7, 0x20, 0x72, 0x15,
-	0x66, 0x43, 0x82, 0x9d, 0xa1, 0x22, 0x48, 0x36, 0xf2, 0x29, 0x2c, 0x4e, 0xa0, 0xf0, 0x35, 0xa8,
-	0x52, 0xc6, 0xfa, 0x9c, 0xbf, 0x96, 0x9c, 0x6b, 0x56, 0x8c, 0x5c, 0xd4, 0x56, 0x8b, 0x1b, 0xcd,
-	0x4d, 0x45, 0x88, 0x84, 0xa1, 0x08, 0xc9, 0x3b, 0xfd, 0xe6, 0xa7, 0x9a, 0x24, 0x3d, 0x54, 0x91,
-	0x24, 0x54, 0x01, 0xeb, 0x50, 0xaf, 0x58, 0xaa, 0x35, 0x51, 0x2d, 0xf8, 0xb7, 0xed, 0xf7, 0xfa,
-	0x5d, 0x1c, 0xd1, 0x01, 0x69, 0x89, 0xa3, 0x50, 0x50, 0xdf, 0x36, 0x36, 0x7f, 0x87, 0x9f, 0x88,
-	0xf3, 0x50, 0xb6, 0xb1, 0xe7, 0x7b, 0xd4, 0xc6, 0x5d, 0xb5, 0xcd, 0x91, 0x01, 0x5d, 0x81, 0x45,
-	0xdb, 0xf7, 0x9e, 0xd0, 0xb0, 0x27, 0x65, 0x5c, 0x69, 0x5e, 0xda, 0x38, 0x22, 0x72, 0x2e, 0x49,
-	0x64, 0x52, 0xb0, 0xe6, 0xd3, 0x82, 0x65, 0x7e, 0x34, 0x03, 0x4b, 0xb7, 0x82, 0x20, 0xe4, 0x41,
-	0x74, 0xcb, 0x71, 0xb8, 0x3e, 0x71, 0x24, 0x21, 0xb1, 0x69, 0x40, 0x89, 0x17, 0xa9, 0x03, 0x3d,
-	0x32, 0x88, 0xb3, 0x6e, 0x87, 0x34, 0xd0, 0x2a, 0xa3, 0x5a, 0xe8, 0x0a, 0x54, 0xed, 0x3e, 0x8b,
-	0x7c, 0x67, 0xd8, 0xda, 0x27, 0xc3, 0x16, 0x95, 0xe1, 0x5e, 0xb6, 0x2a, 0xca, 0xfa, 0x0e, 0x19,
-	0xee, 0x39, 0x68, 0x07, 0x56, 0x1d, 0x12, 0xd2, 0x81, 0x00, 0xdc, 0x0a, 0xc9, 0x13, 0x12, 0x12,
-	0xcf, 0x26, 0x62, 0xc3, 0x65, 0x6b, 0x65, 0xd4, 0x67, 0xe9, 0x2e, 0xee, 0xe2, 0x12, 0x8f, 0x84,
-	0x59, 0x97, 0x59, 0xe9, 0x32, 0xea, 0x1b, 0xb9, 0x9c, 0x83, 0x32, 0xc7, 0x40, 0x02, 0xdf, 0xee,
-	0x08, 0x2e, 0x8a, 0x56, 0x69, 0x9f, 0x0c, 0xbf, 0xce, 0xdb, 0x63, 0xd2, 0x33, 0x3f, 0x26, 0x3d,
-	0xe6, 0x2f, 0x0a, 0x50, 0xd5, 0x12, 0x78, 0x87, 0x33, 0xec, 0x1e, 0x92, 0xe6, 0x4c, 0x58, 0xe4,
-	0xfa, 0xd3, 0xb2, 0x3b, 0x98, 0x7a, 0x7c, 0xdf, 0x52, 0xea, 0x16, 0xb8, 0xf1, 0x0e, 0xb7, 0xed,
-	0xa5, 0x52, 0x61, 0x21, 0x2d, 0x84, 0x1b, 0xb0, 0xd4, 0xa6, 0x91, 0xed, 0x53, 0xaf, 0xe5, 0x4a,
-	0xb1, 0xd5, 0x67, 0x5f, 0x99, 0x95, 0x04, 0xa3, 0xfb, 0xb0, 0xc0, 0x6c, 0x2c, 0x24, 0xa2, 0xe3,
-	0x87, 0x62, 0xf7, 0x53, 0x9c, 0x33, 0xe0, 0xbe, 0xb7, 0x84, 0x2b, 0x5a, 0x03, 0x50, 0xa4, 0xf9,
-	0x21, 0x13, 0x82, 0x51, 0xb6, 0x12, 0x16, 0x9e, 0xc4, 0x78, 0xf2, 0xc4, 0x32, 0x1c, 0x08, 0x53,
-	0x0c, 0xf1, 0x8c, 0x7a, 0x4b, 0xdb, 0xd0, 0x3d, 0xce, 0x47, 0x14, 0x52, 0xc2, 0x6a, 0xa5, 0xf5,
-	0xc2, 0x61, 0xb9, 0x24, 0x13, 0x5e, 0x0a, 0x90, 0xf6, 0x96, 0xe2, 0xe7, 0x45, 0xa1, 0xdf, 0x6d,
-	0xc9, 0x48, 0x62, 0xb5, 0xb2, 0xd0, 0xb0, 0xaa, 0x32, 0x3f, 0x92, 0x56, 0x93, 0xc1, 0x52, 0x26,
-	0x2d, 0xa1, 0xbb, 0x30, 0x27, 0x0e, 0x80, 0xab, 0x14, 0xeb, 0xea, 0x51, 0xf9, 0x4c, 0x7e, 0x4c,
-	0xad, 0x5c, 0xd2, 0x57, 0xe8, 0x78, 0x3a, 0x73, 0xc6, 0x6d, 0xf3, 0x37, 0x32, 0x77, 0x28, 0xa5,
-	0xb8, 0x4b, 0x02, 0x9f, 0xd1, 0x48, 0x1f, 0x94, 0xcf, 0x23, 0xed, 0xdd, 0x7c, 0x23, 0x93, 0xdc,
-	0xae, 0x66, 0x92, 0x5b, 0x28, 0xa1, 0x6c, 0x3b, 0x12, 0xcb, 0xb6, 0xfa, 0x4c, 0xfc, 0x24, 0x9f,
-	0x7d, 0xc0, 0xdc, 0xb7, 0xa8, 0x87, 0xbb, 0xf4, 0xfb, 0xe4, 0x0b, 0x80, 0x8a, 0x2e, 0x00, 0x28,
-	0x34, 0x3c, 0xec, 0x8b, 0xe2, 0x9c, 0x95, 0x95, 0x65, 0xcf, 0x41, 0x7b, 0x50, 0x22, 0x03, 0xea,
-	0xc4, 0x87, 0x75, 0xea, 0x18, 0x89, 0xdd, 0x6f, 0x7e, 0x39, 0x43, 0xca, 0x46, 0x86, 0x94, 0x27,
-	0x6a, 0xd7, 0x63, 0xac, 0xfc, 0xae, 0x04, 0x28, 0x4d, 0xc5, 0xbb, 0x94, 0xbc, 0x2f, 0xe8, 0x10,
-	0xc9, 0x2f, 0xa6, 0x43, 0xb4, 0x32, 0x3b, 0x9a, 0xc9, 0xee, 0x68, 0x03, 0x96, 0x54, 0x21, 0x24,
-	0xc5, 0x48, 0x89, 0x5c, 0xd1, 0xaa, 0x26, 0xcd, 0x7b, 0x4e, 0x5a, 0x42, 0x8b, 0x93, 0x25, 0x74,
-	0x36, 0x25, 0xa1, 0x1b, 0xb0, 0xe4, 0x50, 0x16, 0x74, 0xf1, 0x50, 0x1f, 0x3e, 0x21, 0x5e, 0x65,
-	0xab, 0xaa, 0xcc, 0xfa, 0x6b, 0x8e, 0x6b, 0xed, 0xfc, 0x14, 0x5a, 0x5b, 0x9a, 0x5e, 0x6b, 0xcb,
-	0x93, 0xb5, 0x76, 0x0b, 0x4e, 0x52, 0x8f, 0x46, 0x14, 0x77, 0x5b, 0x23, 0xcd, 0x05, 0xc1, 0xca,
-	0x92, 0xea, 0x78, 0x47, 0x4b, 0xef, 0x1b, 0x70, 0x26, 0x39, 0x7d, 0x32, 0xbc, 0x16, 0x44, 0x78,
-	0x9d, 0x4a, 0xac, 0x90, 0x08, 0xb4, 0xef, 0xc1, 0x29, 0x6c, 0x47, 0x7a, 0x27, 0x76, 0x87, 0xd8,
-	0xfb, 0x81, 0x4f, 0xbd, 0xa8, 0x56, 0x99, 0x4e, 0x05, 0x57, 0x47, 0xb3, 0xdc, 0x89, 0x27, 0x41,
-	0xff, 0x07, 0xcb, 0xba, 0xbc, 0x8d, 0xe1, 0x2c, 0xca, 0x0d, 0x68, 0xbb, 0x06, 0x22, 0x86, 0x8a,
-	0x68, 0x20, 0x4e, 0x4b, 0xe5, 0xfb, 0xaa, 0x1e, 0xaa, 0xec, 0xf7, 0x65, 0xe2, 0x7f, 0x1d, 0xd0,
-	0x68, 0x68, 0xbb, 0xeb, 0xdb, 0xfb, 0xfc, 0x3b, 0x2d, 0x89, 0x0f, 0x3e, 0x9a, 0xe4, 0x36, 0xef,
-	0xd8, 0x53, 0xf5, 0x22, 0x5f, 0x8b, 0x84, 0xa3, 0x99, 0x97, 0xc5, 0xcc, 0xcb, 0xa3, 0x0e, 0x35,
-	0x75, 0x03, 0x56, 0x12, 0x83, 0xe3, 0xb9, 0x4f, 0x8a, 0xb9, 0x13, 0xf3, 0xe8, 0xc9, 0x2f, 0x00,
-	0xf0, 0x2a, 0x45, 0x15, 0x46, 0x48, 0xd6, 0x16, 0xdc, 0x22, 0x8a, 0x22, 0xd4, 0x84, 0x95, 0x04,
-	0xbb, 0x3c, 0xd4, 0xfa, 0xbc, 0xa4, 0x5d, 0x11, 0xe3, 0xd0, 0xa8, 0xeb, 0xae, 0xea, 0xc9, 0x29,
-	0xb6, 0x56, 0x73, 0x8a, 0xad, 0xa4, 0xb6, 0x9c, 0x3a, 0x32, 0xe9, 0x9d, 0xce, 0x4d, 0x7a, 0x63,
-	0xb9, 0xf5, 0xcc, 0x78, 0x6e, 0xcd, 0x24, 0xc6, 0xda, 0xb1, 0x13, 0xa3, 0xf9, 0xa1, 0x01, 0xeb,
-	0x93, 0xc4, 0x3e, 0x2e, 0x00, 0xdf, 0x86, 0x79, 0x7d, 0x38, 0x65, 0xd2, 0xd9, 0x9a, 0xb4, 0xd4,
-	0xb8, 0xee, 0xe8, 0xdc, 0xa7, 0x26, 0xe0, 0x0c, 0xd9, 0x21, 0xc1, 0xa3, 0x0b, 0x84, 0x6e, 0x9a,
-	0x3f, 0x31, 0xe0, 0xd2, 0x44, 0x35, 0xff, 0x82, 0xb1, 0x3c, 0x86, 0xba, 0xa8, 0x84, 0xb3, 0x20,
-	0x64, 0xf1, 0x7c, 0x78, 0xb5, 0x38, 0x31, 0xbf, 0x98, 0xbf, 0x34, 0xa0, 0x26, 0xa6, 0xfd, 0x86,
-	0xef, 0xef, 0xf7, 0x03, 0x99, 0xe5, 0xf5, 0xa4, 0x23, 0x85, 0x34, 0x52, 0x0a, 0x39, 0x39, 0x5d,
-	0xdd, 0x4b, 0x24, 0x71, 0x79, 0xb9, 0xbd, 0x76, 0x54, 0x31, 0xa0, 0x2f, 0xc6, 0x16, 0x79, 0x92,
-	0xc8, 0xf8, 0x14, 0xce, 0xe5, 0xee, 0xf6, 0xb3, 0xa7, 0x9c, 0xdf, 0xa5, 0xcf, 0xe6, 0x50, 0xf0,
-	0x39, 0x7c, 0xdc, 0x7b, 0x99, 0x12, 0xe7, 0xd8, 0xec, 0xf8, 0xb0, 0x2c, 0x61, 0x3e, 0x22, 0xd1,
-	0x43, 0x3c, 0xec, 0xfa, 0xd8, 0xc9, 0x3b, 0xcd, 0x46, 0xee, 0x69, 0xae, 0xc1, 0xbc, 0xd6, 0x57,
-	0x99, 0x5a, 0x75, 0x93, 0xf7, 0xe8, 0xe2, 0xaf, 0x20, 0x2f, 0xb6, 0xaa, 0x69, 0xfe, 0x65, 0x06,
-	0x56, 0x72, 0x20, 0x8d, 0x2b, 0x83, 0x71, 0x68, 0xd5, 0x3d, 0x73, 0xa4, 0x00, 0x15, 0x72, 0x21,
-	0x5f, 0x04, 0x31, 0xa3, 0x56, 0x64, 0x59, 0xe3, 0x00, 0x37, 0x29, 0x2d, 0xd6, 0x38, 0x62, 0x15,
-	0x96, 0x29, 0x5d, 0x78, 0x69, 0xfd, 0xcd, 0x4b, 0x30, 0x73, 0xf9, 0x09, 0x66, 0x03, 0x96, 0x34,
-	0xd7, 0x2d, 0x87, 0xba, 0x84, 0x45, 0x22, 0xb5, 0x57, 0xac, 0xaa, 0x36, 0xdf, 0x15, 0x56, 0xb4,
-	0x0b, 0xa7, 0xd2, 0x65, 0xb3, 0x1e, 0x5e, 0x12, 0xc3, 0x57, 0x52, 0xc5, 0xb3, 0xf4, 0x31, 0xff,
-	0x60, 0xc0, 0x79, 0x11, 0x6f, 0xe3, 0x84, 0xca, 0x63, 0x97, 0x0c, 0x13, 0xe3, 0x15, 0xc2, 0x04,
-	0xbd, 0x05, 0x30, 0x7a, 0x33, 0x54, 0x11, 0x77, 0xb5, 0x21, 0x1f, 0x18, 0x1b, 0x6d, 0xcc, 0x48,
-	0x43, 0x3c, 0x30, 0x36, 0xd4, 0x03, 0x63, 0xe3, 0x21, 0x76, 0x89, 0x02, 0x61, 0x25, 0x3c, 0xcd,
-	0x9f, 0x15, 0xe1, 0xc2, 0x04, 0xc4, 0xea, 0x94, 0x3c, 0x78, 0x25, 0xc8, 0xba, 0xd0, 0x8c, 0x81,
-	0x7f, 0x13, 0xca, 0xa3, 0x7b, 0xcf, 0x8c, 0xb8, 0xd8, 0x4c, 0x7f, 0xec, 0x46, 0x53, 0xe4, 0xdd,
-	0x6e, 0x0a, 0x79, 0xb7, 0x9b, 0x6c, 0x16, 0x2b, 0x1e, 0xff, 0x7a, 0xf7, 0x36, 0x54, 0xb0, 0x6d,
-	0x93, 0x80, 0xd7, 0x1d, 0x11, 0x0d, 0xa6, 0xbd, 0x29, 0x2e, 0x68, 0xe7, 0xc7, 0x34, 0xc8, 0x54,
-	0x0e, 0x73, 0xd9, 0xca, 0x61, 0xbc, 0x10, 0x98, 0xcf, 0x2b, 0x04, 0xee, 0xa5, 0xa2, 0xa1, 0xa4,
-	0xae, 0x02, 0x47, 0x45, 0x83, 0xfc, 0xc0, 0xa9, 0x70, 0xf8, 0x97, 0xa1, 0xc4, 0x39, 0xbe, 0xcf,
-	0x75, 0xb0, 0xe7, 0x12, 0xf6, 0x99, 0xc7, 0xef, 0x65, 0x58, 0xc4, 0x4f, 0x22, 0x12, 0xb6, 0xd2,
-	0x7a, 0x55, 0x11, 0xc6, 0xc4, 0xf5, 0x27, 0xf2, 0x53, 0xf7, 0xa3, 0xa2, 0x55, 0x8e, 0x7c, 0xdd,
-	0x9d, 0x3e, 0x03, 0xc5, 0x63, 0x9f, 0x81, 0xbf, 0xce, 0x64, 0x4e, 0x6d, 0xbc, 0xe9, 0xff, 0x8d,
-	0x23, 0x30, 0xc6, 0x65, 0xe1, 0x48, 0x2e, 0x8b, 0x59, 0x2e, 0xd3, 0x11, 0x34, 0x7b, 0xec, 0x08,
-	0xda, 0xfd, 0xb0, 0x00, 0x85, 0x07, 0xcc, 0x45, 0xfb, 0xb0, 0x98, 0x7e, 0xc2, 0xde, 0x9c, 0xb4,
-	0xc5, 0xec, 0xcb, 0x71, 0xfd, 0xff, 0x5f, 0x76, 0x64, 0xfc, 0x81, 0x7e, 0x68, 0xc0, 0xa9, 0xfc,
-	0x17, 0x84, 0xc3, 0xe6, 0xca, 0xf5, 0xa8, 0x7f, 0x65, 0x5a, 0x8f, 0x18, 0xc5, 0x8f, 0x0d, 0x38,
-	0x3d, 0xe1, 0x75, 0x60, 0xe7, 0x90, 0x49, 0xf3, 0x5d, 0xea, 0x6f, 0x4e, 0xed, 0xa2, 0x81, 0xd4,
-	0x67, 0x7f, 0xf0, 0xe2, 0xe9, 0x96, 0xb1, 0xfb, 0xc7, 0x79, 0x98, 0x15, 0x71, 0x8d, 0x7e, 0x64,
-	0xc0, 0x9c, 0x7c, 0x8b, 0x46, 0x13, 0x23, 0x6d, 0xfc, 0x1d, 0xbb, 0x7e, 0xed, 0xa5, 0xc6, 0xca,
-	0x45, 0xcd, 0x4b, 0x1f, 0xfc, 0xed, 0xd3, 0x8f, 0x66, 0xce, 0xa1, 0xb3, 0xcd, 0xcc, 0xd3, 0xc1,
-	0x60, 0xa7, 0xa9, 0x2e, 0xff, 0x1c, 0x86, 0xfc, 0x74, 0x47, 0xc0, 0x48, 0xbd, 0x1e, 0x1f, 0x01,
-	0x23, 0xfd, 0x7c, 0x7c, 0x28, 0x0c, 0xf5, 0x92, 0xfc, 0x6b, 0x03, 0xaa, 0x99, 0xef, 0xb3, 0x7b,
-	0xe8, 0x12, 0xb9, 0x75, 0x79, 0xfd, 0xfa, 0x54, 0x3e, 0x0a, 0xde, 0x96, 0x80, 0x77, 0x05, 0x99,
-	0x39, 0xf0, 0x32, 0x4f, 0x2b, 0xe8, 0x57, 0x06, 0x54, 0x92, 0x85, 0xeb, 0xe4, 0x60, 0x9e, 0x54,
-	0xe6, 0xd7, 0x77, 0xa6, 0xf0, 0x50, 0x08, 0x37, 0x05, 0x42, 0x13, 0xad, 0xe7, 0x20, 0xec, 0x0a,
-	0x87, 0x6d, 0x75, 0x57, 0xf8, 0xbd, 0x01, 0xcb, 0x59, 0xbd, 0x43, 0x37, 0x0e, 0x5d, 0x71, 0x42,
-	0x5d, 0x54, 0xff, 0xd2, 0x94, 0x5e, 0x0a, 0xeb, 0xeb, 0x02, 0xeb, 0x55, 0x74, 0x25, 0x07, 0xab,
-	0x2e, 0xfc, 0xb6, 0x63, 0xdd, 0xfd, 0xad, 0x31, 0x7a, 0xe0, 0x54, 0x12, 0x8f, 0xae, 0xbf, 0xd4,
-	0xc2, 0xe9, 0x2c, 0x58, 0xbf, 0x31, 0x9d, 0x93, 0x02, 0x7b, 0x4d, 0x80, 0x7d, 0x0d, 0x5d, 0x3e,
-	0x0c, 0xac, 0x2d, 0x9d, 0x6e, 0x7f, 0xfb, 0xe3, 0x67, 0x6b, 0xc6, 0x27, 0xcf, 0xd6, 0x8c, 0x7f,
-	0x3e, 0x5b, 0x33, 0x7e, 0xfe, 0x7c, 0xed, 0xc4, 0x27, 0xcf, 0xd7, 0x4e, 0xfc, 0xfd, 0xf9, 0xda,
-	0x89, 0xef, 0x7e, 0xd5, 0xa5, 0x51, 0xa7, 0xdf, 0x6e, 0xd8, 0x7e, 0xaf, 0x99, 0xfa, 0x83, 0xf7,
-	0xe0, 0xc6, 0xb6, 0xa8, 0xd5, 0x9b, 0xb1, 0xe5, 0x20, 0xb1, 0x48, 0x34, 0x0c, 0x08, 0x6b, 0xcf,
-	0x89, 0xbe, 0xeb, 0xff, 0x0d, 0x00, 0x00, 0xff, 0xff, 0xa7, 0x66, 0xfe, 0xbd, 0x2b, 0x1f, 0x00,
-	0x00,
+	// 4061 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xd4, 0x3b, 0x4d, 0x6f, 0x1b, 0x49,
+	0x76, 0xd3, 0x24, 0x45, 0x91, 0x8f, 0x1f, 0x92, 0x5b, 0x92, 0x4d, 0xd3, 0xb6, 0x2c, 0xf7, 0x78,
+	0x6c, 0x8f, 0x3c, 0x92, 0x56, 0x9a, 0xc9, 0x6c, 0xd6, 0x9b, 0x1c, 0xfc, 0x31, 0xb6, 0x35, 0x5f,
+	0xf1, 0xb6, 0x9c, 0x0d, 0x10, 0x04, 0x20, 0x8a, 0xdd, 0x45, 0xaa, 0x22, 0xb2, 0xbb, 0xa7, 0xab,
+	0x29, 0x53, 0x39, 0x25, 0x9b, 0x64, 0xb1, 0x09, 0x02, 0x24, 0xc8, 0x62, 0x4e, 0x41, 0x3e, 0x2e,
+	0x41, 0x90, 0x00, 0x41, 0x26, 0xff, 0x60, 0x83, 0xbd, 0x6c, 0x72, 0x08, 0x16, 0x08, 0x10, 0xe4,
+	0x34, 0x08, 0x66, 0x16, 0x98, 0x43, 0x6e, 0xb9, 0x24, 0xc7, 0xa0, 0xaa, 0x5e, 0x35, 0xbb, 0xc9,
+	0x26, 0x29, 0xc9, 0xe3, 0x05, 0x72, 0xb1, 0x59, 0xaf, 0x5e, 0x55, 0xbd, 0x7a, 0xf5, 0xbe, 0xfb,
+	0x09, 0x6e, 0xb9, 0x27, 0xee, 0x30, 0x08, 0xfd, 0xc8, 0x77, 0xfc, 0xde, 0x4e, 0x3b, 0x72, 0xda,
+	0x21, 0x73, 0xbb, 0x74, 0xf4, 0x6b, 0x5b, 0x4e, 0x9a, 0x17, 0x93, 0x78, 0xdb, 0xf1, 0x6c, 0x73,
+	0xb5, 0xeb, 0x77, 0x7d, 0x09, 0xdf, 0x11, 0xbf, 0x14, 0x76, 0xf3, 0x92, 0xe3, 0xf3, 0xbe, 0xcf,
+	0x77, 0xfa, 0xbc, 0xbb, 0x73, 0xbc, 0x2b, 0xfe, 0xc3, 0x89, 0xab, 0x5d, 0xdf, 0xef, 0xf6, 0xe8,
+	0x0e, 0x09, 0xd8, 0x0e, 0xf1, 0x3c, 0x3f, 0x22, 0x11, 0xf3, 0x3d, 0x8e, 0xb3, 0x17, 0x48, 0x9f,
+	0x79, 0xfe, 0x8e, 0xfc, 0x17, 0x41, 0x9b, 0xb8, 0x53, 0x9b, 0x70, 0xba, 0xf3, 0xc9, 0x80, 0x86,
+	0x27, 0x3b, 0xc7, 0xbb, 0x6d, 0x1a, 0x91, 0xdd, 0x9d, 0x80, 0x74, 0x99, 0x27, 0xd7, 0x2b, 0x5c,
+	0xeb, 0x8f, 0xf3, 0x50, 0x7c, 0x46, 0x42, 0xd2, 0xe7, 0x66, 0x03, 0x16, 0xa9, 0x47, 0xda, 0x3d,
+	0xea, 0x36, 0x8c, 0x0d, 0xe3, 0x4e, 0xc9, 0xd6, 0x43, 0x31, 0xe3, 0xd1, 0xe8, 0x85, 0x1f, 0x1e,
+	0x35, 0x72, 0x1b, 0xc6, 0x9d, 0xb2, 0xad, 0x87, 0xe6, 0x0d, 0xa8, 0x86, 0x83, 0x1e, 0x6d, 0x1d,
+	0xd3, 0x90, 0x33, 0xdf, 0x6b, 0xe4, 0x37, 0x8c, 0x3b, 0x35, 0xbb, 0x22, 0x60, 0xdf, 0x55, 0x20,
+	0xf3, 0x0a, 0x94, 0xfb, 0x64, 0xd8, 0x6a, 0x93, 0xc8, 0x39, 0x6c, 0x14, 0xe4, 0x7c, 0xa9, 0x4f,
+	0x86, 0x0f, 0xc4, 0xd8, 0xbc, 0x0e, 0x15, 0x31, 0x19, 0x52, 0xc7, 0x0f, 0x5d, 0xde, 0x58, 0x90,
+	0xd3, 0xd0, 0x27, 0x43, 0x5b, 0x41, 0xc4, 0x01, 0x12, 0xc1, 0xef, 0xf5, 0xda, 0xc4, 0x39, 0x6a,
+	0x14, 0xd5, 0x01, 0x02, 0x03, 0x41, 0xe6, 0x03, 0x28, 0xd1, 0x63, 0xe6, 0x52, 0xcf, 0xa1, 0x8d,
+	0xc5, 0x0d, 0xe3, 0x4e, 0x65, 0xef, 0xd6, 0x76, 0x36, 0xe7, 0xb7, 0xdf, 0x43, 0x3c, 0x75, 0x63,
+	0x3b, 0x5e, 0x67, 0xbe, 0x07, 0x65, 0xe2, 0xf6, 0x19, 0x97, 0x97, 0x28, 0xc9, 0x4d, 0x6e, 0x4f,
+	0xdb, 0xe4, 0xbe, 0x46, 0xc4, 0x5d, 0x46, 0x2b, 0x05, 0x29, 0x8c, 0xf3, 0x01, 0x11, 0xa4, 0x94,
+	0x67, 0x93, 0xb2, 0x8f, 0x78, 0x9a, 0x14, 0xbd, 0xce, 0xfa, 0x3c, 0x0f, 0xf5, 0xf4, 0xe4, 0x8c,
+	0x97, 0xb9, 0x0c, 0x25, 0xc2, 0x39, 0x8d, 0x5a, 0xcc, 0x95, 0x4f, 0x53, 0xb3, 0x17, 0xe5, 0x78,
+	0xdf, 0x35, 0x57, 0x61, 0xc1, 0xa5, 0x9e, 0xdf, 0x97, 0x6f, 0x52, 0xb6, 0xd5, 0xc0, 0xbc, 0x09,
+	0xf5, 0x80, 0x86, 0x2d, 0x7f, 0x10, 0x05, 0x83, 0xa8, 0xc5, 0x49, 0x24, 0x9f, 0x24, 0x6f, 0x57,
+	0x03, 0x1a, 0xfe, 0x8a, 0x04, 0x1e, 0x90, 0xc8, 0xb4, 0xa0, 0x26, 0xb0, 0xda, 0x3d, 0xdf, 0x39,
+	0x92, 0x48, 0x0b, 0x12, 0xa9, 0x12, 0xd0, 0xf0, 0x81, 0x80, 0x09, 0x9c, 0x6b, 0x00, 0x2f, 0x98,
+	0xe7, 0xfa, 0x2f, 0x24, 0x42, 0x51, 0x22, 0x94, 0x15, 0x44, 0x4c, 0xbf, 0x0e, 0x35, 0x9c, 0x96,
+	0xbb, 0x70, 0xf9, 0x34, 0x05, 0xbb, 0xaa, 0x80, 0x72, 0x17, 0xae, 0x9f, 0xdf, 0x09, 0xa9, 0xcb,
+	0x22, 0x2e, 0x19, 0x5f, 0x90, 0xcf, 0xff, 0x50, 0x41, 0xc4, 0x21, 0x02, 0x81, 0x79, 0xc1, 0x20,
+	0xe2, 0x92, 0xa5, 0x35, 0x5b, 0x88, 0xd3, 0xbe, 0x04, 0xe8, 0xf5, 0xea, 0x36, 0xbc, 0x01, 0xb1,
+	0xf8, 0xa8, 0xab, 0x70, 0xf3, 0x0e, 0x2c, 0x0b, 0x84, 0x0e, 0x71, 0xa2, 0x58, 0xc8, 0x2a, 0xf2,
+	0x94, 0x7a, 0x9f, 0x0c, 0x1f, 0x13, 0x27, 0xd2, 0x82, 0x76, 0x13, 0xea, 0x31, 0x66, 0xfb, 0x24,
+	0xa2, 0xbc, 0x51, 0x55, 0x04, 0x23, 0xde, 0x03, 0x01, 0x13, 0xb7, 0x12, 0x58, 0x81, 0xcf, 0x99,
+	0x54, 0xc2, 0x46, 0x4d, 0x1e, 0x29, 0x90, 0x9e, 0x69, 0x98, 0x26, 0x9a, 0x07, 0xd4, 0x73, 0x79,
+	0xa3, 0x1e, 0x13, 0x7d, 0x20, 0x01, 0xd6, 0x5f, 0xe4, 0x60, 0xf9, 0x23, 0xde, 0x55, 0x57, 0x7c,
+	0x44, 0xe5, 0x5e, 0xe6, 0x45, 0x28, 0x72, 0xea, 0xb9, 0x34, 0x94, 0x2f, 0x5c, 0xb6, 0x71, 0x64,
+	0xfe, 0x12, 0x14, 0x23, 0xa1, 0x1f, 0x1d, 0xf9, 0xbc, 0x95, 0xbd, 0x37, 0xa6, 0xc9, 0xd3, 0xf3,
+	0xa1, 0x16, 0x6e, 0x9b, 0x76, 0xec, 0x85, 0x68, 0x68, 0xd3, 0x8e, 0x69, 0x42, 0xe1, 0xd8, 0x1f,
+	0x44, 0xa8, 0x96, 0xf2, 0xb7, 0xf9, 0x31, 0x54, 0x83, 0x90, 0x8a, 0x9f, 0x62, 0x5b, 0xde, 0x28,
+	0x6c, 0xe4, 0x4f, 0xbd, 0xef, 0x83, 0xc2, 0x4f, 0x3e, 0xbf, 0xfe, 0x9a, 0x5d, 0xc1, 0x0d, 0x6c,
+	0xda, 0xe1, 0x13, 0x26, 0x60, 0x61, 0xc2, 0x04, 0xdc, 0xdb, 0xfa, 0xde, 0x57, 0x9f, 0x6d, 0xe2,
+	0x8d, 0xfe, 0xf0, 0xab, 0xcf, 0x36, 0xaf, 0x79, 0x64, 0x48, 0x12, 0x86, 0x53, 0xbd, 0xff, 0x96,
+	0xab, 0x78, 0x61, 0xfd, 0x65, 0x0e, 0x40, 0x71, 0xe7, 0xbb, 0x8c, 0xbe, 0x30, 0x6f, 0xc3, 0x52,
+	0x9b, 0x45, 0x8e, 0xcf, 0xbc, 0x56, 0x97, 0x7a, 0x94, 0x33, 0x2e, 0x79, 0x54, 0xb5, 0xeb, 0x08,
+	0x7e, 0xa2, 0xa0, 0xe2, 0xb6, 0xd1, 0x10, 0x15, 0xa1, 0x6a, 0xcb, 0xdf, 0x99, 0x1c, 0xb8, 0x0a,
+	0xe5, 0x90, 0x3a, 0x2c, 0x60, 0xd4, 0x53, 0xe2, 0x5f, 0xb6, 0x47, 0x00, 0xf1, 0x7a, 0xa4, 0xef,
+	0x0f, 0xbc, 0x28, 0x16, 0xfc, 0x82, 0x5d, 0x56, 0x10, 0x21, 0xd7, 0x17, 0xa1, 0x78, 0x48, 0x59,
+	0xf7, 0x50, 0x89, 0x7c, 0xc1, 0xc6, 0x91, 0x58, 0xf6, 0x9b, 0xfe, 0x20, 0xf4, 0x48, 0x4f, 0xe8,
+	0xa2, 0x12, 0xf6, 0x32, 0x42, 0xf6, 0x5d, 0xf3, 0x43, 0xa8, 0x77, 0x58, 0xc8, 0xa3, 0x56, 0x6c,
+	0xaa, 0x4a, 0x67, 0x79, 0xcf, 0x9a, 0x5c, 0xac, 0x21, 0xd6, 0xef, 0x18, 0xd0, 0x18, 0x17, 0x21,
+	0x9b, 0xf2, 0xc0, 0xf7, 0x38, 0x35, 0xef, 0x41, 0x51, 0x31, 0x54, 0xb2, 0xa9, 0xb2, 0x67, 0x4d,
+	0x3b, 0x62, 0xc4, 0x63, 0x1b, 0x57, 0x98, 0x6f, 0xc2, 0x32, 0xe9, 0x85, 0x94, 0xb8, 0x27, 0xa8,
+	0x94, 0x54, 0xb1, 0xb3, 0x64, 0x2f, 0x21, 0xfc, 0x21, 0x82, 0xad, 0xcf, 0x0d, 0x58, 0x55, 0x6a,
+	0xf6, 0xb0, 0x47, 0x38, 0x67, 0x1d, 0xe6, 0x48, 0xc7, 0x12, 0xb3, 0xdc, 0x48, 0xb0, 0x3c, 0xcd,
+	0xd4, 0xdc, 0x38, 0x53, 0x53, 0x2f, 0x92, 0x1f, 0x7f, 0x91, 0x75, 0x00, 0xc7, 0xf7, 0x22, 0xe1,
+	0x03, 0xa8, 0x2b, 0x1f, 0xac, 0x64, 0x27, 0x20, 0xc2, 0x3c, 0x86, 0x94, 0x70, 0xa1, 0x8e, 0x0b,
+	0x1b, 0x79, 0xe1, 0x9e, 0x70, 0x68, 0x7e, 0x1b, 0x9a, 0xb4, 0xc7, 0xba, 0xac, 0xdd, 0xa3, 0xad,
+	0x8e, 0x1f, 0xe2, 0x9d, 0x5a, 0xce, 0x21, 0x15, 0x16, 0xa9, 0x28, 0x77, 0xba, 0xa4, 0x31, 0x1e,
+	0xfb, 0xa1, 0xba, 0xdc, 0x43, 0x39, 0x6d, 0xfd, 0xa3, 0x01, 0x37, 0xbe, 0x23, 0xbc, 0x27, 0x32,
+	0x38, 0x7d, 0x4d, 0x9b, 0x7e, 0x32, 0xa0, 0x3c, 0x4a, 0x28, 0xa8, 0x71, 0x0e, 0x05, 0x1d, 0x57,
+	0xc6, 0xdc, 0xcb, 0x29, 0xa3, 0xf5, 0xe3, 0x1c, 0x58, 0xb3, 0x68, 0x46, 0x11, 0x31, 0xa1, 0x70,
+	0xc4, 0x3c, 0x17, 0x6d, 0x8d, 0xfc, 0x6d, 0x7e, 0x08, 0x8b, 0xda, 0x8e, 0x2a, 0x2a, 0xde, 0x9a,
+	0x46, 0x45, 0xd6, 0xab, 0x23, 0x31, 0x7a, 0x0b, 0xe1, 0xf5, 0x3b, 0x94, 0xb6, 0x8e, 0x3c, 0xff,
+	0x85, 0x8a, 0x0a, 0x4a, 0x76, 0xa9, 0x43, 0xe9, 0x07, 0x62, 0x6c, 0x5e, 0x82, 0x45, 0x31, 0xa9,
+	0xbd, 0x4f, 0xc1, 0x2e, 0x76, 0x28, 0x15, 0x72, 0xf0, 0x36, 0xe4, 0x23, 0x16, 0x48, 0xa5, 0xab,
+	0xec, 0xdd, 0x98, 0x76, 0xfe, 0x53, 0x4a, 0x5c, 0x1a, 0x3e, 0x67, 0x81, 0x2d, 0xb0, 0x27, 0x0c,
+	0x50, 0x71, 0x32, 0x06, 0xd9, 0x02, 0xf3, 0x98, 0x86, 0x31, 0xb1, 0x2d, 0xee, 0xf8, 0x81, 0x0a,
+	0x16, 0xca, 0xf6, 0x85, 0xe4, 0xcc, 0x81, 0x98, 0xb0, 0x28, 0x98, 0x92, 0x89, 0x4a, 0x1c, 0xf4,
+	0x4b, 0x7f, 0xdd, 0x76, 0xc8, 0xfa, 0x0e, 0xac, 0xa4, 0x8e, 0x79, 0x79, 0xfd, 0xb5, 0xae, 0x42,
+	0x53, 0x6e, 0x69, 0x53, 0x4e, 0xc3, 0x63, 0x7a, 0x30, 0xe8, 0xf7, 0x89, 0x18, 0xc9, 0x1b, 0x58,
+	0xff, 0x9a, 0x87, 0x2b, 0x99, 0xd3, 0x78, 0xf2, 0x75, 0xa8, 0x84, 0x6a, 0x46, 0xbe, 0x8d, 0xa1,
+	0xdc, 0x31, 0x82, 0xd0, 0xe7, 0xf3, 0x41, 0x10, 0xf4, 0x4e, 0x92, 0x6a, 0xac, 0x20, 0x62, 0xfa,
+	0x06, 0x54, 0x07, 0x9e, 0x08, 0x64, 0xa8, 0x2b, 0x11, 0xf2, 0x12, 0xa1, 0xa2, 0x61, 0x02, 0xe5,
+	0x3a, 0x54, 0x5c, 0xda, 0x61, 0x0e, 0x8b, 0x12, 0xcf, 0x0f, 0x08, 0x42, 0xfb, 0x1a, 0x90, 0x01,
+	0xa7, 0xae, 0x94, 0x82, 0x92, 0x8d, 0x23, 0x73, 0x43, 0xd0, 0xe6, 0xf8, 0x9e, 0xc3, 0x7a, 0xcc,
+	0xeb, 0xa2, 0xee, 0x26, 0x41, 0x62, 0xa5, 0xd2, 0x7b, 0x7c, 0x58, 0x1c, 0x99, 0xef, 0xc2, 0x25,
+	0xbf, 0x2d, 0xaf, 0xe0, 0xb6, 0xe2, 0xeb, 0x45, 0x24, 0x1a, 0xa8, 0x80, 0xa3, 0x6c, 0xaf, 0xe9,
+	0x69, 0xcd, 0x16, 0x39, 0xa9, 0x85, 0xb1, 0x7c, 0x26, 0x61, 0x7c, 0x07, 0x2e, 0xc6, 0x2c, 0x20,
+	0xc7, 0x84, 0xf5, 0x44, 0x9c, 0x26, 0xaf, 0x0a, 0xf2, 0xaa, 0xab, 0x7a, 0xf6, 0xbe, 0x9e, 0x14,
+	0x97, 0x7e, 0x17, 0x2e, 0xc5, 0xab, 0x42, 0xca, 0xa3, 0x90, 0x39, 0x11, 0xf2, 0x50, 0x45, 0x2b,
+	0x6b, 0x7a, 0xda, 0x8e, 0x67, 0x0f, 0x48, 0x14, 0x0b, 0xea, 0x81, 0x3f, 0x08, 0x85, 0x4d, 0x78,
+	0x45, 0x82, 0xfa, 0x57, 0x06, 0x4a, 0xaa, 0x3e, 0x07, 0xe5, 0x25, 0x6d, 0xd5, 0x8d, 0x0c, 0x57,
+	0x49, 0x9c, 0x88, 0x1d, 0x53, 0x74, 0x21, 0x38, 0x32, 0x9b, 0x50, 0x8a, 0x9d, 0x0b, 0x9a, 0x06,
+	0x3d, 0x16, 0xb6, 0x7e, 0xc4, 0x00, 0x6d, 0xeb, 0x47, 0x90, 0xc4, 0x23, 0x2f, 0x24, 0x1f, 0xd9,
+	0x7a, 0x8c, 0x14, 0xbe, 0xaf, 0x3c, 0xae, 0x66, 0x85, 0x88, 0x8f, 0x3b, 0x11, 0x0d, 0x85, 0x4f,
+	0x56, 0xf4, 0x2d, 0xca, 0xb1, 0x8a, 0x8f, 0x7b, 0xac, 0xcf, 0x22, 0x8c, 0x9b, 0xd5, 0xc0, 0xfa,
+	0x33, 0x03, 0xaa, 0xb8, 0xc7, 0x7b, 0x5e, 0x14, 0x9e, 0x98, 0x75, 0xc8, 0xc5, 0x6b, 0x73, 0xcc,
+	0x15, 0xae, 0xca, 0x0f, 0x68, 0x28, 0xad, 0x05, 0x66, 0x43, 0x23, 0x40, 0xcc, 0xd1, 0x7c, 0x06,
+	0x47, 0x0b, 0x53, 0xfd, 0xe1, 0x69, 0x83, 0x0c, 0x6b, 0x00, 0xab, 0xe9, 0x5b, 0xe2, 0x43, 0x3c,
+	0x12, 0x09, 0x42, 0x14, 0x32, 0x2a, 0x5e, 0x5a, 0xd8, 0xee, 0x9b, 0xd3, 0xc4, 0x35, 0x79, 0x37,
+	0x6d, 0xb3, 0x71, 0xa9, 0x30, 0xcb, 0x1e, 0x1d, 0xc6, 0xb9, 0x44, 0xc1, 0x2e, 0x8a, 0xe1, 0xbe,
+	0x6b, 0x7d, 0x6a, 0xc0, 0xd2, 0x58, 0xd6, 0xa3, 0x83, 0xdc, 0x20, 0xf4, 0xfd, 0x0e, 0x47, 0x5f,
+	0x2f, 0x82, 0xdc, 0x67, 0x12, 0xa0, 0xb3, 0x3e, 0x8f, 0x52, 0x97, 0x23, 0x87, 0x45, 0xd6, 0xf7,
+	0xb1, 0x18, 0xeb, 0xb5, 0x98, 0x18, 0xe4, 0xe3, 0xb5, 0x98, 0x15, 0xdc, 0x56, 0x41, 0x7b, 0x48,
+	0x5e, 0xb4, 0xa2, 0x61, 0x2b, 0xf2, 0x23, 0xd2, 0x43, 0x43, 0x21, 0x82, 0x6f, 0x9b, 0xbc, 0x78,
+	0x3e, 0x7c, 0x2e, 0x80, 0xd6, 0x10, 0xca, 0xb1, 0xfa, 0x09, 0x36, 0x1f, 0x12, 0x7e, 0x88, 0xa2,
+	0x2e, 0x7f, 0x27, 0xf8, 0xa8, 0x48, 0xd0, 0xc1, 0x5a, 0x13, 0x4a, 0x21, 0x3d, 0x66, 0x71, 0xca,
+	0x5a, 0xb0, 0xe3, 0xb1, 0x08, 0xf1, 0x7b, 0x84, 0x47, 0xe2, 0x66, 0xdd, 0x90, 0x72, 0xae, 0x13,
+	0x24, 0x01, 0x7c, 0x86, 0x30, 0xeb, 0xf3, 0x1c, 0x54, 0x51, 0x8b, 0x84, 0xb5, 0xa0, 0x22, 0x0c,
+	0x08, 0x24, 0x63, 0xd0, 0x68, 0xaf, 0x4f, 0x7b, 0x00, 0xc5, 0x3e, 0x64, 0x3d, 0xae, 0x11, 0x1a,
+	0x7b, 0x28, 0x2f, 0xd2, 0xe2, 0x1e, 0x09, 0xf8, 0xa1, 0x1f, 0xa1, 0x4e, 0xd6, 0x15, 0xf8, 0x00,
+	0xa1, 0xe6, 0x43, 0x41, 0x78, 0x97, 0xf1, 0x28, 0x3c, 0x91, 0x84, 0xcf, 0x48, 0x53, 0x6d, 0xc4,
+	0x43, 0x32, 0xed, 0x78, 0xa1, 0xd8, 0x24, 0x8e, 0x42, 0x0b, 0xb3, 0x37, 0xd1, 0xe1, 0x46, 0xbc,
+	0x49, 0x9c, 0x31, 0xdf, 0x85, 0x0b, 0x3a, 0x65, 0x1d, 0x11, 0xbd, 0x20, 0x89, 0x5e, 0xd6, 0x13,
+	0x31, 0xd9, 0xdf, 0x80, 0xd5, 0x3e, 0xeb, 0x86, 0x24, 0xa2, 0xad, 0x1e, 0xed, 0x12, 0xe7, 0x44,
+	0xe6, 0x59, 0x3a, 0x02, 0x33, 0x71, 0xee, 0x43, 0x39, 0x25, 0x92, 0x2d, 0x6e, 0x7d, 0x66, 0xc8,
+	0x24, 0xe9, 0x60, 0xd0, 0xee, 0xb3, 0x48, 0x3d, 0x32, 0x9f, 0x9a, 0x24, 0xbd, 0x54, 0x7d, 0xa2,
+	0x01, 0x8b, 0x8a, 0xc9, 0x2a, 0x15, 0xaa, 0xda, 0x7a, 0x38, 0x37, 0x6d, 0xe1, 0x92, 0xb8, 0x2d,
+	0x44, 0xb7, 0xfe, 0x47, 0x05, 0xe5, 0x29, 0x92, 0x63, 0x0d, 0xfd, 0x96, 0x72, 0x26, 0xc6, 0x29,
+	0x9d, 0x09, 0xca, 0x87, 0x74, 0x29, 0x4d, 0x28, 0x71, 0xda, 0xa3, 0xce, 0x28, 0x16, 0x8f, 0xc7,
+	0xe2, 0x15, 0x84, 0x0b, 0x3c, 0xa6, 0xe1, 0x49, 0x2b, 0xa4, 0x9f, 0x0c, 0x58, 0x18, 0xdb, 0xd4,
+	0x65, 0x3d, 0x61, 0x23, 0x5c, 0x48, 0x99, 0xe3, 0xf7, 0xfb, 0xbe, 0xd7, 0x12, 0x8f, 0xc3, 0x23,
+	0x3f, 0x94, 0xcf, 0x5f, 0xb5, 0xeb, 0x0a, 0x7c, 0x1f, 0xa1, 0x2a, 0xa0, 0xee, 0xfb, 0xc7, 0xd2,
+	0x09, 0x4b, 0x96, 0xe0, 0x50, 0x18, 0x4d, 0xe2, 0xba, 0xd4, 0x6d, 0x14, 0x25, 0x5c, 0x0d, 0xac,
+	0x55, 0xed, 0x86, 0xa4, 0xe3, 0xd4, 0xd1, 0xc6, 0xff, 0xc6, 0x5e, 0x03, 0xc1, 0xc8, 0x8a, 0x97,
+	0x53, 0x15, 0x64, 0x64, 0xee, 0x1c, 0x8c, 0x5c, 0x85, 0x05, 0x99, 0xc2, 0x20, 0x83, 0xd4, 0x20,
+	0x9b, 0x85, 0x85, 0x29, 0x2c, 0x7c, 0x03, 0xea, 0xb1, 0xd4, 0xab, 0xbd, 0x54, 0x94, 0x52, 0xd3,
+	0x50, 0x5b, 0x00, 0xad, 0x3b, 0xc8, 0x10, 0x45, 0x86, 0x76, 0x46, 0x19, 0x16, 0xca, 0xfa, 0x99,
+	0x66, 0x92, 0x46, 0x45, 0x26, 0x49, 0xcb, 0x45, 0xb4, 0xa8, 0x57, 0x6d, 0x1c, 0x4d, 0xb5, 0x68,
+	0xe2, 0x6d, 0x07, 0xfd, 0x41, 0x8f, 0x08, 0x0f, 0xdb, 0x92, 0xaa, 0x90, 0xc7, 0xb7, 0x8d, 0xc1,
+	0xbf, 0x26, 0x34, 0xe2, 0x2a, 0x94, 0x1d, 0xe2, 0xf9, 0x1e, 0x73, 0xd0, 0xaa, 0x96, 0xec, 0x11,
+	0xc0, 0xbc, 0x09, 0x35, 0xc7, 0xf7, 0x3a, 0x2c, 0xec, 0xab, 0x22, 0x23, 0x66, 0xf3, 0x69, 0xe0,
+	0x88, 0x91, 0xc5, 0x24, 0x23, 0x93, 0x46, 0x75, 0x31, 0x6d, 0x54, 0xad, 0x1f, 0xe6, 0x60, 0xe9,
+	0x7e, 0x10, 0x84, 0x42, 0x88, 0xee, 0xbb, 0xae, 0xb0, 0xa1, 0xe9, 0xa4, 0xcf, 0x18, 0x4f, 0xfa,
+	0x84, 0xae, 0x3b, 0x21, 0x0b, 0xb4, 0x25, 0xc4, 0x91, 0x79, 0x13, 0xea, 0xce, 0x80, 0x47, 0xbe,
+	0x7b, 0xd2, 0x3a, 0xa2, 0x27, 0x2d, 0xf4, 0xb5, 0x65, 0xbb, 0x8a, 0xd0, 0x0f, 0xe8, 0xc9, 0xbe,
+	0x6b, 0xee, 0xc2, 0xaa, 0x4b, 0x43, 0x76, 0xac, 0xc2, 0xfd, 0x90, 0x76, 0x68, 0x18, 0x9b, 0xbb,
+	0xb2, 0xbd, 0x32, 0x9a, 0xb3, 0xf5, 0x94, 0x58, 0x22, 0xa2, 0xa5, 0x70, 0x7c, 0x89, 0x8a, 0x33,
+	0x56, 0x46, 0x73, 0xa3, 0x25, 0x57, 0xa0, 0x2c, 0x68, 0xa0, 0x81, 0xef, 0x1c, 0xa2, 0xa7, 0x2e,
+	0x1d, 0xd1, 0x93, 0xf7, 0xc4, 0x78, 0xc2, 0xf4, 0x2c, 0x4e, 0x98, 0x1e, 0xeb, 0x4f, 0xf3, 0x50,
+	0xd7, 0x66, 0xfa, 0xa1, 0xe0, 0x70, 0x77, 0x46, 0xa9, 0xcf, 0x82, 0x9a, 0xb0, 0x3f, 0x2d, 0xe7,
+	0x90, 0x30, 0x4f, 0xfb, 0xe8, 0xb2, 0x5d, 0x11, 0xc0, 0x87, 0x02, 0xb6, 0x9f, 0x2a, 0xd4, 0xe6,
+	0xd3, 0x86, 0x30, 0x23, 0x26, 0x2c, 0x64, 0xc6, 0x84, 0x4f, 0xa1, 0xc2, 0x1d, 0x22, 0x4d, 0xc4,
+	0xa1, 0x1f, 0x9e, 0x3a, 0x15, 0x43, 0x3d, 0x03, 0xb1, 0xf6, 0xbe, 0x5c, 0x2a, 0x42, 0x39, 0x64,
+	0x9a, 0x1f, 0x72, 0x69, 0x30, 0xca, 0x76, 0x02, 0xa2, 0x6b, 0x69, 0x44, 0x89, 0x03, 0xe5, 0xc8,
+	0xa1, 0x6a, 0x9f, 0x0c, 0xef, 0x6b, 0x98, 0xf9, 0x64, 0x14, 0xd9, 0x94, 0x64, 0x64, 0x33, 0xbd,
+	0x2c, 0x9b, 0x16, 0xaf, 0xf1, 0xe0, 0x46, 0x1a, 0x3f, 0x59, 0x32, 0x68, 0x29, 0x49, 0xe2, 0x8d,
+	0xb2, 0xb4, 0x61, 0x75, 0x04, 0x1f, 0x28, 0xa8, 0xc5, 0x61, 0x69, 0xcc, 0x75, 0x9a, 0x8f, 0xa0,
+	0x28, 0x15, 0xa0, 0x8b, 0x16, 0xeb, 0xd6, 0x3c, 0x9f, 0xab, 0x1e, 0x53, 0x5b, 0x2e, 0xb5, 0x56,
+	0xda, 0xf1, 0xb4, 0x77, 0x8f, 0xc7, 0xd6, 0xdf, 0x28, 0xdf, 0x81, 0x96, 0x02, 0x93, 0x77, 0xad,
+	0x28, 0xaf, 0xc2, 0xed, 0xdd, 0x7b, 0x77, 0xcc, 0xb9, 0xdd, 0x1a, 0x73, 0x6e, 0xa1, 0x22, 0x45,
+	0x17, 0xe5, 0xb6, 0xf0, 0x99, 0x84, 0x26, 0x5f, 0xfe, 0x88, 0x77, 0x1f, 0x33, 0x8f, 0xf4, 0xd8,
+	0x6f, 0xd1, 0x9f, 0x03, 0xa9, 0x22, 0x5c, 0x44, 0x6a, 0x84, 0xd8, 0xab, 0x48, 0xb0, 0x8c, 0x90,
+	0x7d, 0xd7, 0xdc, 0x4f, 0x84, 0x33, 0x0b, 0x73, 0x4a, 0xf7, 0x99, 0x32, 0x12, 0x2f, 0xbf, 0xf7,
+	0xcd, 0x31, 0xa6, 0xdc, 0x1e, 0x63, 0x4a, 0x07, 0x6f, 0x3d, 0xc1, 0x95, 0xbf, 0x2b, 0x81, 0x99,
+	0x66, 0x85, 0x2c, 0x5d, 0x0a, 0x76, 0xa8, 0x4c, 0x53, 0xb3, 0x43, 0xa5, 0x96, 0xe9, 0x1b, 0xe5,
+	0xc6, 0x6f, 0x74, 0x1b, 0x96, 0x30, 0x58, 0x53, 0xc6, 0x08, 0x8d, 0x5c, 0xc1, 0xae, 0x27, 0xc1,
+	0xfb, 0xee, 0x9c, 0x4a, 0xe6, 0xc8, 0x84, 0x2e, 0xa4, 0x4c, 0xe8, 0x6d, 0x58, 0x72, 0x19, 0x0f,
+	0x7a, 0xe4, 0x44, 0x2b, 0x9f, 0x34, 0x5e, 0x65, 0xbb, 0x8e, 0x60, 0xfd, 0x9a, 0x93, 0xb6, 0x76,
+	0xf1, 0x0c, 0xb6, 0xb6, 0x74, 0x76, 0x5b, 0x5b, 0x9e, 0x6e, 0x6b, 0x37, 0xe1, 0x02, 0xf3, 0x58,
+	0xc4, 0x48, 0xaf, 0x35, 0xb2, 0xb9, 0x2a, 0xa7, 0x5e, 0xc2, 0x89, 0x0f, 0xb4, 0xe9, 0x7d, 0x17,
+	0x2e, 0x25, 0xb7, 0x4f, 0x8a, 0x57, 0x45, 0x8a, 0xd7, 0x5a, 0xe2, 0x84, 0x84, 0xa0, 0xfd, 0x06,
+	0xac, 0xc9, 0x14, 0x55, 0xad, 0x93, 0x55, 0xc2, 0xc0, 0x67, 0x5e, 0x24, 0x3f, 0x05, 0x9c, 0xc1,
+	0x0a, 0xae, 0x8e, 0x76, 0x79, 0x18, 0x6f, 0x62, 0xbe, 0x09, 0xcb, 0x3a, 0x04, 0x8f, 0xc9, 0xa9,
+	0xa9, 0x0b, 0x68, 0xb8, 0x26, 0x44, 0xa2, 0x4a, 0x69, 0xa0, 0x6e, 0x0b, 0xfd, 0x7d, 0x5d, 0xa3,
+	0x22, 0xfc, 0xa9, 0x72, 0xfc, 0x6f, 0x81, 0x39, 0x42, 0x55, 0x1f, 0x6c, 0x98, 0xdb, 0x58, 0x52,
+	0x81, 0x78, 0x3c, 0x23, 0x33, 0xab, 0x7d, 0x8c, 0x17, 0xc5, 0x59, 0x34, 0x1c, 0xed, 0xbc, 0x2c,
+	0x77, 0x5e, 0x1e, 0x4d, 0xe0, 0xd6, 0xdb, 0xb0, 0x92, 0x40, 0x8e, 0xf7, 0xbe, 0x20, 0xf7, 0x4e,
+	0xec, 0xa3, 0x37, 0xbf, 0x06, 0x20, 0xa2, 0x14, 0x0c, 0x8c, 0x4c, 0x15, 0x5b, 0x08, 0x88, 0x0c,
+	0x8a, 0xcc, 0x1d, 0x58, 0x49, 0x70, 0x57, 0x88, 0xda, 0x40, 0x84, 0xb4, 0x2b, 0x2a, 0x07, 0x18,
+	0x4d, 0x3d, 0xc2, 0x99, 0x8c, 0x60, 0x6b, 0x35, 0x23, 0xd8, 0x4a, 0xda, 0x96, 0xb5, 0xb9, 0x4e,
+	0xef, 0x62, 0xa6, 0xd3, 0x9b, 0xf0, 0xad, 0x97, 0x26, 0x7d, 0xeb, 0x98, 0x63, 0x6c, 0x9c, 0xdb,
+	0x31, 0x5a, 0x3f, 0x30, 0x60, 0x63, 0x9a, 0xb1, 0x8f, 0x03, 0xc0, 0xf7, 0x61, 0x51, 0x2b, 0xa7,
+	0x72, 0x3a, 0x9b, 0xd3, 0x8e, 0x9a, 0xb4, 0x3b, 0xda, 0xf7, 0xe1, 0x06, 0x82, 0x43, 0x4e, 0x48,
+	0xc9, 0x28, 0x81, 0xd0, 0x43, 0xeb, 0x0f, 0x0c, 0xb8, 0x31, 0xd5, 0x9a, 0xff, 0x9c, 0x69, 0x79,
+	0x8e, 0xb5, 0xcb, 0x71, 0x22, 0x54, 0xf0, 0x3c, 0x3b, 0x5a, 0x9c, 0xea, 0x5f, 0xac, 0x4f, 0x0d,
+	0x68, 0xc8, 0x6d, 0x3f, 0xf4, 0xfd, 0xa3, 0x41, 0xa0, 0xbc, 0xbc, 0xde, 0x74, 0x64, 0x21, 0x8d,
+	0x94, 0x85, 0x9c, 0xee, 0xae, 0x9e, 0x24, 0x9c, 0xb8, 0x4a, 0xc0, 0xef, 0xce, 0x0b, 0x06, 0x74,
+	0x16, 0x6c, 0xd3, 0x4e, 0xc2, 0xe3, 0x33, 0x2c, 0xc5, 0xbe, 0x7a, 0x96, 0x8b, 0x5c, 0xfa, 0x72,
+	0x06, 0x0b, 0x5e, 0xc1, 0xe3, 0x3e, 0x19, 0x0b, 0x71, 0xce, 0xcd, 0x1d, 0x1f, 0x96, 0x15, 0x99,
+	0x07, 0x34, 0x7a, 0x46, 0x4e, 0x7a, 0x3e, 0x71, 0x4f, 0x5f, 0xd6, 0x6c, 0xc0, 0xa2, 0xb6, 0xaf,
+	0xca, 0xb5, 0xea, 0xa1, 0x98, 0xd1, 0xc1, 0x5f, 0x5e, 0x25, 0xb6, 0x38, 0xb4, 0xfe, 0x39, 0x07,
+	0x2b, 0x19, 0x24, 0x4d, 0x5a, 0x06, 0x63, 0x66, 0xd4, 0x9d, 0x9b, 0x6b, 0x80, 0xf2, 0x99, 0x24,
+	0x5f, 0x07, 0xb9, 0xa3, 0xb6, 0xc8, 0x58, 0x16, 0x17, 0x20, 0xb4, 0xc5, 0x9a, 0x8e, 0xd8, 0x0a,
+	0x2b, 0x97, 0x2e, 0x57, 0x69, 0xfb, 0x9b, 0xe5, 0x60, 0x8a, 0xd9, 0x0e, 0xe6, 0x36, 0x2c, 0x69,
+	0x5e, 0xb7, 0x5c, 0xd6, 0xa5, 0x3c, 0x92, 0xae, 0xbd, 0x6a, 0xd7, 0x35, 0xf8, 0x91, 0x84, 0x9a,
+	0x7b, 0xb0, 0x96, 0x0e, 0x9b, 0x35, 0x7a, 0x49, 0xa2, 0xaf, 0xa4, 0x82, 0x67, 0xb5, 0xc6, 0xfa,
+	0x07, 0x03, 0xae, 0xe2, 0x67, 0x86, 0x71, 0x86, 0x2a, 0xb5, 0x4b, 0x8a, 0x89, 0xf1, 0x12, 0x62,
+	0x62, 0x3e, 0x06, 0x18, 0x75, 0xb4, 0xa0, 0xc4, 0xdd, 0xda, 0x56, 0xed, 0x2f, 0xdb, 0x6d, 0xc2,
+	0xe9, 0xb6, 0x6c, 0x7f, 0xd9, 0xc6, 0xf6, 0x97, 0xed, 0x67, 0xa4, 0xab, 0xab, 0xe4, 0x76, 0x62,
+	0xa5, 0xf5, 0x47, 0x05, 0xb8, 0x36, 0x85, 0x62, 0xd4, 0x92, 0x8f, 0x5e, 0x8a, 0x64, 0x1d, 0x68,
+	0xc6, 0x84, 0x7f, 0x0c, 0xe5, 0x51, 0xde, 0xa3, 0x3e, 0xb7, 0x9d, 0x5d, 0xed, 0x46, 0x5b, 0x64,
+	0x65, 0x37, 0xf9, 0xac, 0xec, 0x66, 0xdc, 0x8b, 0x15, 0xce, 0x9f, 0xde, 0xbd, 0x0f, 0x55, 0xe2,
+	0x38, 0x34, 0x10, 0x71, 0xc7, 0x59, 0x3e, 0xda, 0xe9, 0xcf, 0x96, 0x7a, 0xf1, 0x73, 0x16, 0x8c,
+	0x45, 0x0e, 0xc5, 0xf1, 0xc8, 0x61, 0x32, 0x10, 0x58, 0xcc, 0x0a, 0x04, 0x9e, 0xa4, 0xa4, 0x41,
+	0x77, 0xf1, 0xcc, 0x93, 0x06, 0xf5, 0xc0, 0x29, 0x71, 0xf8, 0x6f, 0x23, 0xfe, 0x4e, 0x86, 0xf9,
+	0xdc, 0x21, 0xf1, 0xba, 0x94, 0x7f, 0xed, 0xf2, 0xfb, 0x3a, 0xd4, 0xd4, 0xe7, 0x89, 0xb4, 0xbd,
+	0xaa, 0x4a, 0x60, 0x22, 0xfd, 0x89, 0xfc, 0x54, 0x7e, 0x54, 0xb0, 0xcb, 0x91, 0xaf, 0xa7, 0xd3,
+	0x3a, 0x50, 0x38, 0xb7, 0x0e, 0xfc, 0x4b, 0x6e, 0x4c, 0x6b, 0xe3, 0x4b, 0xff, 0xff, 0x50, 0x81,
+	0x09, 0x5e, 0xe6, 0xe7, 0xf2, 0xb2, 0x30, 0xce, 0xcb, 0xb4, 0x04, 0x2d, 0x9c, 0x5f, 0x82, 0x7e,
+	0x6c, 0x40, 0x3d, 0xdd, 0x6c, 0x36, 0xa3, 0xb2, 0xb3, 0x05, 0x66, 0xb2, 0xbe, 0xd6, 0x72, 0x69,
+	0x10, 0x1d, 0x62, 0x7d, 0xef, 0x42, 0x72, 0xe6, 0x91, 0x98, 0x18, 0xef, 0x99, 0xcb, 0xc7, 0x4d,
+	0x53, 0xba, 0x95, 0x49, 0x77, 0xdc, 0xc9, 0x2e, 0x26, 0x75, 0x47, 0xd9, 0x71, 0x27, 0x3b, 0x98,
+	0x36, 0xe1, 0x42, 0xb2, 0x83, 0x49, 0xb5, 0x1d, 0xa8, 0x2a, 0xdf, 0x52, 0xa2, 0x8b, 0x49, 0x76,
+	0x13, 0x3c, 0x87, 0xa5, 0xb1, 0x0f, 0x00, 0xa9, 0x22, 0x86, 0x91, 0x2e, 0x62, 0x08, 0x35, 0x4d,
+	0x57, 0xf9, 0x31, 0xc2, 0xab, 0xa5, 0xea, 0xfb, 0xd6, 0xf7, 0x0d, 0xa8, 0xa5, 0x1a, 0x19, 0x4e,
+	0xef, 0xd9, 0xaf, 0x01, 0x28, 0x07, 0x28, 0xeb, 0xa8, 0xaa, 0x88, 0x52, 0x96, 0x90, 0xa7, 0x84,
+	0x1f, 0x9a, 0x97, 0xa1, 0x14, 0x0d, 0x5b, 0xcc, 0x73, 0xe9, 0x10, 0xeb, 0x08, 0x8b, 0xd1, 0x70,
+	0x5f, 0x0c, 0xe3, 0x0f, 0x73, 0x85, 0xd1, 0x87, 0x39, 0xeb, 0x47, 0x39, 0x58, 0x89, 0x0b, 0xf6,
+	0x23, 0x8a, 0x5e, 0x4d, 0x11, 0xe3, 0xd4, 0x05, 0xb8, 0xf4, 0x1d, 0x17, 0x66, 0xdd, 0xb1, 0x98,
+	0xbe, 0xe3, 0x1a, 0x14, 0xd5, 0x37, 0x33, 0xf4, 0xe5, 0x0b, 0x21, 0x79, 0xf1, 0x7c, 0x28, 0x4e,
+	0xee, 0xd3, 0xf0, 0xa8, 0x47, 0x5b, 0x9c, 0xb5, 0x7b, 0xcc, 0xeb, 0xaa, 0x52, 0x5a, 0xd5, 0xae,
+	0x2b, 0xf0, 0x01, 0x42, 0xef, 0xed, 0x8e, 0x55, 0x3f, 0x6e, 0x64, 0x7f, 0xef, 0x88, 0x86, 0x5b,
+	0xba, 0x60, 0x62, 0xfd, 0x28, 0x0f, 0xf5, 0x11, 0xe7, 0x64, 0xcd, 0xe3, 0x97, 0x21, 0x7f, 0xd6,
+	0x6e, 0x18, 0x5d, 0xa4, 0x0f, 0x69, 0x27, 0x71, 0x89, 0xdc, 0x9c, 0x4b, 0xe4, 0xb3, 0x2e, 0x21,
+	0x82, 0x20, 0xe6, 0x39, 0xbd, 0x81, 0x60, 0x7a, 0x32, 0x9c, 0xaa, 0xd9, 0x4b, 0x31, 0x1c, 0x63,
+	0xaa, 0x1b, 0x50, 0xc5, 0xaf, 0x6e, 0xc9, 0x52, 0x7e, 0xe5, 0x10, 0x2b, 0xf1, 0xc2, 0xa5, 0xa4,
+	0xaa, 0xe5, 0xc5, 0xb9, 0xd5, 0x72, 0x55, 0xf6, 0x1e, 0xab, 0x96, 0x8b, 0x3d, 0x14, 0x80, 0xba,
+	0xd2, 0x2b, 0x89, 0x3d, 0x34, 0x40, 0xd0, 0x1b, 0xeb, 0x62, 0x9b, 0x79, 0x2e, 0xf3, 0xba, 0x58,
+	0x06, 0x59, 0xd2, 0xf0, 0x07, 0x0a, 0x9c, 0xe1, 0x06, 0x21, 0xcb, 0x0d, 0x66, 0x37, 0xbb, 0x54,
+	0xa6, 0x35, 0xbb, 0xfc, 0xbe, 0x01, 0x57, 0x32, 0xb4, 0x20, 0x36, 0xfb, 0x4f, 0x13, 0xe5, 0xb5,
+	0x39, 0xe5, 0xcf, 0xb4, 0x24, 0x8c, 0x57, 0xd7, 0x04, 0x23, 0xdc, 0x41, 0xd0, 0x13, 0xa7, 0xeb,
+	0x96, 0x80, 0x11, 0xc0, 0x3a, 0x82, 0x8b, 0xd2, 0xfd, 0x24, 0x49, 0x50, 0xee, 0x36, 0xa1, 0x77,
+	0x46, 0x5a, 0xef, 0xbe, 0xa9, 0x64, 0xed, 0x4c, 0xad, 0x91, 0x62, 0x85, 0xe5, 0xc0, 0xa5, 0x89,
+	0xc3, 0xbe, 0xee, 0xfb, 0xee, 0xfd, 0x57, 0x01, 0xf2, 0x1f, 0xf1, 0xae, 0x79, 0x04, 0xb5, 0xf4,
+	0x77, 0xcc, 0x3b, 0xd3, 0x36, 0x1c, 0xff, 0x7c, 0xd8, 0xfc, 0xc6, 0x69, 0x31, 0x63, 0xf2, 0x7f,
+	0xd7, 0x80, 0xb5, 0xec, 0x32, 0xf2, 0xac, 0xbd, 0x32, 0x57, 0x34, 0x7f, 0xf1, 0xac, 0x2b, 0x62,
+	0x2a, 0xbe, 0x6f, 0xc0, 0xc5, 0x29, 0x25, 0xe2, 0xdd, 0x19, 0x9b, 0x66, 0x2f, 0x69, 0x7e, 0xeb,
+	0xcc, 0x4b, 0x62, 0x42, 0x22, 0x58, 0x9e, 0xb0, 0xef, 0x77, 0xe7, 0x32, 0x75, 0x84, 0xdc, 0x7c,
+	0xfb, 0x0c, 0xc8, 0xf1, 0xa9, 0x47, 0x50, 0x4b, 0xb7, 0xf7, 0xce, 0x7a, 0xf1, 0x14, 0xe6, 0xcc,
+	0x17, 0xcf, 0xec, 0xf7, 0x6c, 0x2e, 0xfc, 0xf6, 0x57, 0x9f, 0x6d, 0x1a, 0x7b, 0xff, 0x5e, 0x87,
+	0x05, 0x29, 0xd3, 0xe6, 0x3f, 0x19, 0xb0, 0x96, 0xd9, 0xff, 0x67, 0x4e, 0x65, 0xe4, 0xdc, 0x3e,
+	0xc7, 0xe6, 0xbd, 0xf3, 0x2c, 0x55, 0x14, 0x5a, 0xbb, 0xdf, 0xfb, 0xb7, 0x9f, 0xfd, 0x30, 0x77,
+	0xd7, 0x7c, 0x73, 0x67, 0xcc, 0xa3, 0x1c, 0xef, 0xee, 0xe8, 0x4a, 0xba, 0x93, 0xa6, 0xf4, 0xf7,
+	0x0c, 0x28, 0xaa, 0xeb, 0x9a, 0x9b, 0x33, 0x4f, 0x4e, 0xf5, 0xe8, 0x35, 0xef, 0x9e, 0x0a, 0x17,
+	0xc9, 0xba, 0x21, 0xc9, 0xba, 0x62, 0x5e, 0xce, 0x20, 0x0b, 0xfb, 0x61, 0xff, 0xda, 0x80, 0x7a,
+	0xba, 0x59, 0xce, 0xdc, 0x9b, 0x79, 0x44, 0x66, 0xe3, 0xdd, 0x74, 0x21, 0x9a, 0xd1, 0x8d, 0x67,
+	0x6d, 0x4a, 0xf2, 0x6e, 0x9a, 0x56, 0x06, 0x79, 0xd8, 0xc7, 0xb6, 0xc5, 0x91, 0x28, 0xc1, 0x2e,
+	0xd5, 0x9c, 0x35, 0x87, 0x5d, 0xa9, 0x4e, 0xb1, 0x39, 0xec, 0x4a, 0x77, 0x7b, 0xcd, 0x64, 0x17,
+	0x57, 0x67, 0xff, 0xc0, 0x80, 0x45, 0xec, 0x30, 0x32, 0x67, 0xef, 0x9d, 0xee, 0xd3, 0x6a, 0xbe,
+	0x75, 0x3a, 0x64, 0xa4, 0xc4, 0x92, 0x94, 0x5c, 0x35, 0x9b, 0x19, 0x94, 0x60, 0xcb, 0xb5, 0xe2,
+	0x88, 0xfa, 0xda, 0x32, 0x87, 0x23, 0xc9, 0xa6, 0x85, 0x79, 0x1c, 0x49, 0x75, 0x32, 0xcc, 0xe6,
+	0x88, 0x3a, 0x5b, 0x90, 0xa1, 0x4c, 0xf4, 0x1c, 0x32, 0x52, 0xad, 0x02, 0x73, 0xc8, 0x48, 0xf7,
+	0x0a, 0xcc, 0x24, 0x03, 0xdb, 0x06, 0x84, 0x1c, 0x8f, 0xd9, 0xe1, 0xbd, 0xd3, 0x28, 0x74, 0xba,
+	0x08, 0x3b, 0x47, 0x8e, 0xb3, 0x4d, 0xf0, 0x4c, 0x39, 0x1e, 0xfb, 0x8e, 0x66, 0xfe, 0xb9, 0x01,
+	0xd5, 0x64, 0x95, 0x72, 0xba, 0xd3, 0x9a, 0x56, 0xd3, 0x6d, 0xee, 0x9e, 0x61, 0x05, 0x52, 0x78,
+	0x47, 0x52, 0x68, 0x99, 0x1b, 0x19, 0x14, 0xf6, 0xe4, 0x82, 0x2d, 0x2c, 0x0c, 0xff, 0xbd, 0x01,
+	0xcb, 0xe3, 0xc9, 0xad, 0xf9, 0xce, 0x1c, 0xed, 0xce, 0x2c, 0x82, 0x35, 0x7f, 0xe1, 0x8c, 0xab,
+	0x90, 0xd6, 0xb7, 0x24, 0xad, 0xb7, 0xcc, 0x9b, 0x99, 0x56, 0x41, 0x2d, 0xda, 0x8a, 0x53, 0xb2,
+	0xbf, 0x35, 0x46, 0x5f, 0xb3, 0x31, 0x9f, 0x37, 0xdf, 0x3e, 0xd5, 0xc1, 0xe9, 0x92, 0x47, 0xf3,
+	0x9d, 0xb3, 0x2d, 0x42, 0x62, 0xef, 0x4a, 0x62, 0xdf, 0x30, 0x5f, 0x9f, 0x45, 0xac, 0x83, 0x74,
+	0x7d, 0x6a, 0x00, 0x24, 0xbc, 0xf4, 0xf6, 0xcc, 0x13, 0x27, 0xa2, 0xc4, 0xe6, 0xce, 0xa9, 0xf1,
+	0x91, 0xb8, 0x5b, 0x92, 0xb8, 0x0d, 0x73, 0x3d, 0x83, 0xb8, 0x44, 0x8e, 0xf3, 0xe0, 0x57, 0x7f,
+	0xf2, 0xc5, 0xba, 0xf1, 0xd3, 0x2f, 0xd6, 0x8d, 0xff, 0xfc, 0x62, 0xdd, 0xf8, 0x93, 0x2f, 0xd7,
+	0x5f, 0xfb, 0xe9, 0x97, 0xeb, 0xaf, 0xfd, 0xc7, 0x97, 0xeb, 0xaf, 0xfd, 0xfa, 0xb7, 0xbb, 0x2c,
+	0x3a, 0x1c, 0xb4, 0xb7, 0x1d, 0xbf, 0xbf, 0x93, 0xfa, 0x9b, 0xc0, 0xe3, 0x77, 0xb6, 0x64, 0xc1,
+	0x78, 0x27, 0x86, 0x0c, 0x13, 0xfb, 0x47, 0x27, 0x01, 0xe5, 0xed, 0xa2, 0x9c, 0x7b, 0xfb, 0xff,
+	0x02, 0x00, 0x00, 0xff, 0xff, 0x52, 0xa2, 0x88, 0xad, 0x4e, 0x38, 0x00, 0x00,
 }
 
 // Reference imports to suppress errors if they are not otherwise used.
@@ -2254,6 +4292,10 @@ type MsgClient interface {
 	RequestDepositAddress(ctx context.Context, in *MsgRequestDepositAddress, opts ...grpc.CallOption) (*MsgRequestDepositAddressResponse, error)
 	// FinalizeDepositAddress binds a request to verified public test evidence.
 	FinalizeDepositAddress(ctx context.Context, in *MsgFinalizeDepositAddress, opts ...grpc.CallOption) (*MsgFinalizeDepositAddressResponse, error)
+	// SubmitTxEvidence stores inclusion candidates without issuing assets.
+	SubmitTxEvidence(ctx context.Context, in *MsgSubmitTxEvidence, opts ...grpc.CallOption) (*MsgSubmitTxEvidenceResponse, error)
+	// CreditDeposit issues only an authenticated external output to its owner.
+	CreditDeposit(ctx context.Context, in *MsgCreditDeposit, opts ...grpc.CallOption) (*MsgCreditDepositResponse, error)
 }
 
 type msgClient struct {
@@ -2291,6 +4333,24 @@ func (c *msgClient) FinalizeDepositAddress(ctx context.Context, in *MsgFinalizeD
 	return out, nil
 }
 
+func (c *msgClient) SubmitTxEvidence(ctx context.Context, in *MsgSubmitTxEvidence, opts ...grpc.CallOption) (*MsgSubmitTxEvidenceResponse, error) {
+	out := new(MsgSubmitTxEvidenceResponse)
+	err := c.cc.Invoke(ctx, "/dydxprotocol.btcbridge.Msg/SubmitTxEvidence", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) CreditDeposit(ctx context.Context, in *MsgCreditDeposit, opts ...grpc.CallOption) (*MsgCreditDepositResponse, error) {
+	out := new(MsgCreditDepositResponse)
+	err := c.cc.Invoke(ctx, "/dydxprotocol.btcbridge.Msg/CreditDeposit", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MsgServer is the server API for Msg service.
 type MsgServer interface {
 	// SubmitHeaders validates headers and records selection or recovery atomically.
@@ -2299,6 +4359,10 @@ type MsgServer interface {
 	RequestDepositAddress(context.Context, *MsgRequestDepositAddress) (*MsgRequestDepositAddressResponse, error)
 	// FinalizeDepositAddress binds a request to verified public test evidence.
 	FinalizeDepositAddress(context.Context, *MsgFinalizeDepositAddress) (*MsgFinalizeDepositAddressResponse, error)
+	// SubmitTxEvidence stores inclusion candidates without issuing assets.
+	SubmitTxEvidence(context.Context, *MsgSubmitTxEvidence) (*MsgSubmitTxEvidenceResponse, error)
+	// CreditDeposit issues only an authenticated external output to its owner.
+	CreditDeposit(context.Context, *MsgCreditDeposit) (*MsgCreditDepositResponse, error)
 }
 
 // UnimplementedMsgServer can be embedded to have forward compatible implementations.
@@ -2313,6 +4377,12 @@ func (*UnimplementedMsgServer) RequestDepositAddress(ctx context.Context, req *M
 }
 func (*UnimplementedMsgServer) FinalizeDepositAddress(ctx context.Context, req *MsgFinalizeDepositAddress) (*MsgFinalizeDepositAddressResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method FinalizeDepositAddress not implemented")
+}
+func (*UnimplementedMsgServer) SubmitTxEvidence(ctx context.Context, req *MsgSubmitTxEvidence) (*MsgSubmitTxEvidenceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SubmitTxEvidence not implemented")
+}
+func (*UnimplementedMsgServer) CreditDeposit(ctx context.Context, req *MsgCreditDeposit) (*MsgCreditDepositResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreditDeposit not implemented")
 }
 
 func RegisterMsgServer(s grpc1.Server, srv MsgServer) {
@@ -2373,6 +4443,42 @@ func _Msg_FinalizeDepositAddress_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Msg_SubmitTxEvidence_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgSubmitTxEvidence)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).SubmitTxEvidence(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/dydxprotocol.btcbridge.Msg/SubmitTxEvidence",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).SubmitTxEvidence(ctx, req.(*MsgSubmitTxEvidence))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_CreditDeposit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgCreditDeposit)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).CreditDeposit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/dydxprotocol.btcbridge.Msg/CreditDeposit",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).CreditDeposit(ctx, req.(*MsgCreditDeposit))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 var Msg_serviceDesc = _Msg_serviceDesc
 var _Msg_serviceDesc = grpc.ServiceDesc{
 	ServiceName: "dydxprotocol.btcbridge.Msg",
@@ -2390,6 +4496,14 @@ var _Msg_serviceDesc = grpc.ServiceDesc{
 			MethodName: "FinalizeDepositAddress",
 			Handler:    _Msg_FinalizeDepositAddress_Handler,
 		},
+		{
+			MethodName: "SubmitTxEvidence",
+			Handler:    _Msg_SubmitTxEvidence_Handler,
+		},
+		{
+			MethodName: "CreditDeposit",
+			Handler:    _Msg_CreditDeposit_Handler,
+		},
 	},
 	Streams:  []grpc.StreamDesc{},
 	Metadata: "dydxprotocol/btcbridge/btcbridge.proto",
@@ -2399,6 +4513,16 @@ var _Msg_serviceDesc = grpc.ServiceDesc{
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://godoc.org/google.golang.org/grpc#ClientConn.NewStream.
 type QueryClient interface {
+	// DepositClassification previews rules without granting issuance authority.
+	DepositClassification(ctx context.Context, in *QueryDepositClassificationRequest, opts ...grpc.CallOption) (*QueryDepositClassificationResponse, error)
+	// Credit returns the immutable record for one permanent outpoint.
+	Credit(ctx context.Context, in *QueryCreditRequest, opts ...grpc.CallOption) (*QueryCreditResponse, error)
+	// ReserveSummary reports book accounting, not independent physical reserves.
+	ReserveSummary(ctx context.Context, in *QueryReserveSummaryRequest, opts ...grpc.CallOption) (*QueryReserveSummaryResponse, error)
+	// Source returns one auditable book contribution.
+	Source(ctx context.Context, in *QuerySourceRequest, opts ...grpc.CallOption) (*QuerySourceResponse, error)
+	// Journal returns a bounded range of immutable journal entries.
+	Journal(ctx context.Context, in *QueryJournalRequest, opts ...grpc.CallOption) (*QueryJournalResponse, error)
 	// Status reports params, the selected tip and header readiness.
 	Status(ctx context.Context, in *QueryStatusRequest, opts ...grpc.CallOption) (*QueryStatusResponse, error)
 	// Header returns an audit header by its raw Bitcoin hash bytes.
@@ -2411,6 +4535,8 @@ type QueryClient interface {
 	RegistrySnapshot(ctx context.Context, in *QueryRegistrySnapshotRequest, opts ...grpc.CallOption) (*QueryRegistrySnapshotResponse, error)
 	// RegistryChanges returns a complete registration interval, not safety events.
 	RegistryChanges(ctx context.Context, in *QueryRegistryChangesRequest, opts ...grpc.CallOption) (*QueryRegistryChangesResponse, error)
+	// TxEvidence returns a bounded historical candidate and current chain status.
+	TxEvidence(ctx context.Context, in *QueryTxEvidenceRequest, opts ...grpc.CallOption) (*QueryTxEvidenceResponse, error)
 }
 
 type queryClient struct {
@@ -2419,6 +4545,51 @@ type queryClient struct {
 
 func NewQueryClient(cc grpc1.ClientConn) QueryClient {
 	return &queryClient{cc}
+}
+
+func (c *queryClient) DepositClassification(ctx context.Context, in *QueryDepositClassificationRequest, opts ...grpc.CallOption) (*QueryDepositClassificationResponse, error) {
+	out := new(QueryDepositClassificationResponse)
+	err := c.cc.Invoke(ctx, "/dydxprotocol.btcbridge.Query/DepositClassification", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *queryClient) Credit(ctx context.Context, in *QueryCreditRequest, opts ...grpc.CallOption) (*QueryCreditResponse, error) {
+	out := new(QueryCreditResponse)
+	err := c.cc.Invoke(ctx, "/dydxprotocol.btcbridge.Query/Credit", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *queryClient) ReserveSummary(ctx context.Context, in *QueryReserveSummaryRequest, opts ...grpc.CallOption) (*QueryReserveSummaryResponse, error) {
+	out := new(QueryReserveSummaryResponse)
+	err := c.cc.Invoke(ctx, "/dydxprotocol.btcbridge.Query/ReserveSummary", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *queryClient) Source(ctx context.Context, in *QuerySourceRequest, opts ...grpc.CallOption) (*QuerySourceResponse, error) {
+	out := new(QuerySourceResponse)
+	err := c.cc.Invoke(ctx, "/dydxprotocol.btcbridge.Query/Source", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *queryClient) Journal(ctx context.Context, in *QueryJournalRequest, opts ...grpc.CallOption) (*QueryJournalResponse, error) {
+	out := new(QueryJournalResponse)
+	err := c.cc.Invoke(ctx, "/dydxprotocol.btcbridge.Query/Journal", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *queryClient) Status(ctx context.Context, in *QueryStatusRequest, opts ...grpc.CallOption) (*QueryStatusResponse, error) {
@@ -2475,8 +4646,27 @@ func (c *queryClient) RegistryChanges(ctx context.Context, in *QueryRegistryChan
 	return out, nil
 }
 
+func (c *queryClient) TxEvidence(ctx context.Context, in *QueryTxEvidenceRequest, opts ...grpc.CallOption) (*QueryTxEvidenceResponse, error) {
+	out := new(QueryTxEvidenceResponse)
+	err := c.cc.Invoke(ctx, "/dydxprotocol.btcbridge.Query/TxEvidence", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // QueryServer is the server API for Query service.
 type QueryServer interface {
+	// DepositClassification previews rules without granting issuance authority.
+	DepositClassification(context.Context, *QueryDepositClassificationRequest) (*QueryDepositClassificationResponse, error)
+	// Credit returns the immutable record for one permanent outpoint.
+	Credit(context.Context, *QueryCreditRequest) (*QueryCreditResponse, error)
+	// ReserveSummary reports book accounting, not independent physical reserves.
+	ReserveSummary(context.Context, *QueryReserveSummaryRequest) (*QueryReserveSummaryResponse, error)
+	// Source returns one auditable book contribution.
+	Source(context.Context, *QuerySourceRequest) (*QuerySourceResponse, error)
+	// Journal returns a bounded range of immutable journal entries.
+	Journal(context.Context, *QueryJournalRequest) (*QueryJournalResponse, error)
 	// Status reports params, the selected tip and header readiness.
 	Status(context.Context, *QueryStatusRequest) (*QueryStatusResponse, error)
 	// Header returns an audit header by its raw Bitcoin hash bytes.
@@ -2489,12 +4679,29 @@ type QueryServer interface {
 	RegistrySnapshot(context.Context, *QueryRegistrySnapshotRequest) (*QueryRegistrySnapshotResponse, error)
 	// RegistryChanges returns a complete registration interval, not safety events.
 	RegistryChanges(context.Context, *QueryRegistryChangesRequest) (*QueryRegistryChangesResponse, error)
+	// TxEvidence returns a bounded historical candidate and current chain status.
+	TxEvidence(context.Context, *QueryTxEvidenceRequest) (*QueryTxEvidenceResponse, error)
 }
 
 // UnimplementedQueryServer can be embedded to have forward compatible implementations.
 type UnimplementedQueryServer struct {
 }
 
+func (*UnimplementedQueryServer) DepositClassification(ctx context.Context, req *QueryDepositClassificationRequest) (*QueryDepositClassificationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DepositClassification not implemented")
+}
+func (*UnimplementedQueryServer) Credit(ctx context.Context, req *QueryCreditRequest) (*QueryCreditResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Credit not implemented")
+}
+func (*UnimplementedQueryServer) ReserveSummary(ctx context.Context, req *QueryReserveSummaryRequest) (*QueryReserveSummaryResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReserveSummary not implemented")
+}
+func (*UnimplementedQueryServer) Source(ctx context.Context, req *QuerySourceRequest) (*QuerySourceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Source not implemented")
+}
+func (*UnimplementedQueryServer) Journal(ctx context.Context, req *QueryJournalRequest) (*QueryJournalResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Journal not implemented")
+}
 func (*UnimplementedQueryServer) Status(ctx context.Context, req *QueryStatusRequest) (*QueryStatusResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Status not implemented")
 }
@@ -2513,9 +4720,102 @@ func (*UnimplementedQueryServer) RegistrySnapshot(ctx context.Context, req *Quer
 func (*UnimplementedQueryServer) RegistryChanges(ctx context.Context, req *QueryRegistryChangesRequest) (*QueryRegistryChangesResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method RegistryChanges not implemented")
 }
+func (*UnimplementedQueryServer) TxEvidence(ctx context.Context, req *QueryTxEvidenceRequest) (*QueryTxEvidenceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method TxEvidence not implemented")
+}
 
 func RegisterQueryServer(s grpc1.Server, srv QueryServer) {
 	s.RegisterService(&_Query_serviceDesc, srv)
+}
+
+func _Query_DepositClassification_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryDepositClassificationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).DepositClassification(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/dydxprotocol.btcbridge.Query/DepositClassification",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).DepositClassification(ctx, req.(*QueryDepositClassificationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Query_Credit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryCreditRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).Credit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/dydxprotocol.btcbridge.Query/Credit",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).Credit(ctx, req.(*QueryCreditRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Query_ReserveSummary_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryReserveSummaryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).ReserveSummary(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/dydxprotocol.btcbridge.Query/ReserveSummary",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).ReserveSummary(ctx, req.(*QueryReserveSummaryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Query_Source_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QuerySourceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).Source(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/dydxprotocol.btcbridge.Query/Source",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).Source(ctx, req.(*QuerySourceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Query_Journal_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryJournalRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).Journal(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/dydxprotocol.btcbridge.Query/Journal",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).Journal(ctx, req.(*QueryJournalRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _Query_Status_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -2626,11 +4926,49 @@ func _Query_RegistryChanges_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Query_TxEvidence_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryTxEvidenceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).TxEvidence(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/dydxprotocol.btcbridge.Query/TxEvidence",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).TxEvidence(ctx, req.(*QueryTxEvidenceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 var Query_serviceDesc = _Query_serviceDesc
 var _Query_serviceDesc = grpc.ServiceDesc{
 	ServiceName: "dydxprotocol.btcbridge.Query",
 	HandlerType: (*QueryServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "DepositClassification",
+			Handler:    _Query_DepositClassification_Handler,
+		},
+		{
+			MethodName: "Credit",
+			Handler:    _Query_Credit_Handler,
+		},
+		{
+			MethodName: "ReserveSummary",
+			Handler:    _Query_ReserveSummary_Handler,
+		},
+		{
+			MethodName: "Source",
+			Handler:    _Query_Source_Handler,
+		},
+		{
+			MethodName: "Journal",
+			Handler:    _Query_Journal_Handler,
+		},
 		{
 			MethodName: "Status",
 			Handler:    _Query_Status_Handler,
@@ -2654,6 +4992,10 @@ var _Query_serviceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RegistryChanges",
 			Handler:    _Query_RegistryChanges_Handler,
+		},
+		{
+			MethodName: "TxEvidence",
+			Handler:    _Query_TxEvidence_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -2680,6 +5022,42 @@ func (m *Params) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	_ = i
 	var l int
 	_ = l
+	if m.Issuance != nil {
+		{
+			size, err := m.Issuance.MarshalToSizedBuffer(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+		}
+		i--
+		dAtA[i] = 0x4a
+	}
+	if m.Admission != nil {
+		{
+			size, err := m.Admission.MarshalToSizedBuffer(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+		}
+		i--
+		dAtA[i] = 0x42
+	}
+	if m.Evidence != nil {
+		{
+			size, err := m.Evidence.MarshalToSizedBuffer(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+		}
+		i--
+		dAtA[i] = 0x3a
+	}
 	if m.MaxRollback != 0 {
 		i = encodeVarintBtcbridge(dAtA, i, uint64(m.MaxRollback))
 		i--
@@ -2714,6 +5092,975 @@ func (m *Params) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 		} else {
 			dAtA[i] = 0
 		}
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *IssuanceParams) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *IssuanceParams) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *IssuanceParams) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.MaxSpends != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.MaxSpends))
+		i--
+		dAtA[i] = 0x70
+	}
+	if m.MaxPositions != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.MaxPositions))
+		i--
+		dAtA[i] = 0x68
+	}
+	if m.MaxFactBytes != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.MaxFactBytes))
+		i--
+		dAtA[i] = 0x60
+	}
+	if m.MaxFactRecords != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.MaxFactRecords))
+		i--
+		dAtA[i] = 0x58
+	}
+	if m.MaxOutputs != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.MaxOutputs))
+		i--
+		dAtA[i] = 0x50
+	}
+	if m.MaxInputs != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.MaxInputs))
+		i--
+		dAtA[i] = 0x48
+	}
+	if m.MaxCredits != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.MaxCredits))
+		i--
+		dAtA[i] = 0x40
+	}
+	if m.WindowBlocks != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.WindowBlocks))
+		i--
+		dAtA[i] = 0x38
+	}
+	if m.WindowSat != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.WindowSat))
+		i--
+		dAtA[i] = 0x30
+	}
+	if m.PerBlockSat != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.PerBlockSat))
+		i--
+		dAtA[i] = 0x28
+	}
+	if m.PerOutputSat != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.PerOutputSat))
+		i--
+		dAtA[i] = 0x20
+	}
+	if len(m.Denom) > 0 {
+		i -= len(m.Denom)
+		copy(dAtA[i:], m.Denom)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Denom)))
+		i--
+		dAtA[i] = 0x1a
+	}
+	if m.AssetId != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.AssetId))
+		i--
+		dAtA[i] = 0x10
+	}
+	if m.Enabled {
+		i--
+		if m.Enabled {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgCreditDeposit) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgCreditDeposit) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgCreditDeposit) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.RuleVersion != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.RuleVersion))
+		i--
+		dAtA[i] = 0x28
+	}
+	if len(m.PrevoutRefs) > 0 {
+		for iNdEx := len(m.PrevoutRefs) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.PrevoutRefs[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x22
+		}
+	}
+	if m.Vout != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.Vout))
+		i--
+		dAtA[i] = 0x18
+	}
+	if m.TxRef != nil {
+		{
+			size, err := m.TxRef.MarshalToSizedBuffer(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+		}
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.Sender) > 0 {
+		i -= len(m.Sender)
+		copy(dAtA[i:], m.Sender)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Sender)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *CreditView) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *CreditView) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *CreditView) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.FirstEvidence != nil {
+		{
+			size, err := m.FirstEvidence.MarshalToSizedBuffer(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+		}
+		i--
+		dAtA[i] = 0x42
+	}
+	if m.JournalId != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.JournalId))
+		i--
+		dAtA[i] = 0x38
+	}
+	if m.Height != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.Height))
+		i--
+		dAtA[i] = 0x30
+	}
+	if m.AmountSat != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.AmountSat))
+		i--
+		dAtA[i] = 0x28
+	}
+	if len(m.Recipient) > 0 {
+		i -= len(m.Recipient)
+		copy(dAtA[i:], m.Recipient)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Recipient)))
+		i--
+		dAtA[i] = 0x22
+	}
+	if m.Vout != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.Vout))
+		i--
+		dAtA[i] = 0x18
+	}
+	if len(m.Txid) > 0 {
+		i -= len(m.Txid)
+		copy(dAtA[i:], m.Txid)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Txid)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.BitcoinGenesis) > 0 {
+		i -= len(m.BitcoinGenesis)
+		copy(dAtA[i:], m.BitcoinGenesis)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.BitcoinGenesis)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgCreditDepositResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgCreditDepositResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgCreditDepositResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.AlreadyCredited {
+		i--
+		if m.AlreadyCredited {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x10
+	}
+	if m.Credit != nil {
+		{
+			size, err := m.Credit.MarshalToSizedBuffer(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+		}
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *OutputClassification) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *OutputClassification) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *OutputClassification) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.EligibleForCreditChecks {
+		i--
+		if m.EligibleForCreditChecks {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x30
+	}
+	if len(m.Reasons) > 0 {
+		for iNdEx := len(m.Reasons) - 1; iNdEx >= 0; iNdEx-- {
+			i -= len(m.Reasons[iNdEx])
+			copy(dAtA[i:], m.Reasons[iNdEx])
+			i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Reasons[iNdEx])))
+			i--
+			dAtA[i] = 0x2a
+		}
+	}
+	if m.Controlled {
+		i--
+		if m.Controlled {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x20
+	}
+	if len(m.Recipient) > 0 {
+		i -= len(m.Recipient)
+		copy(dAtA[i:], m.Recipient)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Recipient)))
+		i--
+		dAtA[i] = 0x1a
+	}
+	if m.AmountSat != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.AmountSat))
+		i--
+		dAtA[i] = 0x10
+	}
+	if m.Vout != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.Vout))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryDepositClassificationRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryDepositClassificationRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryDepositClassificationRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.PrevoutRefs) > 0 {
+		for iNdEx := len(m.PrevoutRefs) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.PrevoutRefs[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x12
+		}
+	}
+	if m.TxRef != nil {
+		{
+			size, err := m.TxRef.MarshalToSizedBuffer(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+		}
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryDepositClassificationResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryDepositClassificationResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryDepositClassificationResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.VerificationScope) > 0 {
+		i -= len(m.VerificationScope)
+		copy(dAtA[i:], m.VerificationScope)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.VerificationScope)))
+		i--
+		dAtA[i] = 0x3a
+	}
+	if m.RuleVersion != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.RuleVersion))
+		i--
+		dAtA[i] = 0x30
+	}
+	if m.Tip != nil {
+		{
+			size, err := m.Tip.MarshalToSizedBuffer(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+		}
+		i--
+		dAtA[i] = 0x2a
+	}
+	if m.FeeSat != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.FeeSat))
+		i--
+		dAtA[i] = 0x20
+	}
+	if m.FeeKnown {
+		i--
+		if m.FeeKnown {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x18
+	}
+	if len(m.Outputs) > 0 {
+		for iNdEx := len(m.Outputs) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.Outputs[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x12
+		}
+	}
+	if len(m.Kind) > 0 {
+		i -= len(m.Kind)
+		copy(dAtA[i:], m.Kind)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Kind)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryCreditRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryCreditRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryCreditRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Vout != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.Vout))
+		i--
+		dAtA[i] = 0x18
+	}
+	if len(m.Txid) > 0 {
+		i -= len(m.Txid)
+		copy(dAtA[i:], m.Txid)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Txid)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.BitcoinGenesis) > 0 {
+		i -= len(m.BitcoinGenesis)
+		copy(dAtA[i:], m.BitcoinGenesis)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.BitcoinGenesis)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryCreditResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryCreditResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryCreditResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Credit != nil {
+		{
+			size, err := m.Credit.MarshalToSizedBuffer(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+		}
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryReserveSummaryRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryReserveSummaryRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryReserveSummaryRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryReserveSummaryResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryReserveSummaryResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryReserveSummaryResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.UnissuedRestrictedSat != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.UnissuedRestrictedSat))
+		i--
+		dAtA[i] = 0x58
+	}
+	if m.UnissuedAvailableSat != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.UnissuedAvailableSat))
+		i--
+		dAtA[i] = 0x50
+	}
+	if m.Tip != nil {
+		{
+			size, err := m.Tip.MarshalToSizedBuffer(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+		}
+		i--
+		dAtA[i] = 0x4a
+	}
+	if len(m.ObservedReserveStatus) > 0 {
+		i -= len(m.ObservedReserveStatus)
+		copy(dAtA[i:], m.ObservedReserveStatus)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.ObservedReserveStatus)))
+		i--
+		dAtA[i] = 0x42
+	}
+	if len(m.Reason) > 0 {
+		i -= len(m.Reason)
+		copy(dAtA[i:], m.Reason)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Reason)))
+		i--
+		dAtA[i] = 0x3a
+	}
+	if m.Reconciling {
+		i--
+		if m.Reconciling {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x30
+	}
+	if m.Paused {
+		i--
+		if m.Paused {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x28
+	}
+	if m.DeficitSat != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.DeficitSat))
+		i--
+		dAtA[i] = 0x20
+	}
+	if m.UnissuedSat != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.UnissuedSat))
+		i--
+		dAtA[i] = 0x18
+	}
+	if m.SupplySat != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.SupplySat))
+		i--
+		dAtA[i] = 0x10
+	}
+	if m.ReserveSat != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.ReserveSat))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QuerySourceRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QuerySourceRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QuerySourceRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Vout != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.Vout))
+		i--
+		dAtA[i] = 0x18
+	}
+	if len(m.Txid) > 0 {
+		i -= len(m.Txid)
+		copy(dAtA[i:], m.Txid)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Txid)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.BitcoinGenesis) > 0 {
+		i -= len(m.BitcoinGenesis)
+		copy(dAtA[i:], m.BitcoinGenesis)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.BitcoinGenesis)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QuerySourceResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QuerySourceResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QuerySourceResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.Reason) > 0 {
+		i -= len(m.Reason)
+		copy(dAtA[i:], m.Reason)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Reason)))
+		i--
+		dAtA[i] = 0x2a
+	}
+	if m.Restricted {
+		i--
+		if m.Restricted {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x20
+	}
+	if m.Credited {
+		i--
+		if m.Credited {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x18
+	}
+	if m.Active {
+		i--
+		if m.Active {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x10
+	}
+	if m.AmountSat != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.AmountSat))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryJournalRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryJournalRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryJournalRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Limit != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.Limit))
+		i--
+		dAtA[i] = 0x10
+	}
+	if m.AfterId != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.AfterId))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *JournalEntry) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *JournalEntry) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *JournalEntry) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Height != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.Height))
+		i--
+		dAtA[i] = 0x30
+	}
+	if m.AmountSat != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.AmountSat))
+		i--
+		dAtA[i] = 0x28
+	}
+	if m.Vout != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.Vout))
+		i--
+		dAtA[i] = 0x20
+	}
+	if len(m.Txid) > 0 {
+		i -= len(m.Txid)
+		copy(dAtA[i:], m.Txid)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Txid)))
+		i--
+		dAtA[i] = 0x1a
+	}
+	if len(m.Operation) > 0 {
+		i -= len(m.Operation)
+		copy(dAtA[i:], m.Operation)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Operation)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if m.Id != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.Id))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryJournalResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryJournalResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryJournalResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.NextId != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.NextId))
+		i--
+		dAtA[i] = 0x10
+	}
+	if len(m.Entries) > 0 {
+		for iNdEx := len(m.Entries) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.Entries[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0xa
+		}
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *AdmissionParams) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *AdmissionParams) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *AdmissionParams) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.MaxRawTxTotal != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.MaxRawTxTotal))
+		i--
+		dAtA[i] = 0x20
+	}
+	if m.MaxBlocks != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.MaxBlocks))
+		i--
+		dAtA[i] = 0x18
+	}
+	if m.MaxNeeds != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.MaxNeeds))
+		i--
+		dAtA[i] = 0x10
+	}
+	if m.MaxProofs != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.MaxProofs))
 		i--
 		dAtA[i] = 0x8
 	}
@@ -2785,6 +6132,35 @@ func (m *GenesisState) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	_ = i
 	var l int
 	_ = l
+	if m.MigrateLegacyFacts {
+		i--
+		if m.MigrateLegacyFacts {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x30
+	}
+	if len(m.IssuanceSnapshot) > 0 {
+		i -= len(m.IssuanceSnapshot)
+		copy(dAtA[i:], m.IssuanceSnapshot)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.IssuanceSnapshot)))
+		i--
+		dAtA[i] = 0x2a
+	}
+	if m.Evidence != nil {
+		{
+			size, err := m.Evidence.MarshalToSizedBuffer(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+		}
+		i--
+		dAtA[i] = 0x22
+	}
 	if m.Registry != nil {
 		{
 			size, err := m.Registry.MarshalToSizedBuffer(dAtA[:i])
@@ -4312,6 +7688,456 @@ func (m *QueryRegistryChangesResponse) MarshalToSizedBuffer(dAtA []byte) (int, e
 	return len(dAtA) - i, nil
 }
 
+func (m *EvidenceParams) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *EvidenceParams) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *EvidenceParams) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.MaxPositionRefs != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.MaxPositionRefs))
+		i--
+		dAtA[i] = 0x28
+	}
+	if m.MaxBytes != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.MaxBytes))
+		i--
+		dAtA[i] = 0x20
+	}
+	if m.MaxRecords != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.MaxRecords))
+		i--
+		dAtA[i] = 0x18
+	}
+	if m.ConfirmationDepth != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.ConfirmationDepth))
+		i--
+		dAtA[i] = 0x10
+	}
+	if m.Enabled {
+		i--
+		if m.Enabled {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *EvidenceGenesis) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *EvidenceGenesis) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *EvidenceGenesis) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.MigrateLegacy {
+		i--
+		if m.MigrateLegacy {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x10
+	}
+	if len(m.Snapshot) > 0 {
+		i -= len(m.Snapshot)
+		copy(dAtA[i:], m.Snapshot)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Snapshot)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *TxEvidenceRef) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *TxEvidenceRef) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *TxEvidenceRef) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.Txid) > 0 {
+		i -= len(m.Txid)
+		copy(dAtA[i:], m.Txid)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Txid)))
+		i--
+		dAtA[i] = 0x22
+	}
+	if m.TxIndex != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.TxIndex))
+		i--
+		dAtA[i] = 0x18
+	}
+	if len(m.BlockHash) > 0 {
+		i -= len(m.BlockHash)
+		copy(dAtA[i:], m.BlockHash)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.BlockHash)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.BitcoinGenesis) > 0 {
+		i -= len(m.BitcoinGenesis)
+		copy(dAtA[i:], m.BitcoinGenesis)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.BitcoinGenesis)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgSubmitTxEvidence) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgSubmitTxEvidence) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgSubmitTxEvidence) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.MerkleSiblings) > 0 {
+		for iNdEx := len(m.MerkleSiblings) - 1; iNdEx >= 0; iNdEx-- {
+			i -= len(m.MerkleSiblings[iNdEx])
+			copy(dAtA[i:], m.MerkleSiblings[iNdEx])
+			i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.MerkleSiblings[iNdEx])))
+			i--
+			dAtA[i] = 0x42
+		}
+	}
+	if len(m.RawTx) > 0 {
+		i -= len(m.RawTx)
+		copy(dAtA[i:], m.RawTx)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.RawTx)))
+		i--
+		dAtA[i] = 0x3a
+	}
+	if m.TxIndex != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.TxIndex))
+		i--
+		dAtA[i] = 0x30
+	}
+	if len(m.BlockHash) > 0 {
+		i -= len(m.BlockHash)
+		copy(dAtA[i:], m.BlockHash)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.BlockHash)))
+		i--
+		dAtA[i] = 0x2a
+	}
+	if len(m.BitcoinGenesis) > 0 {
+		i -= len(m.BitcoinGenesis)
+		copy(dAtA[i:], m.BitcoinGenesis)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.BitcoinGenesis)))
+		i--
+		dAtA[i] = 0x22
+	}
+	if m.RuleVersion != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.RuleVersion))
+		i--
+		dAtA[i] = 0x18
+	}
+	if len(m.Network) > 0 {
+		i -= len(m.Network)
+		copy(dAtA[i:], m.Network)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Network)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.Sender) > 0 {
+		i -= len(m.Sender)
+		copy(dAtA[i:], m.Sender)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Sender)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *TxEvidenceView) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *TxEvidenceView) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *TxEvidenceView) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.VerificationScope) > 0 {
+		i -= len(m.VerificationScope)
+		copy(dAtA[i:], m.VerificationScope)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.VerificationScope)))
+		i--
+		dAtA[i] = 0x5a
+	}
+	if m.IssuanceReady {
+		i--
+		if m.IssuanceReady {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x50
+	}
+	if len(m.PositionBinding) > 0 {
+		i -= len(m.PositionBinding)
+		copy(dAtA[i:], m.PositionBinding)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.PositionBinding)))
+		i--
+		dAtA[i] = 0x4a
+	}
+	if m.Confirmed {
+		i--
+		if m.Confirmed {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x40
+	}
+	if m.Confirmations != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.Confirmations))
+		i--
+		dAtA[i] = 0x38
+	}
+	if m.Canonical {
+		i--
+		if m.Canonical {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x30
+	}
+	if m.HeaderReady {
+		i--
+		if m.HeaderReady {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x28
+	}
+	if m.InclusionHeight != 0 {
+		i = encodeVarintBtcbridge(dAtA, i, uint64(m.InclusionHeight))
+		i--
+		dAtA[i] = 0x20
+	}
+	if len(m.MerkleSiblings) > 0 {
+		for iNdEx := len(m.MerkleSiblings) - 1; iNdEx >= 0; iNdEx-- {
+			i -= len(m.MerkleSiblings[iNdEx])
+			copy(dAtA[i:], m.MerkleSiblings[iNdEx])
+			i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.MerkleSiblings[iNdEx])))
+			i--
+			dAtA[i] = 0x1a
+		}
+	}
+	if len(m.RawTx) > 0 {
+		i -= len(m.RawTx)
+		copy(dAtA[i:], m.RawTx)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.RawTx)))
+		i--
+		dAtA[i] = 0x12
+	}
+	{
+		size, err := m.Ref.MarshalToSizedBuffer(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0xa
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgSubmitTxEvidenceResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgSubmitTxEvidenceResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgSubmitTxEvidenceResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Duplicate {
+		i--
+		if m.Duplicate {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x10
+	}
+	{
+		size, err := m.Evidence.MarshalToSizedBuffer(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0xa
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryTxEvidenceRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryTxEvidenceRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryTxEvidenceRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Ref != nil {
+		{
+			size, err := m.Ref.MarshalToSizedBuffer(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+		}
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.Network) > 0 {
+		i -= len(m.Network)
+		copy(dAtA[i:], m.Network)
+		i = encodeVarintBtcbridge(dAtA, i, uint64(len(m.Network)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryTxEvidenceResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryTxEvidenceResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryTxEvidenceResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	{
+		size, err := m.Evidence.MarshalToSizedBuffer(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = encodeVarintBtcbridge(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0xa
+	return len(dAtA) - i, nil
+}
+
 func encodeVarintBtcbridge(dAtA []byte, offset int, v uint64) int {
 	offset -= sovBtcbridge(v)
 	base := offset
@@ -4347,6 +8173,453 @@ func (m *Params) Size() (n int) {
 	}
 	if m.MaxRollback != 0 {
 		n += 1 + sovBtcbridge(uint64(m.MaxRollback))
+	}
+	if m.Evidence != nil {
+		l = m.Evidence.Size()
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.Admission != nil {
+		l = m.Admission.Size()
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.Issuance != nil {
+		l = m.Issuance.Size()
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	return n
+}
+
+func (m *IssuanceParams) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.Enabled {
+		n += 2
+	}
+	if m.AssetId != 0 {
+		n += 1 + sovBtcbridge(uint64(m.AssetId))
+	}
+	l = len(m.Denom)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.PerOutputSat != 0 {
+		n += 1 + sovBtcbridge(uint64(m.PerOutputSat))
+	}
+	if m.PerBlockSat != 0 {
+		n += 1 + sovBtcbridge(uint64(m.PerBlockSat))
+	}
+	if m.WindowSat != 0 {
+		n += 1 + sovBtcbridge(uint64(m.WindowSat))
+	}
+	if m.WindowBlocks != 0 {
+		n += 1 + sovBtcbridge(uint64(m.WindowBlocks))
+	}
+	if m.MaxCredits != 0 {
+		n += 1 + sovBtcbridge(uint64(m.MaxCredits))
+	}
+	if m.MaxInputs != 0 {
+		n += 1 + sovBtcbridge(uint64(m.MaxInputs))
+	}
+	if m.MaxOutputs != 0 {
+		n += 1 + sovBtcbridge(uint64(m.MaxOutputs))
+	}
+	if m.MaxFactRecords != 0 {
+		n += 1 + sovBtcbridge(uint64(m.MaxFactRecords))
+	}
+	if m.MaxFactBytes != 0 {
+		n += 1 + sovBtcbridge(uint64(m.MaxFactBytes))
+	}
+	if m.MaxPositions != 0 {
+		n += 1 + sovBtcbridge(uint64(m.MaxPositions))
+	}
+	if m.MaxSpends != 0 {
+		n += 1 + sovBtcbridge(uint64(m.MaxSpends))
+	}
+	return n
+}
+
+func (m *MsgCreditDeposit) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Sender)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.TxRef != nil {
+		l = m.TxRef.Size()
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.Vout != 0 {
+		n += 1 + sovBtcbridge(uint64(m.Vout))
+	}
+	if len(m.PrevoutRefs) > 0 {
+		for _, e := range m.PrevoutRefs {
+			l = e.Size()
+			n += 1 + l + sovBtcbridge(uint64(l))
+		}
+	}
+	if m.RuleVersion != 0 {
+		n += 1 + sovBtcbridge(uint64(m.RuleVersion))
+	}
+	return n
+}
+
+func (m *CreditView) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.BitcoinGenesis)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	l = len(m.Txid)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.Vout != 0 {
+		n += 1 + sovBtcbridge(uint64(m.Vout))
+	}
+	l = len(m.Recipient)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.AmountSat != 0 {
+		n += 1 + sovBtcbridge(uint64(m.AmountSat))
+	}
+	if m.Height != 0 {
+		n += 1 + sovBtcbridge(uint64(m.Height))
+	}
+	if m.JournalId != 0 {
+		n += 1 + sovBtcbridge(uint64(m.JournalId))
+	}
+	if m.FirstEvidence != nil {
+		l = m.FirstEvidence.Size()
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	return n
+}
+
+func (m *MsgCreditDepositResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.Credit != nil {
+		l = m.Credit.Size()
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.AlreadyCredited {
+		n += 2
+	}
+	return n
+}
+
+func (m *OutputClassification) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.Vout != 0 {
+		n += 1 + sovBtcbridge(uint64(m.Vout))
+	}
+	if m.AmountSat != 0 {
+		n += 1 + sovBtcbridge(uint64(m.AmountSat))
+	}
+	l = len(m.Recipient)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.Controlled {
+		n += 2
+	}
+	if len(m.Reasons) > 0 {
+		for _, s := range m.Reasons {
+			l = len(s)
+			n += 1 + l + sovBtcbridge(uint64(l))
+		}
+	}
+	if m.EligibleForCreditChecks {
+		n += 2
+	}
+	return n
+}
+
+func (m *QueryDepositClassificationRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.TxRef != nil {
+		l = m.TxRef.Size()
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if len(m.PrevoutRefs) > 0 {
+		for _, e := range m.PrevoutRefs {
+			l = e.Size()
+			n += 1 + l + sovBtcbridge(uint64(l))
+		}
+	}
+	return n
+}
+
+func (m *QueryDepositClassificationResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Kind)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if len(m.Outputs) > 0 {
+		for _, e := range m.Outputs {
+			l = e.Size()
+			n += 1 + l + sovBtcbridge(uint64(l))
+		}
+	}
+	if m.FeeKnown {
+		n += 2
+	}
+	if m.FeeSat != 0 {
+		n += 1 + sovBtcbridge(uint64(m.FeeSat))
+	}
+	if m.Tip != nil {
+		l = m.Tip.Size()
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.RuleVersion != 0 {
+		n += 1 + sovBtcbridge(uint64(m.RuleVersion))
+	}
+	l = len(m.VerificationScope)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	return n
+}
+
+func (m *QueryCreditRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.BitcoinGenesis)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	l = len(m.Txid)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.Vout != 0 {
+		n += 1 + sovBtcbridge(uint64(m.Vout))
+	}
+	return n
+}
+
+func (m *QueryCreditResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.Credit != nil {
+		l = m.Credit.Size()
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	return n
+}
+
+func (m *QueryReserveSummaryRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	return n
+}
+
+func (m *QueryReserveSummaryResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.ReserveSat != 0 {
+		n += 1 + sovBtcbridge(uint64(m.ReserveSat))
+	}
+	if m.SupplySat != 0 {
+		n += 1 + sovBtcbridge(uint64(m.SupplySat))
+	}
+	if m.UnissuedSat != 0 {
+		n += 1 + sovBtcbridge(uint64(m.UnissuedSat))
+	}
+	if m.DeficitSat != 0 {
+		n += 1 + sovBtcbridge(uint64(m.DeficitSat))
+	}
+	if m.Paused {
+		n += 2
+	}
+	if m.Reconciling {
+		n += 2
+	}
+	l = len(m.Reason)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	l = len(m.ObservedReserveStatus)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.Tip != nil {
+		l = m.Tip.Size()
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.UnissuedAvailableSat != 0 {
+		n += 1 + sovBtcbridge(uint64(m.UnissuedAvailableSat))
+	}
+	if m.UnissuedRestrictedSat != 0 {
+		n += 1 + sovBtcbridge(uint64(m.UnissuedRestrictedSat))
+	}
+	return n
+}
+
+func (m *QuerySourceRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.BitcoinGenesis)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	l = len(m.Txid)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.Vout != 0 {
+		n += 1 + sovBtcbridge(uint64(m.Vout))
+	}
+	return n
+}
+
+func (m *QuerySourceResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.AmountSat != 0 {
+		n += 1 + sovBtcbridge(uint64(m.AmountSat))
+	}
+	if m.Active {
+		n += 2
+	}
+	if m.Credited {
+		n += 2
+	}
+	if m.Restricted {
+		n += 2
+	}
+	l = len(m.Reason)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	return n
+}
+
+func (m *QueryJournalRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.AfterId != 0 {
+		n += 1 + sovBtcbridge(uint64(m.AfterId))
+	}
+	if m.Limit != 0 {
+		n += 1 + sovBtcbridge(uint64(m.Limit))
+	}
+	return n
+}
+
+func (m *JournalEntry) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.Id != 0 {
+		n += 1 + sovBtcbridge(uint64(m.Id))
+	}
+	l = len(m.Operation)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	l = len(m.Txid)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.Vout != 0 {
+		n += 1 + sovBtcbridge(uint64(m.Vout))
+	}
+	if m.AmountSat != 0 {
+		n += 1 + sovBtcbridge(uint64(m.AmountSat))
+	}
+	if m.Height != 0 {
+		n += 1 + sovBtcbridge(uint64(m.Height))
+	}
+	return n
+}
+
+func (m *QueryJournalResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if len(m.Entries) > 0 {
+		for _, e := range m.Entries {
+			l = e.Size()
+			n += 1 + l + sovBtcbridge(uint64(l))
+		}
+	}
+	if m.NextId != 0 {
+		n += 1 + sovBtcbridge(uint64(m.NextId))
+	}
+	return n
+}
+
+func (m *AdmissionParams) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.MaxProofs != 0 {
+		n += 1 + sovBtcbridge(uint64(m.MaxProofs))
+	}
+	if m.MaxNeeds != 0 {
+		n += 1 + sovBtcbridge(uint64(m.MaxNeeds))
+	}
+	if m.MaxBlocks != 0 {
+		n += 1 + sovBtcbridge(uint64(m.MaxBlocks))
+	}
+	if m.MaxRawTxTotal != 0 {
+		n += 1 + sovBtcbridge(uint64(m.MaxRawTxTotal))
 	}
 	return n
 }
@@ -4388,6 +8661,17 @@ func (m *GenesisState) Size() (n int) {
 	if m.Registry != nil {
 		l = m.Registry.Size()
 		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.Evidence != nil {
+		l = m.Evidence.Size()
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	l = len(m.IssuanceSnapshot)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.MigrateLegacyFacts {
+		n += 2
 	}
 	return n
 }
@@ -5017,6 +9301,200 @@ func (m *QueryRegistryChangesResponse) Size() (n int) {
 	return n
 }
 
+func (m *EvidenceParams) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.Enabled {
+		n += 2
+	}
+	if m.ConfirmationDepth != 0 {
+		n += 1 + sovBtcbridge(uint64(m.ConfirmationDepth))
+	}
+	if m.MaxRecords != 0 {
+		n += 1 + sovBtcbridge(uint64(m.MaxRecords))
+	}
+	if m.MaxBytes != 0 {
+		n += 1 + sovBtcbridge(uint64(m.MaxBytes))
+	}
+	if m.MaxPositionRefs != 0 {
+		n += 1 + sovBtcbridge(uint64(m.MaxPositionRefs))
+	}
+	return n
+}
+
+func (m *EvidenceGenesis) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Snapshot)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.MigrateLegacy {
+		n += 2
+	}
+	return n
+}
+
+func (m *TxEvidenceRef) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.BitcoinGenesis)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	l = len(m.BlockHash)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.TxIndex != 0 {
+		n += 1 + sovBtcbridge(uint64(m.TxIndex))
+	}
+	l = len(m.Txid)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	return n
+}
+
+func (m *MsgSubmitTxEvidence) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Sender)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	l = len(m.Network)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.RuleVersion != 0 {
+		n += 1 + sovBtcbridge(uint64(m.RuleVersion))
+	}
+	l = len(m.BitcoinGenesis)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	l = len(m.BlockHash)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.TxIndex != 0 {
+		n += 1 + sovBtcbridge(uint64(m.TxIndex))
+	}
+	l = len(m.RawTx)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if len(m.MerkleSiblings) > 0 {
+		for _, b := range m.MerkleSiblings {
+			l = len(b)
+			n += 1 + l + sovBtcbridge(uint64(l))
+		}
+	}
+	return n
+}
+
+func (m *TxEvidenceView) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = m.Ref.Size()
+	n += 1 + l + sovBtcbridge(uint64(l))
+	l = len(m.RawTx)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if len(m.MerkleSiblings) > 0 {
+		for _, b := range m.MerkleSiblings {
+			l = len(b)
+			n += 1 + l + sovBtcbridge(uint64(l))
+		}
+	}
+	if m.InclusionHeight != 0 {
+		n += 1 + sovBtcbridge(uint64(m.InclusionHeight))
+	}
+	if m.HeaderReady {
+		n += 2
+	}
+	if m.Canonical {
+		n += 2
+	}
+	if m.Confirmations != 0 {
+		n += 1 + sovBtcbridge(uint64(m.Confirmations))
+	}
+	if m.Confirmed {
+		n += 2
+	}
+	l = len(m.PositionBinding)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.IssuanceReady {
+		n += 2
+	}
+	l = len(m.VerificationScope)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	return n
+}
+
+func (m *MsgSubmitTxEvidenceResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = m.Evidence.Size()
+	n += 1 + l + sovBtcbridge(uint64(l))
+	if m.Duplicate {
+		n += 2
+	}
+	return n
+}
+
+func (m *QueryTxEvidenceRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Network)
+	if l > 0 {
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	if m.Ref != nil {
+		l = m.Ref.Size()
+		n += 1 + l + sovBtcbridge(uint64(l))
+	}
+	return n
+}
+
+func (m *QueryTxEvidenceResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = m.Evidence.Size()
+	n += 1 + l + sovBtcbridge(uint64(l))
+	return n
+}
+
 func sovBtcbridge(x uint64) (n int) {
 	return (math_bits.Len64(x|1) + 6) / 7
 }
@@ -5176,6 +9654,2940 @@ func (m *Params) Unmarshal(dAtA []byte) error {
 				b := dAtA[iNdEx]
 				iNdEx++
 				m.MaxRollback |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 7:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Evidence", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if m.Evidence == nil {
+				m.Evidence = &EvidenceParams{}
+			}
+			if err := m.Evidence.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 8:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Admission", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if m.Admission == nil {
+				m.Admission = &AdmissionParams{}
+			}
+			if err := m.Admission.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 9:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Issuance", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if m.Issuance == nil {
+				m.Issuance = &IssuanceParams{}
+			}
+			if err := m.Issuance.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *IssuanceParams) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: IssuanceParams: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: IssuanceParams: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Enabled", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Enabled = bool(v != 0)
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field AssetId", wireType)
+			}
+			m.AssetId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.AssetId |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Denom", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Denom = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PerOutputSat", wireType)
+			}
+			m.PerOutputSat = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.PerOutputSat |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PerBlockSat", wireType)
+			}
+			m.PerBlockSat = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.PerBlockSat |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field WindowSat", wireType)
+			}
+			m.WindowSat = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.WindowSat |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 7:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field WindowBlocks", wireType)
+			}
+			m.WindowBlocks = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.WindowBlocks |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 8:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MaxCredits", wireType)
+			}
+			m.MaxCredits = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.MaxCredits |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 9:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MaxInputs", wireType)
+			}
+			m.MaxInputs = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.MaxInputs |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 10:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MaxOutputs", wireType)
+			}
+			m.MaxOutputs = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.MaxOutputs |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 11:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MaxFactRecords", wireType)
+			}
+			m.MaxFactRecords = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.MaxFactRecords |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 12:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MaxFactBytes", wireType)
+			}
+			m.MaxFactBytes = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.MaxFactBytes |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 13:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MaxPositions", wireType)
+			}
+			m.MaxPositions = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.MaxPositions |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 14:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MaxSpends", wireType)
+			}
+			m.MaxSpends = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.MaxSpends |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgCreditDeposit) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgCreditDeposit: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgCreditDeposit: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Sender", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Sender = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field TxRef", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if m.TxRef == nil {
+				m.TxRef = &TxEvidenceRef{}
+			}
+			if err := m.TxRef.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Vout", wireType)
+			}
+			m.Vout = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Vout |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PrevoutRefs", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.PrevoutRefs = append(m.PrevoutRefs, TxEvidenceRef{})
+			if err := m.PrevoutRefs[len(m.PrevoutRefs)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field RuleVersion", wireType)
+			}
+			m.RuleVersion = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.RuleVersion |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *CreditView) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: CreditView: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: CreditView: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field BitcoinGenesis", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.BitcoinGenesis = append(m.BitcoinGenesis[:0], dAtA[iNdEx:postIndex]...)
+			if m.BitcoinGenesis == nil {
+				m.BitcoinGenesis = []byte{}
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Txid", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Txid = append(m.Txid[:0], dAtA[iNdEx:postIndex]...)
+			if m.Txid == nil {
+				m.Txid = []byte{}
+			}
+			iNdEx = postIndex
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Vout", wireType)
+			}
+			m.Vout = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Vout |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Recipient", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Recipient = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field AmountSat", wireType)
+			}
+			m.AmountSat = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.AmountSat |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Height", wireType)
+			}
+			m.Height = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Height |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 7:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field JournalId", wireType)
+			}
+			m.JournalId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.JournalId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 8:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field FirstEvidence", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if m.FirstEvidence == nil {
+				m.FirstEvidence = &TxEvidenceRef{}
+			}
+			if err := m.FirstEvidence.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgCreditDepositResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgCreditDepositResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgCreditDepositResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Credit", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if m.Credit == nil {
+				m.Credit = &CreditView{}
+			}
+			if err := m.Credit.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field AlreadyCredited", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.AlreadyCredited = bool(v != 0)
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *OutputClassification) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: OutputClassification: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: OutputClassification: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Vout", wireType)
+			}
+			m.Vout = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Vout |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field AmountSat", wireType)
+			}
+			m.AmountSat = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.AmountSat |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Recipient", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Recipient = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Controlled", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Controlled = bool(v != 0)
+		case 5:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Reasons", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Reasons = append(m.Reasons, string(dAtA[iNdEx:postIndex]))
+			iNdEx = postIndex
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field EligibleForCreditChecks", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.EligibleForCreditChecks = bool(v != 0)
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryDepositClassificationRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryDepositClassificationRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryDepositClassificationRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field TxRef", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if m.TxRef == nil {
+				m.TxRef = &TxEvidenceRef{}
+			}
+			if err := m.TxRef.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PrevoutRefs", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.PrevoutRefs = append(m.PrevoutRefs, TxEvidenceRef{})
+			if err := m.PrevoutRefs[len(m.PrevoutRefs)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryDepositClassificationResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryDepositClassificationResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryDepositClassificationResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Kind", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Kind = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Outputs", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Outputs = append(m.Outputs, OutputClassification{})
+			if err := m.Outputs[len(m.Outputs)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field FeeKnown", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.FeeKnown = bool(v != 0)
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field FeeSat", wireType)
+			}
+			m.FeeSat = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.FeeSat |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 5:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Tip", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if m.Tip == nil {
+				m.Tip = &HeaderTip{}
+			}
+			if err := m.Tip.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field RuleVersion", wireType)
+			}
+			m.RuleVersion = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.RuleVersion |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 7:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VerificationScope", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.VerificationScope = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryCreditRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryCreditRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryCreditRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field BitcoinGenesis", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.BitcoinGenesis = append(m.BitcoinGenesis[:0], dAtA[iNdEx:postIndex]...)
+			if m.BitcoinGenesis == nil {
+				m.BitcoinGenesis = []byte{}
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Txid", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Txid = append(m.Txid[:0], dAtA[iNdEx:postIndex]...)
+			if m.Txid == nil {
+				m.Txid = []byte{}
+			}
+			iNdEx = postIndex
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Vout", wireType)
+			}
+			m.Vout = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Vout |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryCreditResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryCreditResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryCreditResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Credit", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if m.Credit == nil {
+				m.Credit = &CreditView{}
+			}
+			if err := m.Credit.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryReserveSummaryRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryReserveSummaryRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryReserveSummaryRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryReserveSummaryResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryReserveSummaryResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryReserveSummaryResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ReserveSat", wireType)
+			}
+			m.ReserveSat = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.ReserveSat |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SupplySat", wireType)
+			}
+			m.SupplySat = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.SupplySat |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UnissuedSat", wireType)
+			}
+			m.UnissuedSat = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.UnissuedSat |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field DeficitSat", wireType)
+			}
+			m.DeficitSat = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.DeficitSat |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Paused", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Paused = bool(v != 0)
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Reconciling", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Reconciling = bool(v != 0)
+		case 7:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Reason", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Reason = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 8:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ObservedReserveStatus", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.ObservedReserveStatus = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 9:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Tip", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if m.Tip == nil {
+				m.Tip = &HeaderTip{}
+			}
+			if err := m.Tip.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 10:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UnissuedAvailableSat", wireType)
+			}
+			m.UnissuedAvailableSat = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.UnissuedAvailableSat |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 11:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UnissuedRestrictedSat", wireType)
+			}
+			m.UnissuedRestrictedSat = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.UnissuedRestrictedSat |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QuerySourceRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QuerySourceRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QuerySourceRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field BitcoinGenesis", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.BitcoinGenesis = append(m.BitcoinGenesis[:0], dAtA[iNdEx:postIndex]...)
+			if m.BitcoinGenesis == nil {
+				m.BitcoinGenesis = []byte{}
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Txid", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Txid = append(m.Txid[:0], dAtA[iNdEx:postIndex]...)
+			if m.Txid == nil {
+				m.Txid = []byte{}
+			}
+			iNdEx = postIndex
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Vout", wireType)
+			}
+			m.Vout = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Vout |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QuerySourceResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QuerySourceResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QuerySourceResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field AmountSat", wireType)
+			}
+			m.AmountSat = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.AmountSat |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Active", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Active = bool(v != 0)
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Credited", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Credited = bool(v != 0)
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Restricted", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Restricted = bool(v != 0)
+		case 5:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Reason", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Reason = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryJournalRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryJournalRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryJournalRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field AfterId", wireType)
+			}
+			m.AfterId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.AfterId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Limit", wireType)
+			}
+			m.Limit = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Limit |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *JournalEntry) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: JournalEntry: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: JournalEntry: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Id", wireType)
+			}
+			m.Id = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Id |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Operation", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Operation = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Txid", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Txid = append(m.Txid[:0], dAtA[iNdEx:postIndex]...)
+			if m.Txid == nil {
+				m.Txid = []byte{}
+			}
+			iNdEx = postIndex
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Vout", wireType)
+			}
+			m.Vout = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Vout |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field AmountSat", wireType)
+			}
+			m.AmountSat = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.AmountSat |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Height", wireType)
+			}
+			m.Height = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Height |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryJournalResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryJournalResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryJournalResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Entries", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Entries = append(m.Entries, JournalEntry{})
+			if err := m.Entries[len(m.Entries)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field NextId", wireType)
+			}
+			m.NextId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.NextId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *AdmissionParams) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: AdmissionParams: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: AdmissionParams: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MaxProofs", wireType)
+			}
+			m.MaxProofs = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.MaxProofs |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MaxNeeds", wireType)
+			}
+			m.MaxNeeds = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.MaxNeeds |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MaxBlocks", wireType)
+			}
+			m.MaxBlocks = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.MaxBlocks |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MaxRawTxTotal", wireType)
+			}
+			m.MaxRawTxTotal = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.MaxRawTxTotal |= uint64(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
@@ -5474,6 +12886,96 @@ func (m *GenesisState) Unmarshal(dAtA []byte) error {
 				return err
 			}
 			iNdEx = postIndex
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Evidence", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if m.Evidence == nil {
+				m.Evidence = &EvidenceGenesis{}
+			}
+			if err := m.Evidence.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 5:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field IssuanceSnapshot", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.IssuanceSnapshot = append(m.IssuanceSnapshot[:0], dAtA[iNdEx:postIndex]...)
+			if m.IssuanceSnapshot == nil {
+				m.IssuanceSnapshot = []byte{}
+			}
+			iNdEx = postIndex
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MigrateLegacyFacts", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.MigrateLegacyFacts = bool(v != 0)
 		default:
 			iNdEx = preIndex
 			skippy, err := skipBtcbridge(dAtA[iNdEx:])
@@ -9947,6 +17449,1348 @@ func (m *QueryRegistryChangesResponse) Unmarshal(dAtA []byte) error {
 				m.Pagination = &query.PageResponse{}
 			}
 			if err := m.Pagination.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *EvidenceParams) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: EvidenceParams: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: EvidenceParams: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Enabled", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Enabled = bool(v != 0)
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ConfirmationDepth", wireType)
+			}
+			m.ConfirmationDepth = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.ConfirmationDepth |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MaxRecords", wireType)
+			}
+			m.MaxRecords = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.MaxRecords |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MaxBytes", wireType)
+			}
+			m.MaxBytes = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.MaxBytes |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MaxPositionRefs", wireType)
+			}
+			m.MaxPositionRefs = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.MaxPositionRefs |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *EvidenceGenesis) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: EvidenceGenesis: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: EvidenceGenesis: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Snapshot", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Snapshot = append(m.Snapshot[:0], dAtA[iNdEx:postIndex]...)
+			if m.Snapshot == nil {
+				m.Snapshot = []byte{}
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MigrateLegacy", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.MigrateLegacy = bool(v != 0)
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *TxEvidenceRef) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: TxEvidenceRef: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: TxEvidenceRef: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field BitcoinGenesis", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.BitcoinGenesis = append(m.BitcoinGenesis[:0], dAtA[iNdEx:postIndex]...)
+			if m.BitcoinGenesis == nil {
+				m.BitcoinGenesis = []byte{}
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field BlockHash", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.BlockHash = append(m.BlockHash[:0], dAtA[iNdEx:postIndex]...)
+			if m.BlockHash == nil {
+				m.BlockHash = []byte{}
+			}
+			iNdEx = postIndex
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field TxIndex", wireType)
+			}
+			m.TxIndex = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.TxIndex |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Txid", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Txid = append(m.Txid[:0], dAtA[iNdEx:postIndex]...)
+			if m.Txid == nil {
+				m.Txid = []byte{}
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgSubmitTxEvidence) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgSubmitTxEvidence: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgSubmitTxEvidence: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Sender", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Sender = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Network", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Network = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field RuleVersion", wireType)
+			}
+			m.RuleVersion = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.RuleVersion |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field BitcoinGenesis", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.BitcoinGenesis = append(m.BitcoinGenesis[:0], dAtA[iNdEx:postIndex]...)
+			if m.BitcoinGenesis == nil {
+				m.BitcoinGenesis = []byte{}
+			}
+			iNdEx = postIndex
+		case 5:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field BlockHash", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.BlockHash = append(m.BlockHash[:0], dAtA[iNdEx:postIndex]...)
+			if m.BlockHash == nil {
+				m.BlockHash = []byte{}
+			}
+			iNdEx = postIndex
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field TxIndex", wireType)
+			}
+			m.TxIndex = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.TxIndex |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 7:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field RawTx", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.RawTx = append(m.RawTx[:0], dAtA[iNdEx:postIndex]...)
+			if m.RawTx == nil {
+				m.RawTx = []byte{}
+			}
+			iNdEx = postIndex
+		case 8:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MerkleSiblings", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.MerkleSiblings = append(m.MerkleSiblings, make([]byte, postIndex-iNdEx))
+			copy(m.MerkleSiblings[len(m.MerkleSiblings)-1], dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *TxEvidenceView) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: TxEvidenceView: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: TxEvidenceView: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Ref", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.Ref.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field RawTx", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.RawTx = append(m.RawTx[:0], dAtA[iNdEx:postIndex]...)
+			if m.RawTx == nil {
+				m.RawTx = []byte{}
+			}
+			iNdEx = postIndex
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MerkleSiblings", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.MerkleSiblings = append(m.MerkleSiblings, make([]byte, postIndex-iNdEx))
+			copy(m.MerkleSiblings[len(m.MerkleSiblings)-1], dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field InclusionHeight", wireType)
+			}
+			m.InclusionHeight = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.InclusionHeight |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field HeaderReady", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.HeaderReady = bool(v != 0)
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Canonical", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Canonical = bool(v != 0)
+		case 7:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Confirmations", wireType)
+			}
+			m.Confirmations = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Confirmations |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 8:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Confirmed", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Confirmed = bool(v != 0)
+		case 9:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PositionBinding", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.PositionBinding = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 10:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field IssuanceReady", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.IssuanceReady = bool(v != 0)
+		case 11:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VerificationScope", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.VerificationScope = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgSubmitTxEvidenceResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgSubmitTxEvidenceResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgSubmitTxEvidenceResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Evidence", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.Evidence.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Duplicate", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Duplicate = bool(v != 0)
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryTxEvidenceRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryTxEvidenceRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryTxEvidenceRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Network", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Network = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Ref", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if m.Ref == nil {
+				m.Ref = &TxEvidenceRef{}
+			}
+			if err := m.Ref.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipBtcbridge(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryTxEvidenceResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowBtcbridge
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryTxEvidenceResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryTxEvidenceResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Evidence", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowBtcbridge
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthBtcbridge
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.Evidence.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex

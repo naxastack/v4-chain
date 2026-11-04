@@ -44008,6 +44008,37 @@ paths:
           type: boolean
       tags:
         - Service
+  /naxa/btcbridge/v1/credit:
+    get:
+      summary: Credit returns the immutable record for one permanent outpoint.
+      operationId: Credit
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryCreditResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: bitcoin_genesis
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: txid
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: vout
+        in: query
+        required: false
+        type: integer
+        format: int64
+      tags:
+      - Query
   /naxa/btcbridge/v1/deposit-address:
     get:
       summary: DepositAddress returns current-height ownership and guarded safety state.
@@ -44032,6 +44063,42 @@ paths:
         type: string
       tags:
       - Query
+  /naxa/btcbridge/v1/deposit-classification:
+    get:
+      summary: DepositClassification previews rules without granting issuance authority.
+      operationId: DepositClassification
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryDepositClassificationResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: tx_ref.bitcoin_genesis
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: tx_ref.block_hash
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: tx_ref.tx_index
+        in: query
+        required: false
+        type: integer
+        format: int64
+      - name: tx_ref.txid
+        in: query
+        required: false
+        type: string
+        format: byte
+      tags:
+      - Query
   /naxa/btcbridge/v1/header:
     get:
       summary: Header returns an audit header by its raw Bitcoin hash bytes.
@@ -44051,6 +44118,32 @@ paths:
         required: false
         type: string
         format: byte
+      tags:
+      - Query
+  /naxa/btcbridge/v1/journal:
+    get:
+      summary: Journal returns a bounded range of immutable journal entries.
+      operationId: Journal
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryJournalResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: after_id
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: limit
+        in: query
+        required: false
+        type: integer
+        format: int64
       tags:
       - Query
   /naxa/btcbridge/v1/lookup-script:
@@ -44335,6 +44428,52 @@ paths:
         type: boolean
       tags:
       - Query
+  /naxa/btcbridge/v1/reserve-summary:
+    get:
+      summary: ReserveSummary reports book accounting, not independent physical reserves.
+      operationId: ReserveSummary
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryReserveSummaryResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      tags:
+      - Query
+  /naxa/btcbridge/v1/source:
+    get:
+      summary: Source returns one auditable book contribution.
+      operationId: Source
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QuerySourceResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: bitcoin_genesis
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: txid
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: vout
+        in: query
+        required: false
+        type: integer
+        format: int64
+      tags:
+      - Query
   /naxa/btcbridge/v1/status:
     get:
       summary: Status reports params, the selected tip and header readiness.
@@ -44348,6 +44487,46 @@ paths:
           description: An unexpected error response.
           schema:
             $ref: '#/definitions/grpc.gateway.runtime.Error'
+      tags:
+      - Query
+  /naxa/btcbridge/v1/tx-evidence:
+    get:
+      summary: TxEvidence returns a bounded historical candidate and current chain status.
+      operationId: TxEvidence
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryTxEvidenceResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: network
+        in: query
+        required: false
+        type: string
+      - name: ref.bitcoin_genesis
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: ref.block_hash
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: ref.tx_index
+        in: query
+        required: false
+        type: integer
+        format: int64
+      - name: ref.txid
+        in: query
+        required: false
+        type: string
+        format: byte
       tags:
       - Query
 definitions:
@@ -78012,6 +78191,23 @@ definitions:
       app:
         type: string
         format: uint64
+  dydxprotocol.btcbridge.AdmissionParams:
+    type: object
+    properties:
+      max_proofs:
+        type: integer
+        format: int64
+      max_needs:
+        type: integer
+        format: int64
+      max_blocks:
+        type: integer
+        format: int64
+      max_raw_tx_total:
+        type: string
+        format: uint64
+    description: AdmissionParams are immutable deterministic proposal budgets, not local
+      health.
   dydxprotocol.btcbridge.ApprovedAddress:
     type: object
     properties:
@@ -78034,6 +78230,32 @@ definitions:
         format: int64
     description: ApprovedAddress is a fixed public test mapping, not a key-ownership
       proof.
+  dydxprotocol.btcbridge.CreditView:
+    type: object
+    properties:
+      bitcoin_genesis:
+        type: string
+        format: byte
+      txid:
+        type: string
+        format: byte
+      vout:
+        type: integer
+        format: int64
+      recipient:
+        type: string
+      amount_sat:
+        type: string
+        format: uint64
+      height:
+        type: string
+        format: uint64
+      journal_id:
+        type: string
+        format: uint64
+      first_evidence:
+        $ref: '#/definitions/dydxprotocol.btcbridge.TxEvidenceRef'
+    description: CreditView identifies a permanent, exactly-once credit.
   dydxprotocol.btcbridge.DepositAddressView:
     type: object
     properties:
@@ -78097,6 +78319,27 @@ definitions:
       scan_anchor:
         $ref: '#/definitions/dydxprotocol.btcbridge.HeaderTip'
     description: DepositAddressView hides candidate scripts until registration has committed.
+  dydxprotocol.btcbridge.EvidenceParams:
+    type: object
+    properties:
+      enabled:
+        type: boolean
+      confirmation_depth:
+        type: integer
+        format: int64
+      max_records:
+        type: string
+        format: uint64
+      max_bytes:
+        type: string
+        format: uint64
+      max_position_refs:
+        type: integer
+        format: int64
+    description: 'EvidenceParams are immutable isolated-regtest storage/confirmation
+      limits.
+
+      Absent legacy configuration is interpreted as disabled, never auto-enabled.'
   dydxprotocol.btcbridge.HeaderTip:
     type: object
     properties:
@@ -78113,6 +78356,79 @@ definitions:
         type: string
         format: int64
     description: HeaderTip identifies the selected chain and its invalidation revision.
+  dydxprotocol.btcbridge.IssuanceParams:
+    type: object
+    properties:
+      enabled:
+        type: boolean
+      asset_id:
+        type: integer
+        format: int64
+      denom:
+        type: string
+      per_output_sat:
+        type: string
+        format: int64
+      per_block_sat:
+        type: string
+        format: int64
+      window_sat:
+        type: string
+        format: int64
+      window_blocks:
+        type: string
+        format: uint64
+      max_credits:
+        type: string
+        format: uint64
+      max_inputs:
+        type: integer
+        format: int64
+      max_outputs:
+        type: integer
+        format: int64
+      max_fact_records:
+        type: string
+        format: uint64
+      max_fact_bytes:
+        type: string
+        format: uint64
+      max_positions:
+        type: integer
+        format: int64
+      max_spends:
+        type: integer
+        format: int64
+    description: IssuanceParams bind the isolated test asset and finite issuance limits.
+  dydxprotocol.btcbridge.JournalEntry:
+    type: object
+    properties:
+      id:
+        type: string
+        format: uint64
+      operation:
+        type: string
+      txid:
+        type: string
+        format: byte
+      vout:
+        type: integer
+        format: int64
+      amount_sat:
+        type: string
+        format: uint64
+      height:
+        type: string
+        format: uint64
+    description: JournalEntry is one immutable provenance operation.
+  dydxprotocol.btcbridge.MsgCreditDepositResponse:
+    type: object
+    properties:
+      credit:
+        $ref: '#/definitions/dydxprotocol.btcbridge.CreditView'
+      already_credited:
+        type: boolean
+    description: MsgCreditDepositResponse does not emit a second credit on a duplicate.
   dydxprotocol.btcbridge.MsgFinalizeDepositAddressResponse:
     type: object
     properties:
@@ -78154,6 +78470,34 @@ definitions:
           format: byte
     description: MsgSubmitHeadersResponse distinguishes selection from a successful
       safety pause.
+  dydxprotocol.btcbridge.MsgSubmitTxEvidenceResponse:
+    type: object
+    properties:
+      evidence:
+        $ref: '#/definitions/dydxprotocol.btcbridge.TxEvidenceView'
+      duplicate:
+        type: boolean
+    description: MsgSubmitTxEvidenceResponse reports storage only, never a credit receipt.
+  dydxprotocol.btcbridge.OutputClassification:
+    type: object
+    properties:
+      vout:
+        type: integer
+        format: int64
+      amount_sat:
+        type: string
+        format: uint64
+      recipient:
+        type: string
+      controlled:
+        type: boolean
+      reasons:
+        type: array
+        items:
+          type: string
+      eligible_for_credit_checks:
+        type: boolean
+    description: OutputClassification is a preview, never proof of unspentness or minting.
   dydxprotocol.btcbridge.Params:
     type: object
     properties:
@@ -78173,13 +78517,47 @@ definitions:
       max_rollback:
         type: integer
         format: int64
+      evidence:
+        $ref: '#/definitions/dydxprotocol.btcbridge.EvidenceParams'
+      admission:
+        $ref: '#/definitions/dydxprotocol.btcbridge.AdmissionParams'
+      issuance:
+        $ref: '#/definitions/dydxprotocol.btcbridge.IssuanceParams'
     description: Params fixes the isolated Bitcoin header network and resource bounds.
+  dydxprotocol.btcbridge.QueryCreditResponse:
+    type: object
+    properties:
+      credit:
+        $ref: '#/definitions/dydxprotocol.btcbridge.CreditView'
+    description: QueryCreditResponse returns only committed credits.
   dydxprotocol.btcbridge.QueryDepositAddressResponse:
     type: object
     properties:
       address:
         $ref: '#/definitions/dydxprotocol.btcbridge.DepositAddressView'
     description: QueryDepositAddressResponse reports binding and current safety separately.
+  dydxprotocol.btcbridge.QueryDepositClassificationResponse:
+    type: object
+    properties:
+      kind:
+        type: string
+      outputs:
+        type: array
+        items:
+          $ref: '#/definitions/dydxprotocol.btcbridge.OutputClassification'
+      fee_known:
+        type: boolean
+      fee_sat:
+        type: string
+        format: uint64
+      tip:
+        $ref: '#/definitions/dydxprotocol.btcbridge.HeaderTip'
+      rule_version:
+        type: integer
+        format: int64
+      verification_scope:
+        type: string
+    description: QueryDepositClassificationResponse keeps preview and admission separate.
   dydxprotocol.btcbridge.QueryHeaderResponse:
     type: object
     properties:
@@ -78203,6 +78581,17 @@ definitions:
         type: string
         format: uint64
     description: QueryHeaderResponse includes canonical membership and guarded confirmations.
+  dydxprotocol.btcbridge.QueryJournalResponse:
+    type: object
+    properties:
+      entries:
+        type: array
+        items:
+          $ref: '#/definitions/dydxprotocol.btcbridge.JournalEntry'
+      next_id:
+        type: string
+        format: uint64
+    description: QueryJournalResponse returns a bounded page.
   dydxprotocol.btcbridge.QueryLookupScriptResponse:
     type: object
     properties:
@@ -78255,6 +78644,54 @@ definitions:
         $ref: '#/definitions/cosmos.base.query.v1beta1.PageResponse'
     description: QueryRegistrySnapshotResponse repeats the full bounded immutable control
       set.
+  dydxprotocol.btcbridge.QueryReserveSummaryResponse:
+    type: object
+    properties:
+      reserve_sat:
+        type: string
+        format: uint64
+      supply_sat:
+        type: string
+        format: uint64
+      unissued_sat:
+        type: string
+        format: uint64
+      deficit_sat:
+        type: string
+        format: uint64
+      paused:
+        type: boolean
+      reconciling:
+        type: boolean
+      reason:
+        type: string
+      observed_reserve_status:
+        type: string
+      tip:
+        $ref: '#/definitions/dydxprotocol.btcbridge.HeaderTip'
+      unissued_available_sat:
+        type: string
+        format: uint64
+      unissued_restricted_sat:
+        type: string
+        format: uint64
+    description: QueryReserveSummaryResponse does not fabricate independent reserve
+      observations.
+  dydxprotocol.btcbridge.QuerySourceResponse:
+    type: object
+    properties:
+      amount_sat:
+        type: string
+        format: uint64
+      active:
+        type: boolean
+      credited:
+        type: boolean
+      restricted:
+        type: boolean
+      reason:
+        type: string
+    description: QuerySourceResponse exposes the source without changing its accounting.
   dydxprotocol.btcbridge.QueryStatusResponse:
     type: object
     properties:
@@ -78269,6 +78706,13 @@ definitions:
       issuance_ready:
         type: boolean
     description: QueryStatusResponse keeps header readiness separate from issuance readiness.
+  dydxprotocol.btcbridge.QueryTxEvidenceResponse:
+    type: object
+    properties:
+      evidence:
+        $ref: '#/definitions/dydxprotocol.btcbridge.TxEvidenceView'
+    description: QueryTxEvidenceResponse preserves orphan audit bytes without issuance
+      rights.
   dydxprotocol.btcbridge.RegistrySnapshotRef:
     type: object
     properties:
@@ -78295,3 +78739,52 @@ definitions:
         type: string
         format: byte
     description: RegistrySnapshotRef is an exact state locator, not an issuance permission.
+  dydxprotocol.btcbridge.TxEvidenceRef:
+    type: object
+    properties:
+      bitcoin_genesis:
+        type: string
+        format: byte
+      block_hash:
+        type: string
+        format: byte
+      tx_index:
+        type: integer
+        format: int64
+      txid:
+        type: string
+        format: byte
+    description: TxEvidenceRef uses raw Bitcoin hash bytes; it is not an ownership claim.
+  dydxprotocol.btcbridge.TxEvidenceView:
+    type: object
+    properties:
+      ref:
+        $ref: '#/definitions/dydxprotocol.btcbridge.TxEvidenceRef'
+      raw_tx:
+        type: string
+        format: byte
+      merkle_siblings:
+        type: array
+        items:
+          type: string
+          format: byte
+      inclusion_height:
+        type: integer
+        format: int64
+      header_ready:
+        type: boolean
+      canonical:
+        type: boolean
+      confirmations:
+        type: string
+        format: uint64
+      confirmed:
+        type: boolean
+      position_binding:
+        type: string
+      issuance_ready:
+        type: boolean
+      verification_scope:
+        type: string
+    description: TxEvidenceView separates current inclusion from actual-position/UTXO
+      authority.

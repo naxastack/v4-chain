@@ -11,6 +11,7 @@ import (
 	marketmapmoduletypes "github.com/dydxprotocol/slinky/x/marketmap/types"
 	"github.com/dydxprotocol/v4-chain/protocol/app/config"
 	bridgemoduletypes "github.com/dydxprotocol/v4-chain/protocol/x/bridge/types"
+	btcbridgetypes "github.com/dydxprotocol/v4-chain/protocol/x/btcbridge/types"
 	perpetualsmoduletypes "github.com/dydxprotocol/v4-chain/protocol/x/perpetuals/types"
 	rewardsmoduletypes "github.com/dydxprotocol/v4-chain/protocol/x/rewards/types"
 	satypes "github.com/dydxprotocol/v4-chain/protocol/x/subaccounts/types"
@@ -39,6 +40,7 @@ var (
 		// -------- dYdX custom module accounts --------
 		// bridge module account mints tokens for bridged funds.
 		bridgemoduletypes.ModuleName: {authtypes.Minter},
+		btcbridgetypes.ModuleName:    {authtypes.Minter},
 		// subaccounts module account holds tokens for all subaccounts.
 		satypes.ModuleName: nil,
 		// insurance fund account manages insurance fund for liquidations.
@@ -60,6 +62,7 @@ var (
 	// By default, all non-custom modules (except for gov) are blocked. This prevents
 	// unexpected violation of invariants (for example, https://github.com/cosmos/cosmos-sdk/issues/4795)
 	blockedModuleAccounts = map[string]bool{
+		btcbridgetypes.ModuleName:      true,
 		authtypes.FeeCollectorName:     true,
 		distrtypes.ModuleName:          true,
 		stakingtypes.BondedPoolName:    true,

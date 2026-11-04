@@ -1,5 +1,16 @@
 package types
 
+import "github.com/dydxprotocol/v4-chain/protocol/bitcoin/issuance"
+
+// ValidateAssetPolicyForAsset prevents the isolated mapped BTC asset from being
+// enabled as perpetual collateral through existing policy or genesis paths.
+func ValidateAssetPolicyForAsset(asset Asset, policy AssetPolicy) error {
+	if asset.Denom == issuance.RestrictedDenom && policy.PerpetualEnabled {
+		return ErrAssetPerpetualDisabled
+	}
+	return ValidateAssetPolicy(policy)
+}
+
 // ValidateAssetPolicy validates a policy independently of module state.
 func ValidateAssetPolicy(policy AssetPolicy) error {
 	switch policy.Status {

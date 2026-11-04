@@ -1,4 +1,65 @@
-# Bitcoin header and permanent-address SDK module
+# Bitcoin header, evidence and permanent-address SDK module
+
+## Transaction inclusion evidence (D13-T02)
+
+`MsgSubmitTxEvidence` and `Query/TxEvidence` are registered SDK services, normal
+user messages, CLI commands and a bounded REST query. They use the independent
+`protocol/bitcoin/evidence` core and SDK CacheContext stores, never local P2P
+data or another database. There is no CreditDeposit, minter or bank write here.
+T03 proposal admission and D14 issuance are separate, not enabled by these APIs.
+
+Evidence submission requires both `params.enabled=true` and an explicit
+`params.evidence.enabled=true`. Absent legacy evidence params are disabled.
+Isolated defaults: K=2, max_records=4096, max_bytes=33554432,
+max_position_refs=8. Params have no runtime mutation endpoint. Existing header
+and address APIs keep their field numbers and behavior; default nodes do not
+begin accepting evidence on upgrade.
+
+The sender pays standard SDK fees; it does not choose ownership or an amount.
+Raw wire transactions are at most 100 KiB with at most 32 sibling hashes.
+The handler rechecks canonical membership and inclusion-counted confirmations,
+stores one candidate atomically, and emits btc_tx_evidence_stored only on first
+storage. Duplicate witness variants preserve the first audit bytes. Subsequent
+SDK message failure rolls back the entire transaction's business state/events;
+normal ante fee/sequence behavior remains unchanged.
+
+Responses separate canonical/confirmations/confirmed from
+position_binding=UNBOUND_INCLUSION_CANDIDATE and issuance_ready=false.
+verification_scope=TXID_MERKLE_INCLUSION_ONLY does not validate scripts,
+witnesses, UTXOs, unique positions or reserves. Orphans remain queryable with
+confirmed=false. Use the exact block/index/txid reference, not just txid.
+
+First-version deterministic host markers prohibit header submissions and
+evidence in the same naxa block, in either order. Failures roll markers back.
+Gas simulation uses the next execution height; the pinned SDK branches
+checkState without tagging ExecModeSimulate, so the adapter handles that
+check-state case too. Ordinary CheckTx does not execute message handlers.
+This is not T03 ProcessProposal validation or a local synchronization vote.
+
+```sh
+dydxprotocold tx btcbridge submit-tx-evidence "$BLOCK_HASH" 0 "$RAW_TX_HEX" \
+  --from alice --chain-id "$NAXA_CHAIN_ID" --node "$NAXA_RPC" \
+  --gas auto --gas-adjustment 1.3
+# For a nontrivial Merkle path, append sibling display hashes bottom-up.
+dydxprotocold query btcbridge tx-evidence "$BLOCK_HASH" 0 "$TXID" \
+  --height "$NAXA_HEIGHT" --node "$NAXA_RPC"
+```
+
+CLI hashes are standard 64-character Bitcoin display hex, converted to raw
+chainhash bytes. RPC byte fields use base64. REST is GET
+/naxa/btcbridge/v1/tx-evidence with network and the exact nested ref fields;
+there is no unbounded evidence listing. These examples are not executed tests.
+
+Module genesis adds `evidence.snapshot`; all evidence keys, reverse links,
+byte/record limits and historical proofs are audited against the imported D11
+headers before the combined header/registry/evidence cache commits. Export does
+the same complete audit. Explicit `evidence.migrate_legacy=true` rebuilds a
+trusted format-1 snapshot into an empty format-2 namespace; invalid data rolls
+back all module initialization. No online reset, silent migration or automatic
+discard of old data exists. Header/evidence phase markers are block-local host
+metadata, intentionally not restored as an outstanding transaction on genesis.
+
+## Existing header and address behavior
 
 `keeper` currently hosts the SDK-independent `protocol/bitcoin` header core
 inside transaction-local SDK KV/CacheContext stores. No LevelDB is opened by the

@@ -17,6 +17,113 @@ message Params {
   uint32 max_batch = 4;
   uint32 max_records = 5;
   uint32 max_rollback = 6;
+  EvidenceParams evidence = 7;
+  AdmissionParams admission = 8;
+  IssuanceParams issuance = 9;
+}
+// IssuanceParams bind the isolated test asset and finite issuance limits.
+message IssuanceParams {
+  bool enabled = 1;
+  uint32 asset_id = 2;
+  string denom = 3;
+  int64 per_output_sat = 4;
+  int64 per_block_sat = 5;
+  int64 window_sat = 6;
+  uint64 window_blocks = 7;
+  uint64 max_credits = 8;
+  uint32 max_inputs = 9;
+  uint32 max_outputs = 10;
+  uint64 max_fact_records = 11;
+  uint64 max_fact_bytes = 12;
+  uint32 max_positions = 13;
+  uint32 max_spends = 14;
+}
+// MsgCreditDeposit cannot override the registered recipient or output amount.
+message MsgCreditDeposit {
+  option (amino.name) = "naxa/btcbridge/credit-deposit";
+  option (cosmos.msg.v1.signer) = "sender";
+  string sender = 1;
+  TxEvidenceRef tx_ref = 2;
+  uint32 vout = 3;
+  repeated TxEvidenceRef prevout_refs = 4 [(gogoproto.nullable) = false];
+  uint32 rule_version = 5;
+}
+// CreditView identifies a permanent, exactly-once credit.
+message CreditView {
+  bytes bitcoin_genesis = 1;
+  bytes txid = 2;
+  uint32 vout = 3;
+  string recipient = 4;
+  uint64 amount_sat = 5;
+  uint64 height = 6;
+  uint64 journal_id = 7;
+  TxEvidenceRef first_evidence = 8;
+}
+// MsgCreditDepositResponse does not emit a second credit on a duplicate.
+message MsgCreditDepositResponse { CreditView credit = 1; bool already_credited = 2; }
+// OutputClassification is a preview, never proof of unspentness or minting.
+message OutputClassification {
+  uint32 vout = 1;
+  uint64 amount_sat = 2;
+  string recipient = 3;
+  bool controlled = 4;
+  repeated string reasons = 5;
+  bool eligible_for_credit_checks = 6;
+}
+// QueryDepositClassificationRequest supplies exact direct prevout references.
+message QueryDepositClassificationRequest { TxEvidenceRef tx_ref = 1; repeated TxEvidenceRef prevout_refs = 2 [(gogoproto.nullable) = false]; }
+// QueryDepositClassificationResponse keeps preview and admission separate.
+message QueryDepositClassificationResponse {
+  string kind = 1;
+  repeated OutputClassification outputs = 2 [(gogoproto.nullable) = false];
+  bool fee_known = 3;
+  uint64 fee_sat = 4;
+  HeaderTip tip = 5;
+  uint32 rule_version = 6;
+  string verification_scope = 7;
+}
+// QueryCreditRequest uses a permanent outpoint, not a changing evidence position.
+message QueryCreditRequest { bytes bitcoin_genesis = 1; bytes txid = 2; uint32 vout = 3; }
+// QueryCreditResponse returns only committed credits.
+message QueryCreditResponse { CreditView credit = 1; }
+// QueryReserveSummaryRequest reads book accounting.
+message QueryReserveSummaryRequest {}
+// QueryReserveSummaryResponse does not fabricate independent reserve observations.
+message QueryReserveSummaryResponse {
+  uint64 reserve_sat = 1;
+  uint64 supply_sat = 2;
+  uint64 unissued_sat = 3;
+  uint64 deficit_sat = 4;
+  bool paused = 5;
+  bool reconciling = 6;
+  string reason = 7;
+  string observed_reserve_status = 8;
+  HeaderTip tip = 9;
+  uint64 unissued_available_sat = 10;
+  uint64 unissued_restricted_sat = 11;
+}
+// QuerySourceRequest identifies one permanent source outpoint.
+message QuerySourceRequest { bytes bitcoin_genesis = 1; bytes txid = 2; uint32 vout = 3; }
+// QuerySourceResponse exposes the source without changing its accounting.
+message QuerySourceResponse {
+  uint64 amount_sat = 1;
+  bool active = 2;
+  bool credited = 3;
+  bool restricted = 4;
+  string reason = 5;
+}
+// QueryJournalRequest uses a sequence cursor, with a hard page limit.
+message QueryJournalRequest { uint64 after_id = 1; uint32 limit = 2; }
+// JournalEntry is one immutable provenance operation.
+message JournalEntry { uint64 id = 1; string operation = 2; bytes txid = 3; uint32 vout = 4; uint64 amount_sat = 5; uint64 height = 6; }
+// QueryJournalResponse returns a bounded page.
+message QueryJournalResponse { repeated JournalEntry entries = 1 [(gogoproto.nullable) = false]; uint64 next_id = 2; }
+// AdmissionParams are immutable deterministic proposal budgets, not local health.
+message AdmissionParams {
+  uint32 max_proofs = 1;
+  uint32 max_needs = 2;
+  uint32 max_blocks = 3;
+  uint64 max_raw_tx_total = 4;
 }
 // HeaderTip identifies the selected chain and its invalidation revision.
 message HeaderTip {
@@ -30,6 +137,9 @@ message GenesisState {
   Params params = 1 [(gogoproto.nullable) = false];
   bytes header_snapshot = 2;
   RegistryGenesis registry = 3;
+  EvidenceGenesis evidence = 4;
+  bytes issuance_snapshot = 5;
+  bool migrate_legacy_facts = 6;
 }
 // Msg submits paid, signed header batches without granting mint authority.
 service Msg {
@@ -40,6 +150,10 @@ service Msg {
   rpc RequestDepositAddress(MsgRequestDepositAddress) returns (MsgRequestDepositAddressResponse);
   // FinalizeDepositAddress binds a request to verified public test evidence.
   rpc FinalizeDepositAddress(MsgFinalizeDepositAddress) returns (MsgFinalizeDepositAddressResponse);
+  // SubmitTxEvidence stores inclusion candidates without issuing assets.
+  rpc SubmitTxEvidence(MsgSubmitTxEvidence) returns (MsgSubmitTxEvidenceResponse);
+  // CreditDeposit issues only an authenticated external output to its owner.
+  rpc CreditDeposit(MsgCreditDeposit) returns (MsgCreditDepositResponse);
 }
 // MsgSubmitHeaders binds headers to the configured network and rule version.
 message MsgSubmitHeaders {
@@ -61,6 +175,26 @@ message MsgSubmitHeadersResponse {
 }
 // Query exposes bounded header state, never asset issuance permission.
 service Query {
+  // DepositClassification previews rules without granting issuance authority.
+  rpc DepositClassification(QueryDepositClassificationRequest) returns (QueryDepositClassificationResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/deposit-classification";
+  }
+  // Credit returns the immutable record for one permanent outpoint.
+  rpc Credit(QueryCreditRequest) returns (QueryCreditResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/credit";
+  }
+  // ReserveSummary reports book accounting, not independent physical reserves.
+  rpc ReserveSummary(QueryReserveSummaryRequest) returns (QueryReserveSummaryResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/reserve-summary";
+  }
+  // Source returns one auditable book contribution.
+  rpc Source(QuerySourceRequest) returns (QuerySourceResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/source";
+  }
+  // Journal returns a bounded range of immutable journal entries.
+  rpc Journal(QueryJournalRequest) returns (QueryJournalResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/journal";
+  }
   // Status reports params, the selected tip and header readiness.
   rpc Status(QueryStatusRequest) returns (QueryStatusResponse) {
     option (google.api.http).get = "/naxa/btcbridge/v1/status";
@@ -84,6 +218,10 @@ service Query {
   // RegistryChanges returns a complete registration interval, not safety events.
   rpc RegistryChanges(QueryRegistryChangesRequest) returns (QueryRegistryChangesResponse) {
     option (google.api.http).get = "/naxa/btcbridge/v1/registry-changes";
+  }
+  // TxEvidence returns a bounded historical candidate and current chain status.
+  rpc TxEvidence(QueryTxEvidenceRequest) returns (QueryTxEvidenceResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/tx-evidence";
   }
 }
 // QueryStatusRequest requests the current height's header status.
@@ -247,4 +385,67 @@ message QueryRegistryChangesResponse {
   uint64 after_version = 3;
   uint64 to_version = 4;
   cosmos.base.query.v1beta1.PageResponse pagination = 5;
+}
+
+// EvidenceParams are immutable isolated-regtest storage/confirmation limits.
+// Absent legacy configuration is interpreted as disabled, never auto-enabled.
+message EvidenceParams {
+  bool enabled = 1;
+  uint32 confirmation_depth = 2;
+  uint64 max_records = 3;
+  uint64 max_bytes = 4;
+  uint32 max_position_refs = 5;
+}
+// EvidenceGenesis restores a complete audited namespace, not public RPC data.
+message EvidenceGenesis {
+  bytes snapshot = 1;
+  bool migrate_legacy = 2;
+}
+// TxEvidenceRef uses raw Bitcoin hash bytes; it is not an ownership claim.
+message TxEvidenceRef {
+  bytes bitcoin_genesis = 1;
+  bytes block_hash = 2;
+  uint32 tx_index = 3;
+  bytes txid = 4;
+}
+// MsgSubmitTxEvidence is a paid permissionless transaction-level proof.
+message MsgSubmitTxEvidence {
+  option (amino.name) = "naxa/btcbridge/submit-tx-evidence";
+  option (cosmos.msg.v1.signer) = "sender";
+  string sender = 1;
+  string network = 2;
+  uint32 rule_version = 3;
+  bytes bitcoin_genesis = 4;
+  bytes block_hash = 5;
+  uint32 tx_index = 6;
+  bytes raw_tx = 7;
+  repeated bytes merkle_siblings = 8;
+}
+// TxEvidenceView separates current inclusion from actual-position/UTXO authority.
+message TxEvidenceView {
+  TxEvidenceRef ref = 1 [(gogoproto.nullable) = false];
+  bytes raw_tx = 2;
+  repeated bytes merkle_siblings = 3;
+  uint32 inclusion_height = 4;
+  bool header_ready = 5;
+  bool canonical = 6;
+  uint64 confirmations = 7;
+  bool confirmed = 8;
+  string position_binding = 9;
+  bool issuance_ready = 10;
+  string verification_scope = 11;
+}
+// MsgSubmitTxEvidenceResponse reports storage only, never a credit receipt.
+message MsgSubmitTxEvidenceResponse {
+  TxEvidenceView evidence = 1 [(gogoproto.nullable) = false];
+  bool duplicate = 2;
+}
+// QueryTxEvidenceRequest selects one exact candidate; no unbounded listing.
+message QueryTxEvidenceRequest {
+  string network = 1;
+  TxEvidenceRef ref = 2;
+}
+// QueryTxEvidenceResponse preserves orphan audit bytes without issuance rights.
+message QueryTxEvidenceResponse {
+  TxEvidenceView evidence = 1 [(gogoproto.nullable) = false];
 }

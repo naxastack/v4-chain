@@ -13,7 +13,8 @@ import (
 
 // CreateAssetPolicy validates and stores the initial active policy for an asset.
 func (k Keeper) CreateAssetPolicy(ctx sdk.Context, policy types.AssetPolicy) error {
-	if _, exists := k.GetAsset(ctx, policy.AssetId); !exists {
+	asset, exists := k.GetAsset(ctx, policy.AssetId)
+	if !exists {
 		return errorsmod.Wrapf(types.ErrAssetDoesNotExist, "asset id = %d", policy.AssetId)
 	}
 	if _, exists := k.GetAssetPolicy(ctx, policy.AssetId); exists {
@@ -22,7 +23,7 @@ func (k Keeper) CreateAssetPolicy(ctx sdk.Context, policy types.AssetPolicy) err
 	if policy.Status != types.AssetPolicyStatus_ASSET_POLICY_STATUS_ACTIVE {
 		return types.ErrInvalidAssetPolicyStatus
 	}
-	if err := types.ValidateAssetPolicy(policy); err != nil {
+	if err := types.ValidateAssetPolicyForAsset(asset, policy); err != nil {
 		return err
 	}
 	k.setAssetPolicy(ctx, policy)
@@ -39,6 +40,13 @@ func (k Keeper) UpdateAssetPolicy(ctx sdk.Context, policy types.AssetPolicy) err
 	previous, exists := k.GetAssetPolicy(ctx, policy.AssetId)
 	if !exists {
 		return errorsmod.Wrapf(types.ErrAssetPolicyDoesNotExist, "asset id = %d", policy.AssetId)
+	}
+	asset, assetFound := k.GetAsset(ctx, policy.AssetId)
+	if !assetFound {
+		return types.ErrAssetDoesNotExist
+	}
+	if err := types.ValidateAssetPolicyForAsset(asset, policy); err != nil {
+		return err
 	}
 	if previous == policy {
 		return nil

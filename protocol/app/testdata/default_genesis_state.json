@@ -1,9 +1,12 @@
 
 {
   "btcbridge": {
-    "params": {"enabled": false, "network": "regtest", "rule_version": 1, "max_batch": 128, "max_records": 100000, "max_rollback": 128},
+    "params": {"enabled": false, "network": "regtest", "rule_version": 1, "max_batch": 128, "max_records": 100000, "max_rollback": 128, "evidence": {"enabled": false, "confirmation_depth": 2, "max_records": "4096", "max_bytes": "33554432", "max_position_refs": 8}, "admission": null, "issuance": null},
     "header_snapshot": null,
-    "registry": null
+    "registry": null,
+    "evidence": null,
+    "issuance_snapshot": null,
+    "migrate_legacy_facts": false
   },
   "assets": {
     "assets": [

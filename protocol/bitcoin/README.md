@@ -1,5 +1,11 @@
 # Bitcoin core
 
+`observation` is the shared frozen D10 payload codec/digest implementation used
+by the core and observer. `evidence` is the SDK-independent D13-T02 inclusion
+candidate verifier and caller-transaction storage layer. Its current tests do
+not imply SDK message/query/genesis integration, unique-position certification
+or whole-stage acceptance. See each package README for limits and boundaries.
+
 SDK-independent production-source home for naxa Bitcoin functionality. This is
 not a standalone bridge or an accepted D11 stage. No asset issuance is enabled.
 

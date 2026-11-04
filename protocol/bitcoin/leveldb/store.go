@@ -3,7 +3,9 @@
 package leveldb
 
 import (
+	"bytes"
 	"errors"
+	"sort"
 	"sync"
 
 	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/kv"
@@ -72,6 +74,51 @@ type writer struct {
 	reader
 	batch   *db.Batch
 	pending map[string][]byte
+}
+
+// ForEach includes staged writes/deletes, like Get. Import/audit code must not
+// mistake a namespace populated earlier in this transaction for an empty one.
+func (w *writer) ForEach(prefix []byte, visit func([]byte, []byte) error) error {
+	values := make(map[string][]byte)
+	for k, v := range w.pending {
+		if bytes.HasPrefix([]byte(k), prefix) {
+			values[k] = bytes.Clone(v)
+		}
+	}
+	keys := make([]string, 0, len(values))
+	for k := range values {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	i := 0
+	emit := func(k string) error {
+		if values[k] == nil {
+			return nil
+		}
+		return visit([]byte(k), bytes.Clone(values[k]))
+	}
+	if err := w.reader.ForEach(prefix, func(k, v []byte) error {
+		for i < len(keys) && keys[i] < string(k) {
+			if err := emit(keys[i]); err != nil {
+				return err
+			}
+			i++
+		}
+		if i < len(keys) && keys[i] == string(k) {
+			err := emit(keys[i])
+			i++
+			return err
+		}
+		return visit(k, v)
+	}); err != nil {
+		return err
+	}
+	for ; i < len(keys); i++ {
+		if err := emit(keys[i]); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (w *writer) Get(key []byte) ([]byte, error) {

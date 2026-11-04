@@ -54,6 +54,15 @@ func (k Keeper) InitModuleGenesis(ctx sdk.Context, g types.GenesisState) error {
 	if e := k.initRegistry(cache, g.Registry); e != nil {
 		return e
 	}
+	if e := k.initEvidence(cache, g.Evidence, g.Params); e != nil {
+		return e
+	}
+	if e := k.initIssuance(cache, g); e != nil {
+		return e
+	}
+	if e := k.validateIssuanceSnapshot(cache, g.Params); e != nil {
+		return e
+	}
 	write()
 	return nil
 }
@@ -70,7 +79,15 @@ func (k Keeper) ExportModuleGenesis(ctx sdk.Context) (*types.GenesisState, error
 	if e != nil {
 		return nil, e
 	}
-	return &types.GenesisState{Params: p, HeaderSnapshot: g.Snapshot, Registry: r}, nil
+	ev, e := k.exportEvidence(ctx, p)
+	if e != nil {
+		return nil, e
+	}
+	issue, e := k.exportIssuance(ctx)
+	if e != nil {
+		return nil, e
+	}
+	return &types.GenesisState{Params: p, HeaderSnapshot: g.Snapshot, Registry: r, Evidence: ev, IssuanceSnapshot: issue}, nil
 }
 func protoTip(t headers.Tip) types.HeaderTip {
 	return types.HeaderTip{Hash: append([]byte(nil), t.Hash[:]...), Height: uint32(t.Height), Revision: t.Revision, LastProgress: t.LastProgress}
