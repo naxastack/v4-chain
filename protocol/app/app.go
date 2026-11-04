@@ -151,6 +151,9 @@ import (
 	bridgemodule "github.com/dydxprotocol/v4-chain/protocol/x/bridge"
 	bridgemodulekeeper "github.com/dydxprotocol/v4-chain/protocol/x/bridge/keeper"
 	bridgemoduletypes "github.com/dydxprotocol/v4-chain/protocol/x/bridge/types"
+	btcbridgemodule "github.com/dydxprotocol/v4-chain/protocol/x/btcbridge"
+	btcbridgekeeper "github.com/dydxprotocol/v4-chain/protocol/x/btcbridge/keeper"
+	btcbridgetypes "github.com/dydxprotocol/v4-chain/protocol/x/btcbridge/types"
 	clobmodule "github.com/dydxprotocol/v4-chain/protocol/x/clob"
 	clobflags "github.com/dydxprotocol/v4-chain/protocol/x/clob/flags"
 	clobmodulekeeper "github.com/dydxprotocol/v4-chain/protocol/x/clob/keeper"
@@ -305,6 +308,7 @@ type App struct {
 	ConsensusParamsKeeper consensusparamkeeper.Keeper
 	GovPlusKeeper         govplusmodulekeeper.Keeper
 	AccountPlusKeeper     accountplusmodulekeeper.Keeper
+	BtcBridgeKeeper       btcbridgekeeper.Keeper
 	AuthenticatorManager  *authenticator.AuthenticatorManager
 	AffiliatesKeeper      affiliatesmodulekeeper.Keeper
 
@@ -473,6 +477,7 @@ func New(
 		vaultmoduletypes.StoreKey,
 		revsharemoduletypes.StoreKey,
 		accountplusmoduletypes.StoreKey,
+		btcbridgetypes.StoreKey,
 		marketmapmoduletypes.StoreKey,
 		affiliatesmoduletypes.StoreKey,
 	)
@@ -1140,6 +1145,8 @@ func New(
 		},
 	)
 	accountplusModule := accountplusmodule.NewAppModule(appCodec, app.AccountPlusKeeper)
+	app.BtcBridgeKeeper = btcbridgekeeper.NewKeeper(keys[btcbridgetypes.StoreKey])
+	btcbridgeModule := btcbridgemodule.NewAppModule(app.BtcBridgeKeeper)
 
 	clobFlags := clobflags.GetClobFlagValuesFromOptions(appOpts)
 	logger.Info("Parsed CLOB flags", "Flags", clobFlags)
@@ -1338,6 +1345,7 @@ func New(
 		listingModule,
 		revShareModule,
 		accountplusModule,
+		btcbridgeModule,
 		marketmapModule,
 		affiliatesModule,
 	)
@@ -1390,6 +1398,7 @@ func New(
 		listingmoduletypes.ModuleName,
 		revsharemoduletypes.ModuleName,
 		accountplusmoduletypes.ModuleName,
+		btcbridgetypes.ModuleName,
 		marketmapmoduletypes.ModuleName,
 		affiliatesmoduletypes.ModuleName,
 	)
@@ -1438,6 +1447,7 @@ func New(
 		listingmoduletypes.ModuleName,
 		revsharemoduletypes.ModuleName,
 		accountplusmoduletypes.ModuleName,
+		btcbridgetypes.ModuleName,
 		marketmapmoduletypes.ModuleName,
 		affiliatesmoduletypes.ModuleName,
 		authz.ModuleName,                // No-op.
@@ -1488,6 +1498,7 @@ func New(
 		listingmoduletypes.ModuleName,
 		revsharemoduletypes.ModuleName,
 		accountplusmoduletypes.ModuleName,
+		btcbridgetypes.ModuleName,
 		affiliatesmoduletypes.ModuleName,
 		authz.ModuleName,
 	)
@@ -1533,6 +1544,7 @@ func New(
 		listingmoduletypes.ModuleName,
 		revsharemoduletypes.ModuleName,
 		accountplusmoduletypes.ModuleName,
+		btcbridgetypes.ModuleName,
 		affiliatesmoduletypes.ModuleName,
 		authz.ModuleName,
 

@@ -169,13 +169,19 @@ var (
 		"/dydxprotocol.assets.MsgUpdateAssetPolicyResponse": {},
 
 		// accountplus
-		"/dydxprotocol.accountplus.MsgAddAuthenticator":            {},
-		"/dydxprotocol.accountplus.MsgAddAuthenticatorResponse":    {},
-		"/dydxprotocol.accountplus.MsgRemoveAuthenticator":         {},
-		"/dydxprotocol.accountplus.MsgRemoveAuthenticatorResponse": {},
-		"/dydxprotocol.accountplus.MsgSetActiveState":              {},
-		"/dydxprotocol.accountplus.MsgSetActiveStateResponse":      {},
-		"/dydxprotocol.accountplus.TxExtension":                    {},
+		"/dydxprotocol.btcbridge.MsgFinalizeDepositAddress":         {},
+		"/dydxprotocol.btcbridge.MsgFinalizeDepositAddressResponse": {},
+		"/dydxprotocol.btcbridge.MsgRequestDepositAddress":          {},
+		"/dydxprotocol.btcbridge.MsgRequestDepositAddressResponse":  {},
+		"/dydxprotocol.btcbridge.MsgSubmitHeaders":                  {},
+		"/dydxprotocol.btcbridge.MsgSubmitHeadersResponse":          {},
+		"/dydxprotocol.accountplus.MsgAddAuthenticator":             {},
+		"/dydxprotocol.accountplus.MsgAddAuthenticatorResponse":     {},
+		"/dydxprotocol.accountplus.MsgRemoveAuthenticator":          {},
+		"/dydxprotocol.accountplus.MsgRemoveAuthenticatorResponse":  {},
+		"/dydxprotocol.accountplus.MsgSetActiveState":               {},
+		"/dydxprotocol.accountplus.MsgSetActiveStateResponse":       {},
+		"/dydxprotocol.accountplus.TxExtension":                     {},
 
 		// blocktime
 		"/dydxprotocol.blocktime.MsgUpdateDowntimeParams":          {},

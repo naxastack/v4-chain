@@ -38,6 +38,7 @@ import (
 	assetsmodule "github.com/dydxprotocol/v4-chain/protocol/x/assets"
 	blocktimemodule "github.com/dydxprotocol/v4-chain/protocol/x/blocktime"
 	bridgemodule "github.com/dydxprotocol/v4-chain/protocol/x/bridge"
+	btcbridgemodule "github.com/dydxprotocol/v4-chain/protocol/x/btcbridge"
 	clobmodule "github.com/dydxprotocol/v4-chain/protocol/x/clob"
 	delaymsgmodule "github.com/dydxprotocol/v4-chain/protocol/x/delaymsg"
 	epochsmodule "github.com/dydxprotocol/v4-chain/protocol/x/epochs"
@@ -224,6 +225,7 @@ func TestModuleBasics(t *testing.T) {
 		listingmodule.AppModuleBasic{},
 		revsharemodule.AppModuleBasic{},
 		accountplusmodule.AppModuleBasic{},
+		btcbridgemodule.AppModuleBasic{},
 		affiliates.AppModuleBasic{},
 
 		// slinky marketmap

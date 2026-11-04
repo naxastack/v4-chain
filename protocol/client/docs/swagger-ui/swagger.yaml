@@ -44008,6 +44008,348 @@ paths:
           type: boolean
       tags:
         - Service
+  /naxa/btcbridge/v1/deposit-address:
+    get:
+      summary: DepositAddress returns current-height ownership and guarded safety state.
+      operationId: DepositAddress
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryDepositAddressResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: recipient
+        in: query
+        required: false
+        type: string
+      - name: network
+        in: query
+        required: false
+        type: string
+      tags:
+      - Query
+  /naxa/btcbridge/v1/header:
+    get:
+      summary: Header returns an audit header by its raw Bitcoin hash bytes.
+      operationId: Header
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryHeaderResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: hash
+        in: query
+        required: false
+        type: string
+        format: byte
+      tags:
+      - Query
+  /naxa/btcbridge/v1/lookup-script:
+    get:
+      summary: LookupScript resolves exact registered script bytes at the query height.
+      operationId: LookupScript
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryLookupScriptResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: script
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: network
+        in: query
+        required: false
+        type: string
+      - name: snapshot.naxa_chain_id
+        in: query
+        required: false
+        type: string
+      - name: snapshot.network
+        in: query
+        required: false
+        type: string
+      - name: snapshot.bitcoin_genesis
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.naxa_height
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.naxa_block_id
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.registry_version
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.snapshot_digest
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.control_script_digest
+        in: query
+        required: false
+        type: string
+        format: byte
+      tags:
+      - Query
+  /naxa/btcbridge/v1/registry-changes:
+    get:
+      summary: RegistryChanges returns a complete registration interval, not safety
+        events.
+      operationId: RegistryChanges
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryRegistryChangesResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: snapshot.naxa_chain_id
+        in: query
+        required: false
+        type: string
+      - name: snapshot.network
+        in: query
+        required: false
+        type: string
+      - name: snapshot.bitcoin_genesis
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.naxa_height
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.naxa_block_id
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.registry_version
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.snapshot_digest
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.control_script_digest
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: after_version
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: to_version
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: pagination.key
+        description: 'key is a value returned in PageResponse.next_key to begin
+
+          querying the next page most efficiently. Only one of offset or key
+
+          should be set.'
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: pagination.offset
+        description: 'offset is a numeric offset that can be used when key is unavailable.
+
+          It is less efficient than using key. Only one of offset or key should
+
+          be set.'
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: pagination.limit
+        description: 'limit is the total number of results to be returned in the result
+          page.
+
+          If left empty it will default to a value to be set by each app.'
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: pagination.count_total
+        description: 'count_total is set to true  to indicate that the result set should
+          include
+
+          a count of the total number of items available for pagination in UIs.
+
+          count_total is only respected when offset is used. It is ignored when key
+
+          is set.'
+        in: query
+        required: false
+        type: boolean
+      - name: pagination.reverse
+        description: 'reverse is set to true if results are to be returned in the descending
+          order.
+
+
+          Since: cosmos-sdk 0.43'
+        in: query
+        required: false
+        type: boolean
+      tags:
+      - Query
+  /naxa/btcbridge/v1/registry-snapshot:
+    get:
+      summary: RegistrySnapshot returns a bounded page at one committed SDK height.
+      operationId: RegistrySnapshot
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryRegistrySnapshotResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: snapshot.naxa_chain_id
+        in: query
+        required: false
+        type: string
+      - name: snapshot.network
+        in: query
+        required: false
+        type: string
+      - name: snapshot.bitcoin_genesis
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.naxa_height
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.naxa_block_id
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.registry_version
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.snapshot_digest
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.control_script_digest
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: pagination.key
+        description: 'key is a value returned in PageResponse.next_key to begin
+
+          querying the next page most efficiently. Only one of offset or key
+
+          should be set.'
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: pagination.offset
+        description: 'offset is a numeric offset that can be used when key is unavailable.
+
+          It is less efficient than using key. Only one of offset or key should
+
+          be set.'
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: pagination.limit
+        description: 'limit is the total number of results to be returned in the result
+          page.
+
+          If left empty it will default to a value to be set by each app.'
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: pagination.count_total
+        description: 'count_total is set to true  to indicate that the result set should
+          include
+
+          a count of the total number of items available for pagination in UIs.
+
+          count_total is only respected when offset is used. It is ignored when key
+
+          is set.'
+        in: query
+        required: false
+        type: boolean
+      - name: pagination.reverse
+        description: 'reverse is set to true if results are to be returned in the descending
+          order.
+
+
+          Since: cosmos-sdk 0.43'
+        in: query
+        required: false
+        type: boolean
+      tags:
+      - Query
+  /naxa/btcbridge/v1/status:
+    get:
+      summary: Status reports params, the selected tip and header readiness.
+      operationId: Status
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryStatusResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      tags:
+      - Query
 definitions:
   cosmos.base.query.v1beta1.PageRequest:
     type: object
@@ -77670,3 +78012,286 @@ definitions:
       app:
         type: string
         format: uint64
+  dydxprotocol.btcbridge.ApprovedAddress:
+    type: object
+    properties:
+      recipient:
+        type: string
+      script:
+        type: string
+        format: byte
+      custody_key_id:
+        type: string
+      derivation_reference:
+        type: string
+      generation_reference:
+        type: string
+      key_epoch:
+        type: string
+        format: uint64
+      rule_version:
+        type: integer
+        format: int64
+    description: ApprovedAddress is a fixed public test mapping, not a key-ownership
+      proof.
+  dydxprotocol.btcbridge.DepositAddressView:
+    type: object
+    properties:
+      status:
+        type: string
+      request_id:
+        type: string
+        format: uint64
+      registration_id:
+        type: string
+        format: uint64
+      recipient:
+        type: string
+      script:
+        type: string
+        format: byte
+      display_address:
+        type: string
+      custody_key_id:
+        type: string
+      derivation_reference:
+        type: string
+      generation_reference:
+        type: string
+      initial_key_epoch:
+        type: string
+        format: uint64
+      generation_rule_version:
+        type: integer
+        format: int64
+      activation_checkpoint:
+        $ref: '#/definitions/dydxprotocol.btcbridge.HeaderTip'
+      registry_version:
+        type: string
+        format: uint64
+      requested_height:
+        type: string
+        format: uint64
+      requested_block_id:
+        type: string
+        format: byte
+      registered_height:
+        type: string
+        format: uint64
+      registered_block_id:
+        type: string
+        format: byte
+      head_ready:
+        type: boolean
+      activation_disputed:
+        type: boolean
+      issuance_ready:
+        type: boolean
+      network:
+        type: string
+      bitcoin_genesis:
+        type: string
+        format: byte
+      naxa_chain_id:
+        type: string
+      scan_anchor:
+        $ref: '#/definitions/dydxprotocol.btcbridge.HeaderTip'
+    description: DepositAddressView hides candidate scripts until registration has committed.
+  dydxprotocol.btcbridge.HeaderTip:
+    type: object
+    properties:
+      hash:
+        type: string
+        format: byte
+      height:
+        type: integer
+        format: int64
+      revision:
+        type: string
+        format: uint64
+      last_progress:
+        type: string
+        format: int64
+    description: HeaderTip identifies the selected chain and its invalidation revision.
+  dydxprotocol.btcbridge.MsgFinalizeDepositAddressResponse:
+    type: object
+    properties:
+      address:
+        $ref: '#/definitions/dydxprotocol.btcbridge.DepositAddressView'
+      created:
+        type: boolean
+    description: MsgFinalizeDepositAddressResponse is ownership, not a Bitcoin credit
+      result.
+  dydxprotocol.btcbridge.MsgRequestDepositAddressResponse:
+    type: object
+    properties:
+      address:
+        $ref: '#/definitions/dydxprotocol.btcbridge.DepositAddressView'
+      created:
+        type: boolean
+    description: MsgRequestDepositAddressResponse identifies an inert retry or new reservation.
+  dydxprotocol.btcbridge.MsgSubmitHeadersResponse:
+    type: object
+    properties:
+      tip:
+        $ref: '#/definitions/dydxprotocol.btcbridge.HeaderTip'
+      selected:
+        type: boolean
+      recovery_required:
+        type: boolean
+      common_ancestor:
+        type: string
+        format: byte
+      removed:
+        type: array
+        items:
+          type: string
+          format: byte
+      added:
+        type: array
+        items:
+          type: string
+          format: byte
+    description: MsgSubmitHeadersResponse distinguishes selection from a successful
+      safety pause.
+  dydxprotocol.btcbridge.Params:
+    type: object
+    properties:
+      enabled:
+        type: boolean
+      network:
+        type: string
+      rule_version:
+        type: integer
+        format: int64
+      max_batch:
+        type: integer
+        format: int64
+      max_records:
+        type: integer
+        format: int64
+      max_rollback:
+        type: integer
+        format: int64
+    description: Params fixes the isolated Bitcoin header network and resource bounds.
+  dydxprotocol.btcbridge.QueryDepositAddressResponse:
+    type: object
+    properties:
+      address:
+        $ref: '#/definitions/dydxprotocol.btcbridge.DepositAddressView'
+    description: QueryDepositAddressResponse reports binding and current safety separately.
+  dydxprotocol.btcbridge.QueryHeaderResponse:
+    type: object
+    properties:
+      header:
+        type: string
+        format: byte
+      height:
+        type: integer
+        format: int64
+      cumulative_work:
+        type: string
+        format: byte
+      canonical:
+        type: boolean
+      confirmations:
+        type: integer
+        format: int64
+      ready:
+        type: boolean
+      revision:
+        type: string
+        format: uint64
+    description: QueryHeaderResponse includes canonical membership and guarded confirmations.
+  dydxprotocol.btcbridge.QueryLookupScriptResponse:
+    type: object
+    properties:
+      address:
+        $ref: '#/definitions/dydxprotocol.btcbridge.DepositAddressView'
+      snapshot:
+        $ref: '#/definitions/dydxprotocol.btcbridge.RegistrySnapshotRef'
+    description: QueryLookupScriptResponse reports the unique binding for an exact script.
+  dydxprotocol.btcbridge.QueryRegistryChangesResponse:
+    type: object
+    properties:
+      snapshot:
+        $ref: '#/definitions/dydxprotocol.btcbridge.RegistrySnapshotRef'
+      addresses:
+        type: array
+        items:
+          $ref: '#/definitions/dydxprotocol.btcbridge.DepositAddressView'
+      after_version:
+        type: string
+        format: uint64
+      to_version:
+        type: string
+        format: uint64
+      pagination:
+        $ref: '#/definitions/cosmos.base.query.v1beta1.PageResponse'
+    description: QueryRegistryChangesResponse contains registrations in (after,to] only.
+  dydxprotocol.btcbridge.QueryRegistrySnapshotResponse:
+    type: object
+    properties:
+      snapshot:
+        $ref: '#/definitions/dydxprotocol.btcbridge.RegistrySnapshotRef'
+      addresses:
+        type: array
+        items:
+          $ref: '#/definitions/dydxprotocol.btcbridge.DepositAddressView'
+      control_scripts:
+        type: array
+        items:
+          type: string
+          format: byte
+      scan_anchor:
+        $ref: '#/definitions/dydxprotocol.btcbridge.HeaderTip'
+      accepted_tip:
+        $ref: '#/definitions/dydxprotocol.btcbridge.HeaderTip'
+      head_ready:
+        type: boolean
+      issuance_ready:
+        type: boolean
+      pagination:
+        $ref: '#/definitions/cosmos.base.query.v1beta1.PageResponse'
+    description: QueryRegistrySnapshotResponse repeats the full bounded immutable control
+      set.
+  dydxprotocol.btcbridge.QueryStatusResponse:
+    type: object
+    properties:
+      params:
+        $ref: '#/definitions/dydxprotocol.btcbridge.Params'
+      tip:
+        $ref: '#/definitions/dydxprotocol.btcbridge.HeaderTip'
+      ready:
+        type: boolean
+      recovery_required:
+        type: boolean
+      issuance_ready:
+        type: boolean
+    description: QueryStatusResponse keeps header readiness separate from issuance readiness.
+  dydxprotocol.btcbridge.RegistrySnapshotRef:
+    type: object
+    properties:
+      naxa_chain_id:
+        type: string
+      network:
+        type: string
+      bitcoin_genesis:
+        type: string
+        format: byte
+      naxa_height:
+        type: string
+        format: uint64
+      naxa_block_id:
+        type: string
+        format: byte
+      registry_version:
+        type: string
+        format: uint64
+      snapshot_digest:
+        type: string
+        format: byte
+      control_script_digest:
+        type: string
+        format: byte
+    description: RegistrySnapshotRef is an exact state locator, not an issuance permission.

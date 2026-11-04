@@ -125,6 +125,14 @@ func TestNormalMsgs_Key(t *testing.T) {
 		"/dydxprotocol.affiliates.MsgRegisterAffiliate",
 		"/dydxprotocol.affiliates.MsgRegisterAffiliateResponse",
 
+		// btcbridge
+		"/dydxprotocol.btcbridge.MsgFinalizeDepositAddress",
+		"/dydxprotocol.btcbridge.MsgFinalizeDepositAddressResponse",
+		"/dydxprotocol.btcbridge.MsgRequestDepositAddress",
+		"/dydxprotocol.btcbridge.MsgRequestDepositAddressResponse",
+		"/dydxprotocol.btcbridge.MsgSubmitHeaders",
+		"/dydxprotocol.btcbridge.MsgSubmitHeadersResponse",
+
 		// clob
 		"/dydxprotocol.clob.MsgBatchCancel",
 		"/dydxprotocol.clob.MsgBatchCancelResponse",

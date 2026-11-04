@@ -54,6 +54,7 @@ import (
 	assettypes "github.com/dydxprotocol/v4-chain/protocol/x/assets/types"
 	blocktimetypes "github.com/dydxprotocol/v4-chain/protocol/x/blocktime/types"
 	bridgetypes "github.com/dydxprotocol/v4-chain/protocol/x/bridge/types"
+	btcbridgetypes "github.com/dydxprotocol/v4-chain/protocol/x/btcbridge/types"
 	clobtypes "github.com/dydxprotocol/v4-chain/protocol/x/clob/types"
 	delaymsgtypes "github.com/dydxprotocol/v4-chain/protocol/x/delaymsg/types"
 	epochstypes "github.com/dydxprotocol/v4-chain/protocol/x/epochs/types"
@@ -123,6 +124,9 @@ type ValidateFinalizeBlockFn func(
 
 // AdvanceToBlockOptions is a struct containing options for AdvanceToBlock.* functions.
 type AdvanceToBlockOptions struct {
+	// BlockHash supplies an explicit synthetic consensus block ID for a single
+	// block advance. Nil preserves the historical harness behavior.
+	BlockHash []byte
 	// The time associated with the block. If left at the default value then block time will be left unchanged.
 	BlockTime time.Time
 
@@ -209,7 +213,7 @@ type GenesisStates interface {
 		vaulttypes.GenesisState |
 		revsharetypes.GenesisState |
 		marketmapmoduletypes.GenesisState |
-		aptypes.GenesisState
+		aptypes.GenesisState | btcbridgetypes.GenesisState
 }
 
 // UpdateGenesisDocWithAppStateForModule updates the supplied genesis doc using the provided function. The function
@@ -273,6 +277,8 @@ func UpdateGenesisDocWithAppStateForModule[T GenesisStates](genesisDoc *types.Ge
 		moduleName = listingtypes.ModuleName
 	case aptypes.GenesisState:
 		moduleName = aptypes.ModuleName
+	case btcbridgetypes.GenesisState:
+		moduleName = btcbridgetypes.ModuleName
 	default:
 		panic(fmt.Errorf("Unsupported type %T", t))
 	}
@@ -735,6 +741,12 @@ func (tApp *TestApp) AdvanceToBlock(
 		}
 		tApp.header.LastCommitHash = tApp.App.LastCommitID().Hash
 		tApp.header.NextValidatorsHash = tApp.App.LastCommitID().Hash
+		blockHash := tApp.header.AppHash
+		if len(options.BlockHash) > 0 {
+			require.Len(tApp.builder.t, options.BlockHash, 32)
+			require.Equal(tApp.builder.t, int64(block), tApp.header.Height, "explicit block ID requires a single-block advance")
+			blockHash = options.BlockHash
+		}
 
 		deliverTxs := options.DeliverTxsOverride
 		if deliverTxs == nil {
@@ -778,7 +790,7 @@ func (tApp *TestApp) AdvanceToBlock(
 			}
 			processRequest := abcitypes.RequestProcessProposal{
 				Txs:                prepareResponse.Txs,
-				Hash:               tApp.header.AppHash,
+				Hash:               blockHash,
 				Height:             tApp.header.Height,
 				Time:               tApp.header.Time,
 				NextValidatorsHash: tApp.header.NextValidatorsHash,
@@ -858,7 +870,7 @@ func (tApp *TestApp) AdvanceToBlock(
 		// Finalize the block
 		finalizeBlockRequest := abcitypes.RequestFinalizeBlock{
 			Txs:                deliverTxs,
-			Hash:               tApp.header.AppHash,
+			Hash:               blockHash,
 			Height:             tApp.header.Height,
 			Time:               tApp.header.Time,
 			NextValidatorsHash: tApp.header.NextValidatorsHash,

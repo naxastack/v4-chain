@@ -1,0 +1,17 @@
+{
+  "config": {
+    "enabled": true,
+    "naxa_chain_id": "naxa-btc-scan-regtest-1",
+    "network": "regtest",
+    "bitcoin_genesis": "BiJuRhEaC1nKrxJgQ+tbvyjDTzpeMyofx7K3PPGIkQ8=",
+    "scan_anchor": {"height": 0, "hash": "BiJuRhEaC1nKrxJgQ+tbvyjDTzpeMyofx7K3PPGIkQ8=", "revision": "0", "last_progress": "0"},
+    "generators": ["dydx1yhc4w69r4c4u7u4xpsdqanax9d58tmpht5zspc"],
+    "max_addresses": 100,
+    "entries": [
+      {"recipient": "dydx1yhc4w69r4c4u7u4xpsdqanax9d58tmpht5zspc", "script": "ABRpdtNDpZh2SoQ61oaljAJVNsZXmg==", "custody_key_id": "d10-regtest-wallet", "derivation_reference": "d10-alice-fixed", "generation_reference": "d10-public-inputs-alice", "key_epoch": "1", "rule_version": 1},
+      {"recipient": "dydx1jcgps7fk346hdw7z3327p6t4t497px6yty0jyw", "script": "ABRv7ub1f3naVHyTfAmg4hecFedtIg==", "custody_key_id": "d10-regtest-wallet", "derivation_reference": "d10-bob-fixed", "generation_reference": "d10-public-inputs-bob", "key_epoch": "1", "rule_version": 1}
+    ],
+    "control_scripts": ["ABRpdtNDpZh2SoQ61oaljAJVNsZXmg==", "ABRv7ub1f3naVHyTfAmg4hecFedtIg==", "ABRmi3iNY+zquj05d6DfbAigy4PVjA=="]
+  },
+  "snapshot": null
+}

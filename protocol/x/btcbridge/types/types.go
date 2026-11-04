@@ -1,0 +1,88 @@
+package types
+
+import (
+	errorsmod "cosmossdk.io/errors"
+	"errors"
+	"fmt"
+	"github.com/cosmos/cosmos-sdk/codec"
+	cdctypes "github.com/cosmos/cosmos-sdk/codec/types"
+	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/cosmos/cosmos-sdk/types/msgservice"
+	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/headers"
+)
+
+const ModuleName = "btcbridge"
+const StoreKey = ModuleName
+
+var (
+	ErrDisabled         = errorsmod.Register(ModuleName, 2, "Bitcoin header module is disabled")
+	ErrInvalidHeaders   = errorsmod.Register(ModuleName, 3, "invalid Bitcoin header request")
+	ErrNetwork          = errorsmod.Register(ModuleName, 4, "Bitcoin network or rule mismatch")
+	ErrRecovery         = errorsmod.Register(ModuleName, 5, "Bitcoin header recovery is required")
+	ErrBudget           = errorsmod.Register(ModuleName, 6, "Bitcoin context budget exhausted; retry a smaller batch")
+	ErrMissingParent    = errorsmod.Register(ModuleName, 7, "Bitcoin header parent unavailable; retry after supplying ancestors")
+	ErrFutureHeader     = errorsmod.Register(ModuleName, 8, "Bitcoin header time is ahead of consensus time; retry later")
+	ErrStateUnavailable = errorsmod.Register(ModuleName, 9, "Bitcoin header state unavailable")
+)
+
+func DefaultParams() Params {
+	return Params{Enabled: false, Network: "regtest", RuleVersion: 1, MaxBatch: 128, MaxRecords: 100000, MaxRollback: 128}
+}
+func DefaultGenesis() *GenesisState { return &GenesisState{Params: DefaultParams()} }
+func (p Params) HeaderConfig() headers.Config {
+	return headers.Config{Network: p.Network, MaxBatch: int(p.MaxBatch), MaxRecords: int(p.MaxRecords), MaxRollback: int(p.MaxRollback)}
+}
+func (p Params) Validate() error {
+	if p.RuleVersion != 1 || p.Network != "regtest" {
+		return fmt.Errorf("only isolated regtest rule 1 is supported")
+	}
+	_, e := headers.New(p.HeaderConfig())
+	return e
+}
+func (g GenesisState) Validate() error {
+	if e := g.Params.Validate(); e != nil {
+		return e
+	}
+	if len(g.HeaderSnapshot) > 64<<20 {
+		return errors.New("Bitcoin genesis snapshot exceeds 64 MiB")
+	}
+	if g.Registry != nil {
+		if _, e := g.Registry.Config.Core(g.Registry.Config.NaxaChainId); e != nil {
+			return e
+		}
+		if g.Registry.Config.Enabled && !g.Params.Enabled {
+			return errors.New("registry cannot enable a disabled header module")
+		}
+		if len(g.Registry.Snapshot) > 1<<20 {
+			return errors.New("registry snapshot exceeds 1 MiB")
+		}
+	}
+	return nil
+}
+func (m MsgSubmitHeaders) ValidateBasic() error {
+	if _, e := sdk.AccAddressFromBech32(m.Sender); e != nil {
+		return errorsmod.Wrap(ErrInvalidHeaders, "invalid sender")
+	}
+	if m.Network != "regtest" || m.RuleVersion != 1 {
+		return ErrNetwork
+	}
+	if len(m.Headers) < 1 || len(m.Headers) > 128 {
+		return errorsmod.Wrap(ErrInvalidHeaders, "batch length must be 1..128")
+	}
+	for _, h := range m.Headers {
+		if len(h) != 80 {
+			return errorsmod.Wrap(ErrInvalidHeaders, "each header must contain exactly 80 bytes")
+		}
+	}
+	return nil
+}
+func RegisterCodec(cdc *codec.LegacyAmino) {
+	cdc.RegisterConcrete(&MsgSubmitHeaders{}, "naxa/btcbridge/submit-headers", nil)
+	cdc.RegisterConcrete(&MsgRequestDepositAddress{}, "naxa/btcbridge/request-deposit-address", nil)
+	cdc.RegisterConcrete(&MsgFinalizeDepositAddress{}, "naxa/btcbridge/finalize-deposit-address", nil)
+}
+func RegisterInterfaces(r cdctypes.InterfaceRegistry) {
+	msgservice.RegisterMsgServiceDesc(r, &_Msg_serviceDesc)
+}
+
+var _ sdk.Msg = (*MsgSubmitHeaders)(nil)

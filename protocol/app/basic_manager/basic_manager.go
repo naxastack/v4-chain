@@ -29,6 +29,7 @@ import (
 	assetsmodule "github.com/dydxprotocol/v4-chain/protocol/x/assets"
 	blocktimemodule "github.com/dydxprotocol/v4-chain/protocol/x/blocktime"
 	bridgemodule "github.com/dydxprotocol/v4-chain/protocol/x/bridge"
+	btcbridgemodule "github.com/dydxprotocol/v4-chain/protocol/x/btcbridge"
 	clobmodule "github.com/dydxprotocol/v4-chain/protocol/x/clob"
 	epochsmodule "github.com/dydxprotocol/v4-chain/protocol/x/epochs"
 	feetiersmodule "github.com/dydxprotocol/v4-chain/protocol/x/feetiers"
@@ -102,6 +103,7 @@ var (
 		listingmodule.AppModuleBasic{},
 		marketmapmodule.AppModuleBasic{},
 		accountplusmodule.AppModuleBasic{},
+		btcbridgemodule.AppModuleBasic{},
 		affiliatesmodule.AppModuleBasic{},
 	)
 )

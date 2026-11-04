@@ -1,0 +1,250 @@
+syntax = "proto3";
+package dydxprotocol.btcbridge;
+
+option go_package = "github.com/dydxprotocol/v4-chain/protocol/x/btcbridge/types";
+
+import "gogoproto/gogo.proto";
+import "cosmos/msg/v1/msg.proto";
+import "google/api/annotations.proto";
+import "amino/amino.proto";
+import "cosmos/base/query/v1beta1/pagination.proto";
+
+// Params fixes the isolated Bitcoin header network and resource bounds.
+message Params {
+  bool enabled = 1;
+  string network = 2;
+  uint32 rule_version = 3;
+  uint32 max_batch = 4;
+  uint32 max_records = 5;
+  uint32 max_rollback = 6;
+}
+// HeaderTip identifies the selected chain and its invalidation revision.
+message HeaderTip {
+  bytes hash = 1;
+  uint32 height = 2;
+  uint64 revision = 3;
+  int64 last_progress = 4;
+}
+// GenesisState initializes a disabled module unless explicitly enabled for regtest.
+message GenesisState {
+  Params params = 1 [(gogoproto.nullable) = false];
+  bytes header_snapshot = 2;
+  RegistryGenesis registry = 3;
+}
+// Msg submits paid, signed header batches without granting mint authority.
+service Msg {
+  option (cosmos.msg.v1.service) = true;
+  // SubmitHeaders validates headers and records selection or recovery atomically.
+  rpc SubmitHeaders(MsgSubmitHeaders) returns (MsgSubmitHeadersResponse);
+  // RequestDepositAddress reserves the signing account's approved fixed path.
+  rpc RequestDepositAddress(MsgRequestDepositAddress) returns (MsgRequestDepositAddressResponse);
+  // FinalizeDepositAddress binds a request to verified public test evidence.
+  rpc FinalizeDepositAddress(MsgFinalizeDepositAddress) returns (MsgFinalizeDepositAddressResponse);
+}
+// MsgSubmitHeaders binds headers to the configured network and rule version.
+message MsgSubmitHeaders {
+  option (amino.name) = "naxa/btcbridge/submit-headers";
+  option (cosmos.msg.v1.signer) = "sender";
+  string sender = 1;
+  string network = 2;
+  uint32 rule_version = 3;
+  repeated bytes headers = 4;
+}
+// MsgSubmitHeadersResponse distinguishes selection from a successful safety pause.
+message MsgSubmitHeadersResponse {
+  HeaderTip tip = 1 [(gogoproto.nullable) = false];
+  bool selected = 2;
+  bool recovery_required = 3;
+  bytes common_ancestor = 4;
+  repeated bytes removed = 5;
+  repeated bytes added = 6;
+}
+// Query exposes bounded header state, never asset issuance permission.
+service Query {
+  // Status reports params, the selected tip and header readiness.
+  rpc Status(QueryStatusRequest) returns (QueryStatusResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/status";
+  }
+  // Header returns an audit header by its raw Bitcoin hash bytes.
+  rpc Header(QueryHeaderRequest) returns (QueryHeaderResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/header";
+  }
+  // DepositAddress returns current-height ownership and guarded safety state.
+  rpc DepositAddress(QueryDepositAddressRequest) returns (QueryDepositAddressResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/deposit-address";
+  }
+  // LookupScript resolves exact registered script bytes at the query height.
+  rpc LookupScript(QueryLookupScriptRequest) returns (QueryLookupScriptResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/lookup-script";
+  }
+  // RegistrySnapshot returns a bounded page at one committed SDK height.
+  rpc RegistrySnapshot(QueryRegistrySnapshotRequest) returns (QueryRegistrySnapshotResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/registry-snapshot";
+  }
+  // RegistryChanges returns a complete registration interval, not safety events.
+  rpc RegistryChanges(QueryRegistryChangesRequest) returns (QueryRegistryChangesResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/registry-changes";
+  }
+}
+// QueryStatusRequest requests the current height's header status.
+message QueryStatusRequest {}
+// QueryStatusResponse keeps header readiness separate from issuance readiness.
+message QueryStatusResponse {
+  Params params = 1 [(gogoproto.nullable) = false];
+  HeaderTip tip = 2 [(gogoproto.nullable) = false];
+  bool ready = 3;
+  bool recovery_required = 4;
+  bool issuance_ready = 5;
+}
+// QueryHeaderRequest uses chainhash raw bytes, not reversed display hex.
+message QueryHeaderRequest { bytes hash = 1; }
+// QueryHeaderResponse includes canonical membership and guarded confirmations.
+message QueryHeaderResponse {
+  bytes header = 1;
+  uint32 height = 2;
+  bytes cumulative_work = 3;
+  bool canonical = 4;
+  uint32 confirmations = 5;
+  bool ready = 6;
+  uint64 revision = 7;
+}
+
+// ApprovedAddress is a fixed public test mapping, not a key-ownership proof.
+message ApprovedAddress {
+  string recipient = 1;
+  bytes script = 2;
+  string custody_key_id = 3;
+  string derivation_reference = 4;
+  string generation_reference = 5;
+  uint64 key_epoch = 6;
+  uint32 rule_version = 7;
+}
+// RegistryConfig is immutable and disabled by default. It contains no secrets.
+message RegistryConfig {
+  bool enabled = 1;
+  string naxa_chain_id = 2;
+  string network = 3;
+  bytes bitcoin_genesis = 4;
+  HeaderTip scan_anchor = 5 [(gogoproto.nullable) = false];
+  repeated string generators = 6;
+  uint32 max_addresses = 7;
+  repeated ApprovedAddress entries = 8 [(gogoproto.nullable) = false];
+  repeated bytes control_scripts = 9;
+}
+// RegistryGenesis imports a completely validated, bounded operational snapshot.
+message RegistryGenesis {
+  RegistryConfig config = 1 [(gogoproto.nullable) = false];
+  bytes snapshot = 2;
+}
+// MsgRequestDepositAddress cannot specify another user or a Bitcoin script.
+message MsgRequestDepositAddress {
+  option (amino.name) = "naxa/btcbridge/request-deposit-address";
+  option (cosmos.msg.v1.signer) = "sender";
+  string sender = 1;
+  string network = 2;
+  uint32 rule_version = 3;
+}
+// MsgFinalizeDepositAddress carries public evidence, never a caller-selected tip.
+message MsgFinalizeDepositAddress {
+  option (amino.name) = "naxa/btcbridge/finalize-deposit-address";
+  option (cosmos.msg.v1.signer) = "sender";
+  string sender = 1;
+  string network = 2;
+  uint32 rule_version = 3;
+  uint64 request_id = 4;
+  ApprovedAddress evidence = 5 [(gogoproto.nullable) = false];
+}
+// DepositAddressView hides candidate scripts until registration has committed.
+message DepositAddressView {
+  string status = 1;
+  uint64 request_id = 2;
+  uint64 registration_id = 3;
+  string recipient = 4;
+  bytes script = 5;
+  string display_address = 6;
+  string custody_key_id = 7;
+  string derivation_reference = 8;
+  string generation_reference = 9;
+  uint64 initial_key_epoch = 10;
+  uint32 generation_rule_version = 11;
+  HeaderTip activation_checkpoint = 12 [(gogoproto.nullable) = false];
+  uint64 registry_version = 13;
+  uint64 requested_height = 14;
+  bytes requested_block_id = 15;
+  uint64 registered_height = 16;
+  bytes registered_block_id = 17;
+  bool head_ready = 18;
+  bool activation_disputed = 19;
+  bool issuance_ready = 20;
+  string network = 21;
+  bytes bitcoin_genesis = 22;
+  string naxa_chain_id = 23;
+  HeaderTip scan_anchor = 24 [(gogoproto.nullable) = false];
+}
+// MsgRequestDepositAddressResponse identifies an inert retry or new reservation.
+message MsgRequestDepositAddressResponse {
+  DepositAddressView address = 1 [(gogoproto.nullable) = false];
+  bool created = 2;
+}
+// MsgFinalizeDepositAddressResponse is ownership, not a Bitcoin credit result.
+message MsgFinalizeDepositAddressResponse {
+  DepositAddressView address = 1 [(gogoproto.nullable) = false];
+  bool created = 2;
+}
+// QueryDepositAddressRequest is scoped by the SDK historical query height.
+message QueryDepositAddressRequest { string recipient = 1; string network = 2; }
+// QueryLookupScriptRequest resolves script identity without scanner attribution.
+message QueryLookupScriptRequest { bytes script = 1; string network = 2; RegistrySnapshotRef snapshot = 3; }
+// QueryDepositAddressResponse reports binding and current safety separately.
+message QueryDepositAddressResponse { DepositAddressView address = 1 [(gogoproto.nullable) = false]; }
+// QueryLookupScriptResponse reports the unique binding for an exact script.
+message QueryLookupScriptResponse { DepositAddressView address = 1 [(gogoproto.nullable) = false]; RegistrySnapshotRef snapshot = 2; }
+
+// ScriptSetPayload preserves D10's frozen field numbers and canonical wire body.
+message ScriptSetPayload {
+  bytes bitcoin_genesis = 1;
+  uint64 version = 2;
+  repeated bytes scripts = 3;
+}
+// RegistrySnapshotRef is an exact state locator, not an issuance permission.
+message RegistrySnapshotRef {
+  string naxa_chain_id = 1;
+  string network = 2;
+  bytes bitcoin_genesis = 3;
+  uint64 naxa_height = 4;
+  bytes naxa_block_id = 5;
+  uint64 registry_version = 6;
+  bytes snapshot_digest = 7;
+  bytes control_script_digest = 8;
+}
+// QueryRegistrySnapshotRequest uses standard SDK height metadata and key paging.
+message QueryRegistrySnapshotRequest {
+  RegistrySnapshotRef snapshot = 1;
+  cosmos.base.query.v1beta1.PageRequest pagination = 2;
+}
+// QueryRegistrySnapshotResponse repeats the full bounded immutable control set.
+message QueryRegistrySnapshotResponse {
+  RegistrySnapshotRef snapshot = 1 [(gogoproto.nullable) = false];
+  repeated DepositAddressView addresses = 2 [(gogoproto.nullable) = false];
+  repeated bytes control_scripts = 3;
+  HeaderTip scan_anchor = 4 [(gogoproto.nullable) = false];
+  HeaderTip accepted_tip = 5 [(gogoproto.nullable) = false];
+  bool head_ready = 6;
+  bool issuance_ready = 7;
+  cosmos.base.query.v1beta1.PageResponse pagination = 8;
+}
+// QueryRegistryChangesRequest fixes the inclusive upper registration version.
+message QueryRegistryChangesRequest {
+  RegistrySnapshotRef snapshot = 1;
+  uint64 after_version = 2;
+  uint64 to_version = 3;
+  cosmos.base.query.v1beta1.PageRequest pagination = 4;
+}
+// QueryRegistryChangesResponse contains registrations in (after,to] only.
+message QueryRegistryChangesResponse {
+  RegistrySnapshotRef snapshot = 1 [(gogoproto.nullable) = false];
+  repeated DepositAddressView addresses = 2 [(gogoproto.nullable) = false];
+  uint64 after_version = 3;
+  uint64 to_version = 4;
+  cosmos.base.query.v1beta1.PageResponse pagination = 5;
+}

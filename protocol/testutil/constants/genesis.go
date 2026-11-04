@@ -30,6 +30,11 @@ const GenesisState = `{
   },
   "app_hash": "",
   "app_state": {
+    "btcbridge": {
+      "params": {"enabled": false, "network": "regtest", "rule_version": 1, "max_batch": 128, "max_records": 100000, "max_rollback": 128},
+      "header_snapshot": null,
+      "registry": null
+    },
     "assets": {
       "assets": [
         {

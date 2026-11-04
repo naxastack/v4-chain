@@ -19,6 +19,7 @@ import (
 	"github.com/dydxprotocol/v4-chain/protocol/lib"
 	accountplus "github.com/dydxprotocol/v4-chain/protocol/x/accountplus/types"
 	affiliates "github.com/dydxprotocol/v4-chain/protocol/x/affiliates/types"
+	btcbridge "github.com/dydxprotocol/v4-chain/protocol/x/btcbridge/types"
 	clob "github.com/dydxprotocol/v4-chain/protocol/x/clob/types"
 	listing "github.com/dydxprotocol/v4-chain/protocol/x/listing/types"
 	sending "github.com/dydxprotocol/v4-chain/protocol/x/sending/types"
@@ -220,11 +221,17 @@ var (
 		"/dydxprotocol.affiliates.MsgRegisterAffiliateResponse": nil,
 
 		// accountplus
-		"/dydxprotocol.accountplus.MsgAddAuthenticator":            &accountplus.MsgAddAuthenticator{},
-		"/dydxprotocol.accountplus.MsgAddAuthenticatorResponse":    nil,
-		"/dydxprotocol.accountplus.MsgRemoveAuthenticator":         &accountplus.MsgRemoveAuthenticator{},
-		"/dydxprotocol.accountplus.MsgRemoveAuthenticatorResponse": nil,
-		"/dydxprotocol.accountplus.TxExtension":                    nil,
+		"/dydxprotocol.btcbridge.MsgFinalizeDepositAddress":         &btcbridge.MsgFinalizeDepositAddress{},
+		"/dydxprotocol.btcbridge.MsgFinalizeDepositAddressResponse": nil,
+		"/dydxprotocol.btcbridge.MsgRequestDepositAddress":          &btcbridge.MsgRequestDepositAddress{},
+		"/dydxprotocol.btcbridge.MsgRequestDepositAddressResponse":  nil,
+		"/dydxprotocol.btcbridge.MsgSubmitHeaders":                  &btcbridge.MsgSubmitHeaders{},
+		"/dydxprotocol.btcbridge.MsgSubmitHeadersResponse":          nil,
+		"/dydxprotocol.accountplus.MsgAddAuthenticator":             &accountplus.MsgAddAuthenticator{},
+		"/dydxprotocol.accountplus.MsgAddAuthenticatorResponse":     nil,
+		"/dydxprotocol.accountplus.MsgRemoveAuthenticator":          &accountplus.MsgRemoveAuthenticator{},
+		"/dydxprotocol.accountplus.MsgRemoveAuthenticatorResponse":  nil,
+		"/dydxprotocol.accountplus.TxExtension":                     nil,
 
 		// clob
 		"/dydxprotocol.clob.MsgBatchCancel":            &clob.MsgBatchCancel{},
