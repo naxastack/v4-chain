@@ -28,7 +28,7 @@ func TestCompleteCumulativeSnapshotCanSkipUnobservableIntermediateVersions(t *te
 	q.Snapshot.Version = 3
 	q.Total = 3
 	q.Snapshot.BlockID = bytes.Repeat([]byte{3}, 32)
-	q.Addresses = append(append([]Address(nil), p.Addresses...), Address{ID: 2, Recipient: "bob", Script: p.Controls[1], Status: "Registered", Checkpoint: p.Anchor}, Address{ID: 3, Recipient: "carol", Script: p.Controls[2], Status: "Registered", Checkpoint: p.Anchor})
+	q.Addresses = append(append([]Address(nil), p.Addresses...), Address{ID: 2, Recipient: "bob", Script: p.Controls[1], Status: "Registered", ScanStartBlock: p.Anchor}, Address{ID: 3, Recipient: "carol", Script: p.Controls[2], Status: "Registered", ScanStartBlock: p.Anchor})
 	if _, e = InstallSnapshot(db, 1, "naxa-test", q); e != nil {
 		t.Fatal("complete latest state was blocked waiting for an unqueryable intermediate version", e)
 	}
@@ -45,7 +45,7 @@ func durablePage() Page {
 	p := testPage()
 	p.Snapshot.Genesis = bytes.Clone(p.Snapshot.Genesis)
 	p.Anchor.Hash = bytes.Clone(p.Anchor.Hash)
-	p.Addresses[0].Checkpoint.Hash = bytes.Clone(p.Addresses[0].Checkpoint.Hash)
+	p.Addresses[0].ScanStartBlock.Hash = bytes.Clone(p.Addresses[0].ScanStartBlock.Hash)
 	p.Tip = Point{Height: 0, Hash: bytes.Clone(p.Anchor.Hash)}
 	return p
 }
@@ -170,7 +170,7 @@ func TestDurableNewVersionRetainsEvidenceAndIndependentJobs(t *testing.T) {
 		t.Fatal(e)
 	}
 	q := p
-	q.Addresses = append(append([]Address(nil), p.Addresses...), Address{ID: 2, Recipient: "bob", Script: second, Status: "Registered", Checkpoint: p.Anchor})
+	q.Addresses = append(append([]Address(nil), p.Addresses...), Address{ID: 2, Recipient: "bob", Script: second, Status: "Registered", ScanStartBlock: p.Anchor})
 	q.Total = 2
 	q.Snapshot.Version = 2
 	q.Snapshot.Height = 2

@@ -11,6 +11,7 @@ import (
 
 	"github.com/btcsuite/btcd/chaincfg"
 	"github.com/btcsuite/btcd/chaincfg/chainhash"
+	"github.com/btcsuite/btcd/txscript"
 	"github.com/btcsuite/btcd/wire"
 	"github.com/dydxprotocol/v4-chain/bitcoin-observer/history"
 	"github.com/dydxprotocol/v4-chain/bitcoin-observer/safety"
@@ -117,7 +118,7 @@ func readLocation(r interface{ Get([]byte) ([]byte, error) }, g chainhash.Hash, 
 	return &tx, nil
 }
 func stageIdentity(tx *store.Tx, g chainhash.Hash, op wire.OutPoint, script []byte, amount int64) error {
-	if len(script) != 22 || script[0] != 0 || script[1] != 20 || amount < 0 || amount > 2100000000000000 {
+	if (!txscript.IsPayToWitnessPubKeyHash(script) && !txscript.IsPayToTaproot(script)) || amount < 0 || amount > 2100000000000000 {
 		return ErrFact
 	}
 	return immutable(tx, identityKey(g, op), Identity{Genesis: g, TxID: op.Hash, Vout: op.Index, Script: script, AmountSat: amount})

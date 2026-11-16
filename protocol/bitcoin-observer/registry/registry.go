@@ -31,13 +31,16 @@ type Ref struct {
 	ControlDigest []byte `json:"control_script_digest"`
 }
 type Address struct {
-	ID         uint64 `json:"registration_id,string"`
-	Recipient  string `json:"recipient"`
-	Script     []byte `json:"script"`
-	Status     string `json:"status"`
-	Checkpoint Point  `json:"activation_checkpoint"`
+	// Original approved account spelling, only for local legacy migration checks.
+	LegacyRecipient string `json:"legacy_recipient,omitempty"`
+	ID              uint64 `json:"registration_id,string"`
+	Recipient       string `json:"recipient"`
+	Script          []byte `json:"script"`
+	Status          string `json:"status"`
+	ScanStartBlock  Point  `json:"scan_start_block"`
 }
 type Page struct {
+	V2        *SnapshotRefV2 `json:"v2,omitempty"`
 	Snapshot  Ref
 	Controls  [][]byte
 	Addresses []Address
@@ -88,6 +91,9 @@ func Digest(genesis []byte, scripts [][]byte) []byte {
 }
 func same(a, b any) bool { x, _ := json.Marshal(a); y, _ := json.Marshal(b); return bytes.Equal(x, y) }
 func NewIndex(chain string, p Page) (*Index, error) {
+	if p.V2 != nil {
+		return nil, ErrSnapshot
+	}
 	g := chaincfg.RegressionNetParams.GenesisHash
 	if chain == "" || p.Snapshot.ChainID != chain || p.Snapshot.Network != "regtest" || !bytes.Equal(p.Snapshot.Genesis, g[:]) || p.Snapshot.Height == 0 || len(p.Snapshot.BlockID) != 32 || len(p.Snapshot.Digest) != 32 || len(p.Snapshot.ControlDigest) != 32 || p.Snapshot.Version > 100 || p.Total != p.Snapshot.Version || uint64(len(p.Addresses)) != p.Total || len(p.Next) != 0 || len(p.Controls) == 0 || len(p.Controls) > 128 || p.Anchor.Height != 0 || !bytes.Equal(p.Anchor.Hash, g[:]) {
 		return nil, ErrSnapshot
@@ -106,7 +112,7 @@ func NewIndex(chain string, p Page) (*Index, error) {
 		index.controls[string(s)] = true
 	}
 	for n, a := range p.Addresses {
-		if a.ID != uint64(n+1) || a.Recipient == "" || recipients[a.Recipient] || !index.controls[string(a.Script)] || index.owners[string(a.Script)].ID != 0 || (a.Status != "Registered" && a.Status != "ActivationDisputed") || len(a.Checkpoint.Hash) != 32 || (a.Checkpoint.Height > p.Tip.Height && a.Status != "ActivationDisputed") {
+		if a.ID != uint64(n+1) || a.Recipient == "" || recipients[a.Recipient] || !index.controls[string(a.Script)] || index.owners[string(a.Script)].ID != 0 || a.Status != "Registered" || len(a.ScanStartBlock.Hash) != 32 {
 			return nil, ErrSnapshot
 		}
 		recipients[a.Recipient] = true
@@ -121,7 +127,7 @@ func (i *Index) Lookup(script []byte) (Address, bool) {
 	}
 	a, ok := i.owners[string(script)]
 	a.Script = bytes.Clone(a.Script)
-	a.Checkpoint.Hash = bytes.Clone(a.Checkpoint.Hash)
+	a.ScanStartBlock.Hash = bytes.Clone(a.ScanStartBlock.Hash)
 	return a, ok
 }
 func Load(ctx context.Context, source Source, chain string) (*Index, error) {

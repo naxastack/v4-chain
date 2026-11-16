@@ -41,8 +41,7 @@ const (
 	UnauthorizedControlledSpend Reason = "unauthorized_controlled_spend"
 	MixedControlledExternal     Reason = "mixed_controlled_external"
 	CoinbaseUnsupported         Reason = "coinbase_unsupported"
-	UnregisteredOrDisputed      Reason = "unregistered_or_disputed"
-	BeforeEffectiveCheckpoint   Reason = "before_effective_checkpoint"
+	Unregistered                Reason = "unregistered"
 	PendingConfirmations        Reason = "pending_confirmations"
 	BelowMinimum                Reason = "below_minimum"
 	KnownSpent                  Reason = "known_spent"
@@ -61,11 +60,9 @@ type InputFact struct {
 	Coinbase  bool
 }
 type Binding struct {
-	Script               []byte
-	Recipient            string
-	Registered, Disputed bool
-	CheckpointHeight     uint32
-	CheckpointCanonical  bool
+	Script     []byte
+	Recipient  string
+	Registered bool
 }
 type RegistrySnapshot struct {
 	Complete       bool
@@ -148,18 +145,23 @@ func (c Context) validate() error {
 	if err := c.Limits.Validate(); err != nil {
 		return err
 	}
-	// Registry construction has a separate bound; never accept unbounded input.
-	if len(c.Registry.Bindings) > 4096 || len(c.Registry.ControlScripts) > 4096 || len(c.KnownSpent) > 512 || len(c.Inputs) > 16 {
+	if len(c.KnownSpent) > 512 || len(c.Inputs) > 16 {
 		return ErrBudget
 	}
-	scripts := make(map[string]bool, len(c.Registry.Bindings))
-	for _, b := range c.Registry.Bindings {
+	return validateRegistrySnapshot(c.Registry)
+}
+func validateRegistrySnapshot(r RegistrySnapshot) error {
+	if len(r.Bindings) > 4096 || len(r.ControlScripts) > 4096 {
+		return ErrBudget
+	}
+	scripts := make(map[string]bool, len(r.Bindings))
+	for _, b := range r.Bindings {
 		if len(b.Script) == 0 || len(b.Script) > 10000 || scripts[string(b.Script)] || b.Registered && b.Recipient == "" {
 			return ErrMaterial
 		}
 		scripts[string(b.Script)] = true
 	}
-	for _, s := range c.Registry.ControlScripts {
+	for _, s := range r.ControlScripts {
 		if len(s) == 0 || len(s) > 10000 {
 			return ErrMaterial
 		}
@@ -261,14 +263,11 @@ func ClassifyTransaction(tx *wire.MsgTx, c Context) (Result, error) {
 				break
 			}
 		}
-		if binding == nil || !binding.Registered || binding.Disputed {
-			d.Reasons = append(d.Reasons, UnregisteredOrDisputed)
+		if binding == nil || !binding.Registered {
+			d.Reasons = append(d.Reasons, Unregistered)
 		}
 		if binding != nil && binding.Registered {
 			d.Recipient = binding.Recipient
-		}
-		if binding == nil || !binding.CheckpointCanonical || c.Position.Height <= binding.CheckpointHeight {
-			d.Reasons = append(d.Reasons, BeforeEffectiveCheckpoint)
 		}
 		if uint64(c.TipHeight)-uint64(c.Position.Height)+1 < uint64(c.MinConfirmations) {
 			d.Reasons = append(d.Reasons, PendingConfirmations)

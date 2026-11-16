@@ -26,6 +26,10 @@ const maxSourceRestarts = 3
 // This digest binds local storage configuration only. It is not a V encoding,
 // snapshot ID, cryptographic state proof or authority to report for an account.
 func observerStoreConfig(c Config, p registry.Page) store.Config {
+	if p.V2 != nil {
+		return observerStoreConfigV2(c, p.V2.Manifest.Genesis)
+	}
+
 	b, _ := json.Marshal(struct {
 		Tag, Chain, Account string
 		Genesis, Controls   []byte
@@ -35,30 +39,37 @@ func observerStoreConfig(c Config, p registry.Page) store.Config {
 }
 
 func terminalTickError(e error) bool {
-	return errors.Is(e, store.ErrBudget) || errors.Is(e, store.ErrCorrupt) || errors.Is(e, store.ErrUncertain) || errors.Is(e, store.ErrClosed) || errors.Is(e, safety.ErrRequired) || errors.Is(e, outbox.ErrState) || errors.Is(e, certification.ErrState) || errors.Is(e, health.ErrState) || errors.Is(e, headerfeed.ErrState) || errors.Is(e, storagebudget.ErrBudget) || errors.Is(e, p2psource.ErrClosed)
+	return errors.Is(e, store.ErrBudget) || errors.Is(e, store.ErrCorrupt) || errors.Is(e, store.ErrUncertain) || errors.Is(e, store.ErrClosed) || errors.Is(e, safety.ErrRequired) || errors.Is(e, outbox.ErrState) || errors.Is(e, certification.ErrState) || errors.Is(e, health.ErrState) || errors.Is(e, headerfeed.ErrState) || errors.Is(e, storagebudget.ErrBudget) || errors.Is(e, p2psource.ErrClosed) || errors.Is(e, ErrRegistryMigrationRequired)
 }
 
 func (r *Runtime) continuous(ctx context.Context) (err error) {
 	r.update(func(v *Snapshot) { v.Phase = "waiting_registry" })
-	ready, cancel := context.WithTimeout(ctx, r.readyTimeout)
-	var index *registry.Index
+	// Governance availability is not the backend startup deadline.
+	var frame registryFrame
 	for {
-		index, err = r.load(ready)
+		probe, cancel := context.WithTimeout(ctx, r.readyTimeout)
+		frame, err = r.loadFrame(probe)
+		cancel()
 		if err == nil {
 			break
 		}
+		message := "registry configuration unavailable: " + err.Error()
+		if r.Snapshot().Error != message {
+			r.update(func(v *Snapshot) { v.Error = message })
+		}
 		select {
-		case <-ready.Done():
-			cancel()
-			return ready.Err()
+		case <-ctx.Done():
+			return ctx.Err()
 		case <-time.After(250 * time.Millisecond):
 		}
 	}
-	cancel()
+	if r.Snapshot().Error != "" {
+		r.update(func(v *Snapshot) { v.Error = "" })
+	}
 	if e := ctx.Err(); e != nil {
 		return e
 	}
-	p, e := index.SnapshotPage()
+	p, e := frame.page()
 	if e != nil {
 		return e
 	}
@@ -90,6 +101,25 @@ func (r *Runtime) continuous(ctx context.Context) (err error) {
 	if e != nil {
 		return e
 	}
+	useV2 := frame.v2 != nil
+	if useV2 {
+		limits := r.cfg.RegistryLimits
+		if limits == (registry.RegistryLimits{}) {
+			limits = registry.DefaultRegistryLimits()
+		}
+		if e = d.setRegistryV2WithLimits(r.registryQuery, r.addressCodec, limits); e != nil {
+			return e
+		}
+	}
+	defer func() {
+		e := d.closeRegistry()
+		if e != nil {
+			r.mu.Lock()
+			r.closeErr = errors.Join(r.closeErr, e)
+			r.mu.Unlock()
+			err = errors.Join(err, e)
+		}
+	}()
 	ticker := time.NewTicker(r.pollInterval)
 	defer ticker.Stop()
 	first := true
@@ -97,7 +127,10 @@ func (r *Runtime) continuous(ctx context.Context) (err error) {
 	for {
 		tick, stop := context.WithTimeout(ctx, 60*time.Second)
 		if !first {
-			index, e = r.load(tick)
+			frame, e = r.loadFrame(tick)
+			if e == nil && (frame.v2 != nil) != useV2 {
+				e = ErrRegistryMigrationRequired
+			}
 		}
 		first = false
 		sourceAttempted := e == nil
@@ -119,7 +152,11 @@ func (r *Runtime) continuous(ctx context.Context) (err error) {
 					hash, he := s.Hash(tick, int64(height))
 					e = he
 					if e == nil {
-						result, e = d.step(tick, index, registry.Point{Height: height, Hash: hash[:]})
+						if useV2 {
+							result, e = d.stepV2(tick, *frame.v2, registry.Point{Height: height, Hash: hash[:]})
+						} else {
+							result, e = d.step(tick, frame.legacy, registry.Point{Height: height, Hash: hash[:]})
+						}
 					}
 				}
 				r.update(func(v *Snapshot) { v.Headers = status.Headers; v.Filters = status.Filters })
@@ -127,14 +164,7 @@ func (r *Runtime) continuous(ctx context.Context) (err error) {
 		}
 		// Reuse the existing worker and Source serially, outside consensus.
 		if r.admission != nil {
-			if e == nil {
-				admissionErr := r.admission.Refresh(tick, s)
-				if errors.Is(admissionErr, context.DeadlineExceeded) || errors.Is(admissionErr, p2psource.ErrClosed) {
-					e = admissionErr
-				}
-			} else {
-				r.admission.Invalidate()
-			}
+			e = refreshTickAdmission(tick, e, func(ctx context.Context) error { return r.admission.Refresh(ctx, s) }, r.admission.Invalidate)
 		}
 		if e == nil && r.transport != nil {
 			// Exactly one account consumer; query-before-send and durable retry
@@ -157,7 +187,7 @@ func (r *Runtime) continuous(ctx context.Context) (err error) {
 			// The admitted backend intentionally stops its service when a read
 			// deadline cancels. It cannot be retried in place. Join it before a
 			// bounded replacement, preserving the DB and all business cursors.
-			if sourceAttempted && errors.Is(e, context.DeadlineExceeded) {
+			if sourceAttempted && errors.Is(e, context.DeadlineExceeded) && !errors.Is(e, errRegistryInstallStep) {
 				if restarts >= maxSourceRestarts {
 					return errors.Join(errSourceRestartLimit, e)
 				}
@@ -183,15 +213,19 @@ func (r *Runtime) continuous(ctx context.Context) (err error) {
 				r.update(func(v *Snapshot) { v.SourceRestarts = restarts })
 				continue
 			}
-			if terminalTickError(e) || errors.Is(e, store.ErrConfig) {
+			if errors.Is(e, registry.ErrLocalBudget) {
+				r.update(func(v *Snapshot) { v.Phase = "waiting_registry_budget" })
+			} else if terminalTickError(e) || errors.Is(e, store.ErrConfig) {
 				return e
 			}
 		} else {
 			r.update(func(v *Snapshot) {
 				v.Phase = result.Phase
 				v.Error = ""
-				v.RegistryHeight = index.Ref.Height
-				v.RegistryVersion = index.Ref.Version
+				v.RegistryHeight = frame.height()
+				v.RegistryVersion = frame.version()
+				v.RegistryFormat = frame.format()
+				v.RegistryRevision = frame.revision()
 				v.IndexedNext = result.Next
 				v.Height = int64(result.Next) - 1
 				v.Hash = result.IndexedHash
@@ -208,4 +242,25 @@ func (r *Runtime) continuous(ctx context.Context) (err error) {
 		case <-ticker.C:
 		}
 	}
+}
+
+func observerStoreConfigV2(c Config, genesis []byte) store.Config {
+	b, _ := json.Marshal(struct {
+		Tag, Chain, Account string
+		Genesis             []byte
+	}{"observer-storage/v2", c.ChainID, c.Account, genesis})
+	return store.Config{Domain: sha256.Sum256(b), Limits: store.Limits{MaxRecords: 250000, MaxBytes: 512 << 20, MaxValueBytes: 8 << 20, MaxBatchBytes: 32 << 20, MaxBatchOps: 100000}}
+}
+
+// Admission freshness comes from authenticated Bitcoin state, not registry capacity.
+func refreshTickAdmission(ctx context.Context, tickErr error, refresh func(context.Context) error, invalidate func()) error {
+	if tickErr != nil && !errors.Is(tickErr, registry.ErrLocalBudget) {
+		invalidate()
+		return tickErr
+	}
+	e := refresh(ctx)
+	if errors.Is(e, context.DeadlineExceeded) || errors.Is(e, p2psource.ErrClosed) {
+		return e
+	}
+	return tickErr
 }

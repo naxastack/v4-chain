@@ -107,6 +107,7 @@ type Result struct {
 	Header                    []byte
 	Genesis                   bool
 	Registry                  registry.Ref
+	RegistryV2                *registry.SnapshotRefV2 `json:",omitempty"`
 	Events                    []Event
 	Evidence                  []Evidence
 }
@@ -180,14 +181,39 @@ func (d *decoded) evidence(hash chainhash.Hash, height int64, index int) Evidenc
 // source's active-chain positions are checked again after RPC reads. The next
 // stage must still authenticate headers, inclusion and coverage on naxa.
 func Read(ctx context.Context, s Source, index *registry.Index, c Config, height int64, previous *chainhash.Hash) (*Result, error) {
-	if index == nil || height < 0 || c.MaxBlockBytes <= 0 || c.MaxBlockBytes > 4<<20 || c.MaxTxBytes <= 0 || c.MaxTxBytes > 100<<10 || c.MaxEvents <= 0 || c.MaxEvents > 4096 || c.MaxEvidenceBytes <= 0 || c.MaxEvidenceBytes > 1<<20 || c.MaxPrevBlocks <= 0 || c.MaxPrevBlocks > 128 {
+	if index == nil {
+		return nil, errors.New("missing registry")
+	}
+	lookup := func(ctx context.Context, script []byte) (registry.Address, bool, error) {
+		a, ok := index.Lookup(script)
+		return a, ok, ctx.Err()
+	}
+	control := func(ctx context.Context, script []byte) (bool, error) { return index.Controlled(script), ctx.Err() }
+	return read(ctx, s, index.Ref, nil, lookup, control, c, height, previous)
+}
+
+// ReadV2 uses a pinned DB/cache reader; errors are never treated as misses. Its
+// provenance is v2 and must not be relabelled as a legacy snapshot reference.
+func ReadV2(ctx context.Context, s Source, index registry.RegistryScriptReader, c Config, height int64, previous *chainhash.Hash) (*Result, error) {
+	if index == nil {
+		return nil, errors.New("missing registry")
+	}
+	ref := index.Ref()
+	return read(ctx, s, registry.Ref{}, &ref, index.Lookup, index.Controlled, c, height, previous)
+}
+func read(ctx context.Context, s Source, ref registry.Ref, refV2 *registry.SnapshotRefV2, lookup func(context.Context, []byte) (registry.Address, bool, error), controlled func(context.Context, []byte) (bool, error), c Config, height int64, previous *chainhash.Hash) (*Result, error) {
+	if height < 0 || c.MaxBlockBytes <= 0 || c.MaxBlockBytes > 4<<20 || c.MaxTxBytes <= 0 || c.MaxTxBytes > 100<<10 || c.MaxEvents <= 0 || c.MaxEvents > 4096 || c.MaxEvidenceBytes <= 0 || c.MaxEvidenceBytes > 1<<20 || c.MaxPrevBlocks <= 0 || c.MaxPrevBlocks > 128 {
 		return nil, errors.New("invalid scan configuration")
 	}
 	genesis, e := s.Hash(ctx, 0)
 	if e != nil {
 		return nil, e
 	}
-	if genesis != *chaincfg.RegressionNetParams.GenesisHash || !bytes.Equal(genesis[:], index.Ref.Genesis) {
+	expectedGenesis := ref.Genesis
+	if refV2 != nil {
+		expectedGenesis = refV2.Manifest.Genesis
+	}
+	if genesis != *chaincfg.RegressionNetParams.GenesisHash || !bytes.Equal(genesis[:], expectedGenesis) {
 		return nil, errors.New("wrong Bitcoin genesis")
 	}
 	hash, e := s.Hash(ctx, height)
@@ -211,7 +237,7 @@ func Read(ctx context.Context, s Source, index *registry.Index, c Config, height
 	}
 	var header bytes.Buffer
 	_ = d.block.Header.Serialize(&header)
-	out := &Result{Height: height, Hash: hash, Parent: d.block.Header.PrevBlock, GenesisHash: genesis, Header: header.Bytes(), Genesis: height == 0, Registry: index.Ref}
+	out := &Result{Height: height, Hash: hash, Parent: d.block.Header.PrevBlock, GenesisHash: genesis, Header: header.Bytes(), Genesis: height == 0, Registry: ref, RegistryV2: refV2}
 	cache := map[chainhash.Hash]*decoded{hash: d}
 	sourceBytes := len(raw)
 	positions := map[int64]chainhash.Hash{height: hash, 0: genesis}
@@ -240,7 +266,11 @@ func Read(ctx context.Context, s Source, index *registry.Index, c Config, height
 		if budget > c.MaxEvidenceBytes {
 			return errors.New("complete event bytes exceeded")
 		}
-		if a, ok := index.Lookup(v.Script); ok {
+		a, ok, e := lookup(ctx, v.Script)
+		if e != nil {
+			return e
+		}
+		if ok {
 			v.RegistrationID = a.ID
 			v.Recipient = a.Recipient
 		}
@@ -323,7 +353,11 @@ func Read(ctx context.Context, s Source, index *registry.Index, c Config, height
 				}
 				previousProofs = append(previousProofs, previousProof{pb, ph, pheight, pindex})
 				v := prev.TxOut[op.Index]
-				if index.Controlled(v.PkScript) {
+				isControlled, e := controlled(ctx, v.PkScript)
+				if e != nil {
+					return nil, e
+				}
+				if isControlled {
 					relevant = true
 					copy := op
 					if e := appendEvent(Event{Kind: Input, TxID: tx.TxHash(), TxIndex: uint32(n), IOIndex: uint32(j), Previous: &copy, Script: bytes.Clone(v.PkScript), AmountSat: v.Value}); e != nil {
@@ -334,7 +368,11 @@ func Read(ctx context.Context, s Source, index *registry.Index, c Config, height
 		}
 		if height != 0 {
 			for j, v := range tx.TxOut {
-				if index.Controlled(v.PkScript) {
+				isControlled, e := controlled(ctx, v.PkScript)
+				if e != nil {
+					return nil, e
+				}
+				if isControlled {
 					relevant = true
 					if e := appendEvent(Event{Kind: Output, TxID: tx.TxHash(), TxIndex: uint32(n), IOIndex: uint32(j), Script: bytes.Clone(v.PkScript), AmountSat: v.Value}); e != nil {
 						return nil, e

@@ -4,6 +4,7 @@ import (
 	appflags "github.com/dydxprotocol/v4-chain/protocol/app/flags"
 	bitcoinflags "github.com/dydxprotocol/v4-chain/protocol/daemons/bitcoin"
 	daemonflags "github.com/dydxprotocol/v4-chain/protocol/daemons/flags"
+	tssflags "github.com/dydxprotocol/v4-chain/protocol/daemons/tss"
 	"github.com/dydxprotocol/v4-chain/protocol/indexer"
 	clobflags "github.com/dydxprotocol/v4-chain/protocol/x/clob/flags"
 	"github.com/spf13/cobra"
@@ -19,6 +20,7 @@ func GetOptionWithCustomStartCmd() *RootCmdOption {
 		// Add daemon flags.
 		daemonflags.AddDaemonFlagsToCmd(cmd)
 		bitcoinflags.AddFlags(cmd)
+		tssflags.AddFlags(cmd)
 
 		// Add indexer flags.
 		indexer.AddIndexerFlagsToCmd(cmd)

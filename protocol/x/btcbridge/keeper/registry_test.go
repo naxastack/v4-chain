@@ -55,15 +55,15 @@ func TestRegistryRealTipRetryAndDispute(t *testing.T) {
 		t.Fatal(e)
 	}
 	r, e := finalizeAddress(ctx, k, c, req.Address.RequestId, c.Entries[0])
-	actualHash := a.BlockHash()
-	if e != nil || !r.Created || !bytes.Equal(r.Address.ActivationCheckpoint.Hash, actualHash[:]) || r.Address.IssuanceReady {
-		t.Fatal("not the actual accepted checkpoint", e)
+	actualHash := chaincfg.RegressionNetParams.GenesisBlock.BlockHash()
+	if e != nil || !r.Created || !bytes.Equal(r.Address.ScanStartBlock.Hash, actualHash[:]) || r.Address.IssuanceReady {
+		t.Fatal("not the selected scan-start block", e)
 	}
 	b := mine(a, 12)
 	k.SubmitHeaders(ctx, [][]byte{raw(b)})
 	before := len(ctx.EventManager().Events())
 	retry, e := finalizeAddress(ctx, k, c, req.Address.RequestId, c.Entries[0])
-	if e != nil || retry.Created || retry.Address.RegistryVersion != 1 || !bytes.Equal(r.Address.ActivationCheckpoint.Hash, retry.Address.ActivationCheckpoint.Hash) || len(ctx.EventManager().Events()) != before {
+	if e != nil || retry.Created || retry.Address.RegistryVersion != 1 || !bytes.Equal(r.Address.ScanStartBlock.Hash, retry.Address.ScanStartBlock.Hash) || len(ctx.EventManager().Events()) != before {
 		t.Fatal("retry mutated binding", e)
 	}
 	fork1 := mine(g, 21)
@@ -73,8 +73,8 @@ func TestRegistryRealTipRetryAndDispute(t *testing.T) {
 		t.Fatal(e)
 	}
 	q, e := NewQueryServer(k).DepositAddress(ctx, &types.QueryDepositAddressRequest{Recipient: c.Entries[0].Recipient, Network: "regtest"})
-	if e != nil || !q.Address.ActivationDisputed || q.Address.Status != "ActivationDisputed" {
-		t.Fatal("reorg not fenced", e)
+	if e != nil || q.Address.Status != "Registered" {
+		t.Fatal("reorg changed permanent address", e)
 	}
 	b3 := mine(b, 13)
 	b4 := mine(b3, 14)
@@ -82,8 +82,8 @@ func TestRegistryRealTipRetryAndDispute(t *testing.T) {
 		t.Fatal(e)
 	}
 	q, _ = NewQueryServer(k).DepositAddress(ctx, &types.QueryDepositAddressRequest{Recipient: c.Entries[0].Recipient})
-	if !q.Address.ActivationDisputed {
-		t.Fatal("dispute auto-cleared")
+	if q.Address.Status != "Registered" {
+		t.Fatal("restored fork changed registration")
 	}
 	exported, e := k.ExportModuleGenesis(ctx)
 	if e != nil {
@@ -95,8 +95,8 @@ func TestRegistryRealTipRetryAndDispute(t *testing.T) {
 		t.Fatal(e)
 	}
 	q, e = NewQueryServer(k2).DepositAddress(other, &types.QueryDepositAddressRequest{Recipient: c.Entries[0].Recipient})
-	if e != nil || !q.Address.ActivationDisputed {
-		t.Fatal("genesis lost dispute", e)
+	if e != nil || q.Address.Status != "Registered" {
+		t.Fatal("genesis lost registration", e)
 	}
 }
 func TestRegistrySDKAtomicityAndRecovery(t *testing.T) {

@@ -16,13 +16,13 @@ func TestCompletePagesAndMissingControls(t *testing.T) {
 	p.Next = []byte{1}
 	q := p
 	q.Next = nil
-	q.Addresses = []Address{{ID: 2, Recipient: "bob", Script: s, Status: "ActivationDisputed", Checkpoint: p.Anchor}}
+	q.Addresses = []Address{{ID: 2, Recipient: "bob", Script: s, Status: "Registered", ScanStartBlock: p.Anchor}}
 	index, e := Load(context.Background(), &pageSource{pages: []Page{p, q}}, "naxa-test")
 	if e != nil {
 		t.Fatal(e)
 	}
 	if a, ok := index.Lookup(s); !ok || a.Recipient != "bob" {
-		t.Fatal("disputed owner was dropped")
+		t.Fatal("registered owner was dropped")
 	}
 	for _, kind := range []string{"repeat-cursor", "total", "controls", "empty-page"} {
 		t.Run(kind, func(t *testing.T) {

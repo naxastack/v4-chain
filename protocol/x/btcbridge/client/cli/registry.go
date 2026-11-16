@@ -7,6 +7,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/client/flags"
 	"github.com/cosmos/cosmos-sdk/client/tx"
 	"github.com/cosmos/gogoproto/proto"
+	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/scriptpolicy"
 	"github.com/dydxprotocol/v4-chain/protocol/x/btcbridge/types"
 	"github.com/spf13/cobra"
 	"strconv"
@@ -14,7 +15,7 @@ import (
 
 // Registry commands accept public evidence only; never a key or selected tip.
 func addRegistryTx(root *cobra.Command) {
-	request := &cobra.Command{Use: "request-deposit-address", Short: "Reserve the signing account's approved permanent regtest address", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
+	request := &cobra.Command{Use: "request-deposit-address", Short: "Request the signing account's permanent regtest address under the configured registry mode", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
 		c, e := client.GetClientTxContext(cmd)
 		if e != nil {
 			return e
@@ -78,11 +79,14 @@ func addRegistryQueries(root *cobra.Command) {
 			q := types.NewQueryClient(c)
 			var r proto.Message
 			if isLookup {
-				if len(args[0]) != 44 {
-					return fmt.Errorf("P2WPKH script must have 44 hex characters")
+				if len(args[0]) != 44 && len(args[0]) != 68 {
+					return fmt.Errorf("expected P2WPKH or P2TR script hex")
 				}
 				s, e := hex.DecodeString(args[0])
 				if e != nil {
+					return e
+				}
+				if e = scriptpolicy.ValidateControlledScript(s); e != nil {
 					return e
 				}
 				ref, err := readSnapshotRef(cmd, c)

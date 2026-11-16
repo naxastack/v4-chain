@@ -46,6 +46,20 @@ func (r reader) Get(key []byte) ([]byte, error) {
 	}
 	return v, e
 }
+func (r reader) SeekLE(prefix, upper []byte) ([]byte, []byte, error) {
+	it := r.s.NewIterator(util.BytesPrefix(prefix), nil)
+	defer it.Release()
+	ok := it.Seek(upper)
+	if !ok {
+		ok = it.Last()
+	} else if bytes.Compare(it.Key(), upper) > 0 {
+		ok = it.Prev()
+	}
+	if !ok {
+		return nil, nil, it.Error()
+	}
+	return bytes.Clone(it.Key()), bytes.Clone(it.Value()), it.Error()
+}
 func (r reader) ForEach(prefix []byte, visit func([]byte, []byte) error) error {
 	it := r.s.NewIterator(util.BytesPrefix(prefix), nil)
 	defer it.Release()
@@ -71,7 +85,7 @@ func (s *Store) View(fn func(kv.Reader) error) error {
 }
 
 type writer struct {
-	reader
+	base    reader
 	batch   *db.Batch
 	pending map[string][]byte
 }
@@ -97,7 +111,7 @@ func (w *writer) ForEach(prefix []byte, visit func([]byte, []byte) error) error 
 		}
 		return visit([]byte(k), bytes.Clone(values[k]))
 	}
-	if err := w.reader.ForEach(prefix, func(k, v []byte) error {
+	if err := w.base.ForEach(prefix, func(k, v []byte) error {
 		for i < len(keys) && keys[i] < string(k) {
 			if err := emit(keys[i]); err != nil {
 				return err
@@ -125,7 +139,7 @@ func (w *writer) Get(key []byte) ([]byte, error) {
 	if v, ok := w.pending[string(key)]; ok {
 		return append([]byte(nil), v...), nil
 	}
-	return w.reader.Get(key)
+	return w.base.Get(key)
 }
 func (w *writer) Put(key, value []byte) error {
 	if len(key) == 0 || len(value) == 0 {
@@ -154,7 +168,7 @@ func (s *Store) Update(fn func(kv.Writer) error) error {
 		return e
 	}
 	defer snapshot.Release()
-	w := &writer{reader: reader{snapshot}, batch: new(db.Batch), pending: make(map[string][]byte)}
+	w := &writer{base: reader{snapshot}, batch: new(db.Batch), pending: make(map[string][]byte)}
 	if e = fn(w); e != nil {
 		return e
 	}

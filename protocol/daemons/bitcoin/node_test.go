@@ -44,7 +44,11 @@ func cli(t *testing.T, bin string, args ...string) []byte {
 		if args[0] == "keys" {
 			t.Fatalf("fixture key CLI failed: %v", e)
 		}
-		t.Fatalf("fixture CLI failed (%s): %v: %s", args[0], e, out)
+		command := args[0]
+		if command == "query" && len(args) >= 3 {
+			command = strings.Join(args[:3], " ")
+		}
+		t.Fatalf("fixture CLI failed (%s): %v (context=%v): %s", command, e, ctx.Err(), out)
 	}
 	return bytes.TrimSpace(out)
 }

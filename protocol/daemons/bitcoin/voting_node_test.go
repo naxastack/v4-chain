@@ -38,6 +38,7 @@ import (
 
 type voteNode struct {
 	home, owner, rpc, grpc, p2p, id, logPath string
+	metrics                                  string
 	args                                     []string
 	process                                  *exec.Cmd
 	done                                     chan error
@@ -45,6 +46,7 @@ type voteNode struct {
 	gate                                     *bitcoinLinkGate
 	stopped                                  bool
 	sourceStateDir, observerStateDir         string
+	tssMember                                btypes.TSSMember
 }
 type validatorNetwork struct {
 	t                      *testing.T
@@ -155,11 +157,13 @@ func startValidatorNetwork(t *testing.T, powers []int64) *validatorNetwork {
 
 // The caller owns opt-in selection. Legacy D13 defaults remain unchanged.
 type validatorNetworkSpec struct {
-	ChainID          string
-	Powers           []int64
-	SeedRegistration bool
-	RegistryEntries  func(*validatorNetwork) []registry.Entry
-	Issuance         *btypes.IssuanceParams
+	ChainID             string
+	Powers              []int64
+	SeedRegistration    bool
+	ShortGovernance     bool
+	DerivedRegistryOnly bool
+	RegistryEntries     func(*validatorNetwork) []registry.Entry
+	Issuance            *btypes.IssuanceParams
 }
 
 // Keep planned ports bound while other fixture listeners are being created.
@@ -204,6 +208,25 @@ func startValidatorNetworkWithSpec(t *testing.T, spec validatorNetworkSpec) *val
 	}
 	requireNodeDiskSpace(t, nodeStartupMinimumFree)
 	n := &validatorNetwork{t: t, work: t.TempDir(), bin: bin, core: core, chain: spec.ChainID}
+	keepPrivate := os.Getenv("NAXA_D19_KEEP_TEST_STATE") == "1"
+	if keepPrivate {
+		if os.Getenv("NAXA_D19_WITHDRAWAL_SETTLEMENT_LIVE") != "1" {
+			t.Fatal("private state retention is restricted to isolated T05 admission")
+		}
+		root := "/home/peter/naxa-tss-validation-tools/d19-t05-debug"
+		if err := os.Mkdir(root, 0700); err != nil && !os.IsExist(err) {
+			t.Fatal(err)
+		}
+		info, err := os.Lstat(root)
+		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 || info.Mode().Perm() != 0700 {
+			t.Fatal("private test root must be a real 0700 directory", err)
+		}
+		n.work, err = os.MkdirTemp(root, "network-")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("D19_PRIVATE_TEST_STATE retained outside documents: %s", n.work)
+	}
 	btc := filepath.Join(n.work, "core")
 	if e := os.Mkdir(btc, 0700); e != nil {
 		t.Fatal(e)
@@ -296,6 +319,24 @@ func startValidatorNetworkWithSpec(t *testing.T, spec validatorNetworkSpec) *val
 	}
 	_ = json.Unmarshal([]byte(testconstants.GenesisState), &template)
 	state["marketmap"] = template.State["marketmap"]
+	if spec.ShortGovernance {
+		var gov map[string]json.RawMessage
+		if e = json.Unmarshal(state["gov"], &gov); e != nil {
+			t.Fatal(e)
+		}
+		var params map[string]json.RawMessage
+		if e = json.Unmarshal(gov["params"], &params); e != nil {
+			t.Fatal(e)
+		}
+		params["voting_period"] = json.RawMessage(`"30s"`)
+		if os.Getenv("NAXA_D19_WITHDRAWAL_SIGNING_LIVE") == "1" {
+			params["voting_period"] = json.RawMessage(`"90s"`)
+		}
+		params["max_deposit_period"] = json.RawMessage(`"60s"`)
+		params["min_deposit"] = json.RawMessage(`[{"denom":"adv4tnt","amount":"1"}]`)
+		gov["params"], _ = json.Marshal(params)
+		state["gov"], _ = json.Marshal(gov)
+	}
 	var assets assettypes.GenesisState
 	protoCodec := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
 	if e := protoCodec.UnmarshalJSON(state["assets"], &assets); e != nil {
@@ -337,6 +378,14 @@ func startValidatorNetworkWithSpec(t *testing.T, spec validatorNetworkSpec) *val
 			cfg.ControlScripts = append(cfg.ControlScripts, bytes.Clone(approved.Script))
 		}
 	}
+	if spec.DerivedRegistryOnly {
+		if spec.SeedRegistration || spec.RegistryEntries != nil {
+			t.Fatal("derived-only fixture cannot seed legacy addresses")
+		}
+		cfg.Enabled = false
+		cfg.Entries = nil
+		cfg.ControlScripts = nil
+	}
 	db, e := leveldb.Open(filepath.Join(n.work, "seed"))
 	if e != nil {
 		t.Fatal(e)
@@ -372,6 +421,9 @@ func startValidatorNetworkWithSpec(t *testing.T, spec validatorNetworkSpec) *val
 	}
 	bg.Registry = &btypes.RegistryGenesis{Config: btypes.RegistryConfigFromCore(cfg), Snapshot: seed}
 	state["btcbridge"], _ = json.Marshal(bg)
+	if os.Getenv(t06Live) == "1" {
+		configureT06Genesis(t, n, state)
+	}
 	genesis["app_state"], _ = json.Marshal(state)
 	for i, v := range n.nodes {
 		fixtureJSON(t, filepath.Join(v.home, "config", "genesis.json"), genesis)
@@ -383,6 +435,7 @@ func startValidatorNetworkWithSpec(t *testing.T, spec validatorNetworkSpec) *val
 			}
 			config = strings.ReplaceAll(config, old, value)
 		}
+		config = t07EnableMetrics(t, v, config)
 		if e := os.WriteFile(configPath, []byte(config), 0600); e != nil {
 			t.Fatal(e)
 		}
@@ -404,8 +457,27 @@ func startValidatorNetworkWithSpec(t *testing.T, spec validatorNetworkSpec) *val
 			t.Fatal(e)
 		}
 		v.args = []string{"start", "--home", v.home, "--grpc.address=127.0.0.1:" + v.grpc, "--rpc.laddr=tcp://127.0.0.1:" + v.rpc, "--p2p.laddr=tcp://127.0.0.1:" + v.p2p, "--p2p.seeds=", "--p2p.persistent_peers=" + strings.Join(peers, ","), "--p2p.pex=false", "--oracle.enabled=false", "--slinky-vote-extension-oracle-enabled=false", "--price-daemon-enabled=false", "--liquidation-daemon-enabled=false", "--bridge-daemon-enabled=false", "--panic-on-daemon-failure-enabled=false", "--unix-socket-address=" + filepath.Join(v.home, "daemon.sock"), "--btc-observer-height=-1", "--btc-observer-peers=" + v.gate.listener.Addr().String(), "--btc-observer-quota-root=" + quota, "--btc-observer-state-dir=" + stateDir, "--btc-observer-account=" + owner, "--log_format=json"}
+		if os.Getenv(t06Live) == "1" {
+			v.args = append(v.args, "--btc-withdrawal-broadcast-enabled=false", "--btc-withdrawal-broadcast-peers=127.0.0.1:"+p2p, "--btc-withdrawal-broadcast-state-dir="+filepath.Join(v.home, "payment-broadcast"))
+		}
 		api, releaseAPI := reserveVotePort(t)
 		v.args = append(v.args, "--api.enable=true", "--api.address=tcp://127.0.0.1:"+api)
+		// Explicit D19 shared-process admission; legacy D13/D15 fixtures keep
+		// their original defaults. This initializes identity only, not a root.
+		if os.Getenv("NAXA_D19_EMBED_TSS") == "1" {
+			tssHome := filepath.Join(v.home, "tss")
+			tssID := fmt.Sprintf("shared-%d", i)
+			port, releaseTSS := reserveVotePort(t)
+			registration := cli(t, bin, "init-tss-node", tssHome, n.chain, strings.Repeat("42", 32), tssID, fmt.Sprint(i+1), "/ip4/127.0.0.1/tcp/"+port)
+			if e := json.Unmarshal(registration, &v.tssMember); e != nil {
+				t.Fatal(e)
+			}
+			releaseTSS()
+			v.args = append(v.args, "--tss-enabled=true", "--tss-state-dir="+tssHome, "--tss-node-id="+tssID)
+			if os.Getenv("NAXA_D19_WITHDRAWAL_SIGNING_LIVE") == "1" {
+				v.args = append(v.args, "--tss-withdrawal-signing-enabled=true")
+			}
+		}
 		releaseNodes[i]()
 		releaseAPI()
 		n.start(v, true)
@@ -425,6 +497,21 @@ func startValidatorNetworkWithSpec(t *testing.T, spec validatorNetworkSpec) *val
 			}
 			return n.height(v) >= 2
 		})
+	}
+	if keepPrivate {
+		type nodeState struct {
+			Home, Owner, RPC, GRPC, P2P, LogPath string
+			Args                                 []string
+		}
+		state := struct {
+			Work, Bin, Core, Chain string
+			CoreArgs               []string
+			Nodes                  []nodeState
+		}{Work: n.work, Bin: n.bin, Core: n.core, Chain: n.chain, CoreArgs: p.Args}
+		for _, node := range n.nodes {
+			state.Nodes = append(state.Nodes, nodeState{Home: node.home, Owner: node.owner, RPC: node.rpc, GRPC: node.grpc, P2P: node.p2p, LogPath: node.logPath, Args: node.args})
+		}
+		fixtureJSON(t, filepath.Join(n.work, "network-public.json"), state)
 	}
 	return n
 }
@@ -612,6 +699,16 @@ func (n *validatorNetwork) sendFrom(v, signer *voteNode, args ...string) string 
 	return n.broadcast(v, signer, a)
 }
 func (n *validatorNetwork) broadcast(v, signer *voteNode, a []string) string {
+
+	if os.Getenv("NAXA_D19_WITHDRAWAL_SIGNING_LIVE") == "1" {
+		raw := cli(n.t, n.bin, "query", "auth", "account", signer.owner, "--node", "tcp://127.0.0.1:"+v.rpc, "--output", "json")
+		number, sequence, e := d15SigningAccount(raw, signer.owner)
+		if e != nil {
+			n.t.Fatal(e)
+		}
+		n.retain(fmt.Sprintf("governance-signing-account-%d.json.txt", time.Now().UnixNano()), raw)
+		a = append(a, "--account-number", number, "--sequence", sequence)
+	}
 	a = append(a, "--from", "validator", "--keyring-backend", "test", "--home", signer.home, "--chain-id", n.chain, "--node", "tcp://127.0.0.1:"+v.rpc, "--gas", "10000000", "--fees", "250000000000000000adv4tnt", "--broadcast-mode", "sync", "--yes", "--output", "json")
 	var r struct {
 		Code uint32 `json:"code"`

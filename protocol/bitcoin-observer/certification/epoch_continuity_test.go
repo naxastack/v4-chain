@@ -104,7 +104,7 @@ func TestEvidenceOnlyDoesNotReuseDifferentRegistryDomain(t *testing.T) {
 	page := saved.Page
 	page.Snapshot.Version, page.Snapshot.Height = 2, 2
 	page.Snapshot.BlockID, page.Snapshot.Digest = bytes.Repeat([]byte{3}, 32), bytes.Repeat([]byte{4}, 32)
-	page.Addresses = append(page.Addresses, registry.Address{ID: 2, Recipient: "bob", Script: bytes.Clone(page.Controls[1]), Status: "Registered", Checkpoint: page.Anchor})
+	page.Addresses = append(page.Addresses, registry.Address{ID: 2, Recipient: "bob", Script: bytes.Clone(page.Controls[1]), Status: "Registered", ScanStartBlock: page.Anchor})
 	page.Total = 2
 	var rev uint64
 	if err = w.DB.View(func(v store.View) error { rev = v.Revision; return nil }); err != nil {

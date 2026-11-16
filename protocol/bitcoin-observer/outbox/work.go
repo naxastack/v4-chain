@@ -41,3 +41,21 @@ func CheckWorkFrom(r interface{ Get([]byte) ([]byte, error) }, account string, i
 	}
 	return work.Invalidated, nil
 }
+
+// CheckWorkSequenceFrom also returns the durable sequence selected by the
+// immutable item identity. It is used to audit producer archive references.
+func CheckWorkSequenceFrom(r interface{ Get([]byte) ([]byte, error) }, account string, item Item) (uint64, bool, error) {
+	invalid, e := CheckWorkFrom(r, account, item)
+	if e != nil {
+		return 0, false, e
+	}
+	raw, e := r.Get(identityKey(item))
+	if e != nil {
+		return 0, false, e
+	}
+	var sequence uint64
+	if e = decode(raw, &sequence); e != nil {
+		return 0, false, e
+	}
+	return sequence, invalid, nil
+}

@@ -1,5 +1,76 @@
 # Bitcoin header, evidence and permanent-address SDK module
 
+## Isolated withdrawal planning (D19-T03)
+
+The scoped generated HTTP schema is [`btcbridge.swagger.json`](../../client/docs/btcbridge.swagger.json). Request listing supports `--height`; pin one committed height for all pages instead of treating mutable latest pages as an audit snapshot.
+
+Withdrawals are disabled by default and require a versioned governance policy.
+This stage locks bank `naxabtc` and commits public unsigned payment plans; it
+never issues a signing permit, calls TSS signing, broadcasts Bitcoin, or burns.
+Each request specifies gross debit, minimum received, and maximum miner fee.
+The fee is included in gross debit. Lock/refund does not change bank supply.
+
+```
+dydxprotocold tx btcbridge request-withdrawal "$BCRT_P2TR_ADDRESS" 3000 2000 1000 --client-id "$CLIENT_ID_16_BYTES_HEX" --from "$OWNER"
+dydxprotocold query btcbridge withdrawals --owner "$OWNER_ADDRESS" --limit 20
+dydxprotocold tx btcbridge propose-withdrawal-plan "$REQUEST_ID_HEX" inputs.json --fee-rate-sat-vb 1 --from "$PAYER"
+dydxprotocold query btcbridge withdrawal-plan "$REQUEST_ID_HEX" 1
+dydxprotocold tx btcbridge revoke-withdrawal-plan "$REQUEST_ID_HEX" --from "$OWNER"
+dydxprotocold tx btcbridge cancel-withdrawal "$REQUEST_ID_HEX" --from "$OWNER"
+```
+
+`inputs.json` is a bounded array of `{"txid":"<display txid>","vout":1}`.
+All amounts, scripts, paths, active roots, and canonical inclusion facts come
+from committed state, not that file. Up to sixteen inputs fund one recipient
+and optional change. Change uses the first sorted input's authenticated script;
+small change is rejected rather than silently donated as a miner fee. Inputs
+may belong to another depositor's controlled address. Each input is reserved
+exclusively until an unapproved plan is revoked or its request is canceled.
+
+Only regtest P2TR destinations and key-path inputs are accepted. Requests are
+idempotent by chain/genesis/owner/client ID; conflicting reuse fails. Plan
+commitments bind full public inputs, committee digest, root/epoch, policy,
+outputs, exact fee, expiry, and unsigned bytes. Expiry prevents authorization
+but never automatically refunds or releases inputs. Original credit positions
+remain audit history; re-included inputs require current canonical evidence
+and an old plan must be revalidated/replaced. Owners can cancel before any
+permit even while new requests are disabled. No administrative force-refund,
+batching, consolidation, RBF, CPFP, or live-network approval is provided here.
+
+The SDK keeper shares one CacheContext with the narrow bank transfer adapter.
+The SDK-independent `protocol/bitcoin/redemption` module owns contracts and
+reservation rules; T04 must atomically revalidate and authorize this contract.
+Public snapshots retain requests, plans, reservations, indexes, and counters,
+reject inconsistent/cross-chain state, and keep the explicit bounded SDK export
+limit. They contain no private shares and do not restart an SDK signing session.
+
+## Derived address capacity and offline audit
+
+Derived addresses use the fixed protocol capacity `C = (1 << 31) - 65536`.
+`max_allocations` and the `--max-allocations` governance CLI flag are removed;
+their old protobuf numbers are reserved. Policy queries expose read-only
+`address_capacity`. Local observer storage budgets do not change this value or
+the deterministic validation of submitted Bitcoin proofs.
+
+The existing node binary provides a one-shot public address audit command:
+
+```sh
+dydxprotocold export-btc-address-audit --home "$CHAIN_HOME" \
+  --height -1 --output "$AUDIT_FILE"
+```
+
+Stop the node first. `-1` selects the latest committed height; a positive height
+selects available historical state. The command requires the existing GoLevelDB
+backend and never starts consensus, Bitcoin observation or TSS services. It
+publishes a mode-0600 file without overwriting an existing path. Write, sync and
+publication errors are reported; a directory-sync failure after publication is
+explicitly reported as an uncertain durability outcome, not success.
+
+The file contains registry rows, not a full-chain backup. Whole-application
+`ExportAppStateAndValidators` remains unsupported by this project. The core
+registry JSON/genesis interfaces remain limited to 128 MiB; streaming audit
+does not remove that compatibility limit or provide a chain restore mechanism.
+
 ## Transaction inclusion evidence (D13-T02)
 
 `MsgSubmitTxEvidence` and `Query/TxEvidence` are registered SDK services, normal
@@ -138,7 +209,7 @@ registry task completion does not accept the entire D11 stage or a live bridge.
 
 The SDK-independent `bitcoin/registry` core owns immutable public configuration,
 request/registration records, exact-script ownership indexes, sequence/version
-and latched activation disputes. It uses the same atomic KV port, not SDK types.
+and immutable scan-start blocks. It uses the same atomic KV port, not SDK types.
 Online calls read necessary records; full export/import verifies manifest digest,
 all indexes, counts and references. Limits are 100 approved users/requests,
 128 control scripts, 4 finalizers, 128-byte references and 1 MiB snapshots.
@@ -160,11 +231,14 @@ genesis or restart an old home with a new schema. No source wallet/key is shippe
 
 Request returns only processing state and the reserved non-secret reference.
 Finalize requires the authorized SDK signer and exact approved evidence, and
-takes its checkpoint from the accepted header chain in the same transaction.
-Identical retries keep the original binding/checkpoint/version and emit no new
-registration, including when the header chain is paused. Conflicting evidence is
-rejected. A selected fork removing a checkpoint latches ActivationDisputed in the
-same SDK cache. Reappearance/retry never clears it; there is no reset operation.
+selects ScanStartBlock from the accepted header chain: six ancestors below the
+current tip, or genesis on a shallower chain. Identical retries keep the original
+binding and scan start and emit no new registration, including when the header
+chain is paused. Conflicting evidence is rejected. ScanStartBlock is a local
+scan scheduling origin, not a payment eligibility checkpoint. A fork replacing
+it does not disable the address: scanning recovers from the common ancestor,
+waiting for missing historical material when necessary. Earlier valid payment
+proofs remain eligible, subject to the normal issuance checks.
 `head_ready` is not issuance permission; `issuance_ready` remains false.
 
 Public commands (normal SDK signing, fee, chain-id, home and gas flags apply):
@@ -225,5 +299,6 @@ registration-ID order. Cursors are public consistency checks, not authenticated
 RPC proofs. Clients must validate contiguous IDs, totals and control digest and
 atomically persist the whole view before deriving D12 backfill work. A new view
 does not authorize issuance: it hands off ScanAnchor and immutable ownership only.
-No scanner, coverage votes, local task database, mint or redemption is implemented
-here. State digests/cursors are query locators, not the D13 manifest/scope digest.
+The preceding snapshot API describes the historical registry read boundary.
+State digests/cursors are query locators, not signing or issuance permissions.
+Current withdrawal planning is described at the start of this document.

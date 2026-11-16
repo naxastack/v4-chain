@@ -220,3 +220,22 @@ func (s *Store) RecoverOperations() error {
 		return nil
 	})
 }
+
+// CheckSignCapacity runs before starting a multi-input job. Historical session
+// records are permanent and must never be pruned to make room for new nonces.
+func (s *Store) CheckSignCapacity(needed int) error {
+	if needed < 0 || needed > 16 {
+		return tss.ErrConfig
+	}
+	return s.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket(operationRecords)
+		count := 0
+		if b != nil {
+			count = b.Stats().KeyN
+		}
+		if count > maxOperationRecords-needed {
+			return tss.ErrResource
+		}
+		return nil
+	})
+}

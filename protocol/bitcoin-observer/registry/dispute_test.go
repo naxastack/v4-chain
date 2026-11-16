@@ -2,16 +2,19 @@ package registry
 
 import "testing"
 
-func TestDisputedCheckpointAboveCurrentTipKeepsPermanentOwner(t *testing.T) {
+func TestScanStartAboveCurrentTipDoesNotDisableOwner(t *testing.T) {
 	p := testPage()
-	p.Addresses[0].Status = "ActivationDisputed"
-	p.Addresses[0].Checkpoint.Height = 1
+	p.Addresses[0].ScanStartBlock.Height = 1
 	index, e := NewIndex("naxa-test", p)
 	if e != nil {
-		t.Fatal("shorter selected branch must not discard disputed permanent binding", e)
+		t.Fatal(e)
 	}
-	owner, ok := index.Lookup(p.Controls[0])
-	if !ok || owner.Recipient != "alice" || owner.Status != "ActivationDisputed" {
-		t.Fatal(owner, ok)
+	a, ok := index.Lookup(p.Controls[0])
+	if !ok || a.Recipient != "alice" || a.Status != "Registered" {
+		t.Fatal(a, ok)
+	}
+	p.Addresses[0].Status = "ActivationDisputed"
+	if _, e = NewIndex("naxa-test", p); e == nil {
+		t.Fatal("removed activation status accepted")
 	}
 }

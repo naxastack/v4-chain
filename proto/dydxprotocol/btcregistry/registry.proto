@@ -1,0 +1,96 @@
+syntax = "proto3";
+package dydxprotocol.btcregistry;
+option go_package = "github.com/dydxprotocol/v4-chain/protocol/bitcoin/registry/registrywire";
+import "gogoproto/gogo.proto";
+// Shared public registry wire data; no SDK messages or private key material.
+message RegistryHeaderV2 { bytes hash = 1; uint32 height = 2; uint64 revision = 3; int64 last_progress = 4; }
+message LegacyApprovedAddressV2 {
+ string recipient = 1; bytes script = 2; string custody_key_id = 3;
+ string derivation_reference = 4; string generation_reference = 5;
+ uint64 key_epoch = 6; uint32 rule_version = 7;
+}
+
+message RegistryStateManifestV2 {
+  uint32 format = 1;
+  string naxa_chain_id = 2;
+  string network = 3;
+  bytes bitcoin_genesis = 4;
+  bytes root_binding_digest = 5;
+  uint64 policy_version = 6;
+  uint64 revision = 7;
+  uint64 control_count = 8;
+  uint64 registration_count = 9;
+  bytes event_digest = 10;
+  bytes control_digest = 11;
+  uint64 safety_state_version = 12;
+  bool paused = 13;
+  uint64 legacy_id_reserve = 14;
+  uint64 legacy_entries = 15;
+  uint64 legacy_controls = 16;
+  uint64 legacy_registrations = 17;
+  bytes legacy_digest = 18;
+  bytes wallet_id = 19;
+  uint32 generation_rule = 20;
+}
+// This is an explicit v2 reference, never D10's frozen ScopePayload.
+message RegistrySnapshotRefV2 {
+  RegistryStateManifestV2 state = 1 [(gogoproto.nullable) = false];
+  uint64 naxa_height = 2;
+  bytes naxa_block_id = 3;
+  RegistryHeaderV2 scan_anchor = 4 [(gogoproto.nullable) = false];
+  RegistryHeaderV2 accepted_tip = 5 [(gogoproto.nullable) = false];
+  string digest_algorithm = 6;
+  bytes snapshot_digest = 7;
+  bool head_ready = 8;
+}
+message RegistryBlockV2 { uint64 height = 1; bytes hash = 2; }
+message RegistryRegistrationV2 {
+  uint64 id = 1;
+  reserved 2;
+  reserved "checkpoint";
+  RegistryHeaderV2 scan_start_block = 5 [(gogoproto.nullable) = false];
+  RegistryBlockV2 registered_at = 3 [(gogoproto.nullable) = false];
+  reserved 4;
+  reserved "disputed";
+}
+message RegistryDerivedBindingV2 {
+  uint32 format = 1;
+  string naxa_chain_id = 2;
+  string network = 3;
+  bytes bitcoin_genesis = 4;
+  bytes recipient = 5;
+  uint64 request_id = 6;
+  uint64 allocation_index = 7;
+  repeated uint32 path = 8;
+  bytes wallet_id = 9;
+  bytes root_id = 10;
+  bytes root_binding_digest = 11;
+  uint32 generation_rule = 12;
+  uint64 initial_key_epoch = 13;
+  bytes script = 14;
+  RegistryBlockV2 requested_at = 15 [(gogoproto.nullable) = false];
+  RegistryRegistrationV2 registration = 16;
+}
+message RegistryLegacyBindingV2 {
+  bytes owner = 1;
+  uint64 request_id = 2;
+  LegacyApprovedAddressV2 entry = 3 [(gogoproto.nullable) = false];
+  RegistryBlockV2 requested_at = 4 [(gogoproto.nullable) = false];
+  RegistryRegistrationV2 registration = 5;
+}
+message PublicRegistryRevisionV2 {
+  uint64 revision = 1;
+  uint32 kind = 2;
+  bytes script = 3;
+  uint64 control_id = 4;
+  uint32 provenance_kind = 5;
+  bytes root_binding_digest = 6;
+  RegistryDerivedBindingV2 binding = 7;
+  RegistryLegacyBindingV2 legacy = 8;
+  reserved 9;
+  reserved "status";
+  bytes event_digest = 10;
+  bytes control_digest = 11;
+  uint64 control_count = 12;
+  uint64 registration_count = 13;
+}

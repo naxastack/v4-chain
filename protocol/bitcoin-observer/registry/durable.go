@@ -54,6 +54,9 @@ func LoadAndInstall(ctx context.Context, source Source, db *store.Store, expecte
 }
 
 func snapshotRecord(chain string, p Page) (SavedSnapshot, error) {
+	if p.V2 != nil {
+		return SavedSnapshot{}, ErrSnapshot
+	}
 	if _, e := NewIndex(chain, p); e != nil {
 		return SavedSnapshot{}, e
 	}
@@ -117,6 +120,21 @@ func ReadSnapshot(db *store.Store, chain string) (SavedSnapshot, error) {
 // SnapshotFrom audits the same fixed installation inside a caller's existing
 // transaction. It avoids reentrant store.View in coordinated recovery.
 func SnapshotFrom(r interface{ Get([]byte) ([]byte, error) }, chain string) (SavedSnapshot, error) {
+	v2, e := r.Get(activeV2Key)
+	if e != nil {
+		return SavedSnapshot{}, e
+	}
+	if v2 != nil {
+		s, e := readInstall(r, string(v2))
+		if e != nil {
+			return SavedSnapshot{}, e
+		}
+		if !s.Complete || !sameManifest(s.Current, s.Ref.State.Core()) || s.Ref.State.NaxaChainId != chain {
+			return SavedSnapshot{}, ErrSnapshot
+		}
+		return SavedSnapshot{Format: 2, Page: PageFromV2(localRef(s.Ref))}, nil
+	}
+
 	var empty SavedSnapshot
 	key, e := r.Get(activeSnapshotKey)
 	if e != nil {
@@ -157,6 +175,11 @@ func InstallSnapshot(db *store.Store, expected uint64, chain string, p Page) (ui
 	// A sentinel rolls back a read-only retry, so retries do not burn revisions.
 	retry := &snapshotRetry{}
 	rev, e := db.Update(expected, func(tx *store.Tx) error {
+		if v2, e := tx.Get(activeV2Key); e != nil {
+			return e
+		} else if v2 != nil {
+			return ErrSnapshot
+		}
 		active, e := tx.Get(activeSnapshotKey)
 		if e != nil {
 			return e
@@ -183,7 +206,7 @@ func InstallSnapshot(db *store.Store, expected uint64, chain string, p Page) (ui
 			}
 			for n, owner := range a.Addresses {
 				newOwner := b.Addresses[n]
-				if owner.ID != newOwner.ID || owner.Recipient != newOwner.Recipient || !bytes.Equal(owner.Script, newOwner.Script) || !same(owner.Checkpoint, newOwner.Checkpoint) {
+				if owner.ID != newOwner.ID || owner.Recipient != newOwner.Recipient || !bytes.Equal(owner.Script, newOwner.Script) || !same(owner.ScanStartBlock, newOwner.ScanStartBlock) {
 					return ErrSnapshot
 				}
 			}

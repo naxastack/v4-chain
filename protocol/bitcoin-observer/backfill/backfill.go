@@ -24,6 +24,12 @@ import (
 var ErrState = errors.New("incomplete or inconsistent address backfill state")
 
 type Worker struct {
+	RegistryReader registry.RegistryScriptReader
+	// LegacyPage is a bounded, genuine migrated v1 view, never a v2 projection.
+	LegacyPage *registry.Page
+	// Target is a separately verified current-fork work target, not a rewrite
+	// of the pinned registry reference or a credit qualification.
+	Target  *registry.Point
 	DB      *store.Store
 	History *history.History
 	Chain   string
@@ -32,6 +38,8 @@ type Worker struct {
 // Snapshot is a local address-job identity, NOT a V or exact-S wire digest. It
 // binds version, fixed controls and permanent owners, not query height or tip.
 type Progress struct {
+	StartHeight           uint32
+	StartHash             chainhash.Hash
 	Snapshot              [32]byte
 	NextHeight            uint32
 	LastHash              chainhash.Hash
@@ -78,6 +86,10 @@ func assemblyArchiveKey(id [32]byte, height uint32, hash chainhash.Hash) []byte 
 type getter interface{ Get([]byte) ([]byte, error) }
 
 func taskID(p registry.Page) [32]byte {
+	if p.V2 != nil {
+		id, _ := p.V2.ContentViewID()
+		return id
+	}
 	// Status changes cannot change permanent ownership or turn old facts into
 	// funding authority. Current activation/qualification is rechecked on chain.
 	owners := make([]registry.Address, len(p.Addresses))
@@ -95,6 +107,20 @@ func taskID(p registry.Page) [32]byte {
 	body, _ := json.Marshal(domain)
 	return sha256.Sum256(body)
 }
+func samePageFact(fact scan.Result, page registry.Page) bool {
+	if page.V2 == nil {
+		return fact.RegistryV2 == nil && sameRegistry(fact.Registry, page.Snapshot)
+	}
+	if fact.RegistryV2 == nil || fact.Registry.ChainID != "" {
+		return false
+	}
+	a, e := page.V2.ContentViewID()
+	if e != nil {
+		return false
+	}
+	b, e := fact.RegistryV2.ContentViewID()
+	return e == nil && a == b
+}
 func sameRegistry(a, b registry.Ref) bool {
 	return a.ChainID == b.ChainID && a.Network == b.Network && a.Version == b.Version && bytes.Equal(a.Genesis, b.Genesis) && bytes.Equal(a.ControlDigest, b.ControlDigest)
 }
@@ -107,7 +133,9 @@ func SameFacts(a, b scan.Result) bool {
 		return false
 	}
 	a.Registry = registry.Ref{}
+	a.RegistryV2 = nil
 	b.Registry = registry.Ref{}
+	b.RegistryV2 = nil
 	x, _ := json.Marshal(a)
 	y, _ := json.Marshal(b)
 	return bytes.Equal(x, y)
@@ -149,33 +177,39 @@ func ReadFact(db *store.Store, page registry.Page, height uint32) (scan.Result, 
 	if db == nil {
 		return result, store.ErrConfig
 	}
-	id := taskID(page)
-	e := db.View(func(v store.View) error {
-		raw, e := v.Get(stateKey(id))
-		if e != nil {
-			return e
-		}
-		var p Progress
-		if e = decode(raw, &p); e != nil {
-			return e
-		}
-		if p.State == "CoverageUnknown" {
-			return safety.ErrRequired
-		}
-		if p.Snapshot != id || !p.AnchorProcessed || height < page.Anchor.Height || height >= p.NextHeight || height > page.Tip.Height {
-			return ErrState
-		}
-		result, e = readFact(v, id, height)
-		if e != nil {
-			return e
-		}
-		if !sameRegistry(result.Registry, page.Snapshot) {
-			return ErrState
-		}
-		return nil
-	})
+	e := db.View(func(v store.View) error { var e error; result, e = ReadFactFrom(v, page, height); return e })
 	return result, e
 }
+
+// ReadFactFrom permits coordinated recovery within the existing Store callback;
+// it must never reopen the same Store while its transaction is held.
+func ReadFactFrom(r getter, page registry.Page, height uint32) (scan.Result, error) {
+	var result scan.Result
+	id := taskID(page)
+	raw, e := r.Get(stateKey(id))
+	if e != nil {
+		return result, e
+	}
+	var p Progress
+	if e = decode(raw, &p); e != nil {
+		return result, e
+	}
+	if p.State == "CoverageUnknown" {
+		return result, safety.ErrRequired
+	}
+	if p.Snapshot != id || !p.AnchorProcessed || height < page.Anchor.Height || height >= p.NextHeight || height > page.Tip.Height {
+		return result, ErrState
+	}
+	result, e = readFact(r, id, height)
+	if e != nil {
+		return result, e
+	}
+	if !samePageFact(result, page) {
+		return result, ErrState
+	}
+	return result, nil
+}
+
 func validate(p Progress, id [32]byte, anchor uint32) error {
 	if p.State != "Pending" && p.State != "Running" && p.State != "Covered" && p.State != "CoverageUnknown" {
 		return ErrState
@@ -186,6 +220,13 @@ func validate(p Progress, id [32]byte, anchor uint32) error {
 	return nil
 }
 func putProgress(tx *store.Tx, page registry.Page, p Progress) error {
+	if page.V2 != nil {
+		body, e := json.Marshal(p)
+		if e != nil {
+			return e
+		}
+		return tx.Put(stateKey(p.Snapshot), body)
+	}
 	jobs := make([]addressProgress, len(page.Addresses))
 	for n, a := range page.Addresses {
 		jobs[n] = addressProgress{RegistrationID: a.ID, Progress: p}
@@ -221,7 +262,7 @@ func StageUnknown(tx *store.Tx, page registry.Page) error {
 	if e != nil {
 		return e
 	}
-	p := Progress{Snapshot: id, NextHeight: page.Anchor.Height, TargetHeight: page.Tip.Height}
+	p := Progress{StartHeight: page.Anchor.Height, StartHash: pointHash(page.Anchor), Snapshot: id, NextHeight: page.Anchor.Height, TargetHeight: page.Tip.Height}
 	copy(p.TargetHash[:], page.Tip.Hash)
 	if raw != nil {
 		if e = decode(raw, &p); e != nil {
@@ -246,6 +287,12 @@ func StageRewind(tx *store.Tx, page registry.Page, next uint32) error {
 	var p Progress
 	if e = decode(raw, &p); e != nil {
 		return e
+	}
+	if page.V2 != nil {
+		page.Anchor = registry.Point{Height: p.StartHeight, Hash: append([]byte(nil), p.StartHash[:]...)}
+		if next < page.Anchor.Height {
+			return tx.Delete(stateKey(id))
+		}
 	}
 	if e = validate(p, id, page.Anchor.Height); e != nil {
 		return e
@@ -288,7 +335,7 @@ func StageRewind(tx *store.Tx, page registry.Page, next uint32) error {
 // Step completes one shared full-control block. Full facts, immutable pending
 // assembly work, current task references and all address cursors are one batch.
 func (w *Worker) Step(ctx context.Context) (Progress, error) {
-	if w.DB == nil || !w.History.BoundTo(w.DB) || w.Chain == "" {
+	if w.DB == nil || !w.History.BoundTo(w.DB) || w.Chain == "" || w.RegistryReader != nil && w.LegacyPage != nil {
 		return Progress{}, store.ErrConfig
 	}
 	if e := ctx.Err(); e != nil {
@@ -298,16 +345,39 @@ func (w *Worker) Step(ctx context.Context) (Progress, error) {
 	if e := w.DB.View(func(v store.View) error { revision = v.Revision; return safety.Check(v) }); e != nil {
 		return Progress{}, e
 	}
-	saved, e := registry.ReadSnapshot(w.DB, w.Chain)
-	if e != nil {
-		return Progress{}, e
+	var page registry.Page
+	var e error
+	if w.RegistryReader != nil {
+		ref := w.RegistryReader.Ref()
+		if _, e = ref.ContentViewID(); e != nil || ref.Manifest.ChainID != w.Chain || ref.Manifest.Paused {
+			return Progress{}, ErrState
+		}
+		page = registry.PageFromV2(ref)
+		if w.Target != nil {
+			page.Tip = registry.Point{Height: w.Target.Height, Hash: bytes.Clone(w.Target.Hash)}
+		}
+	} else {
+		if w.LegacyPage != nil {
+			page = *w.LegacyPage
+		} else {
+			saved, err := registry.ReadSnapshot(w.DB, w.Chain)
+			if err != nil {
+				return Progress{}, err
+			}
+			page = saved.Page
+		}
+		if page.V2 != nil {
+			return Progress{}, ErrState
+		}
 	}
-	page := saved.Page
+	if w.Target != nil {
+		page.Tip = registry.Point{Height: w.Target.Height, Hash: bytes.Clone(w.Target.Hash)}
+	}
 	if page.Tip.Height >= history.MaxBlocks {
 		return Progress{}, store.ErrBudget
 	}
 	id := taskID(page)
-	p := Progress{Snapshot: id, NextHeight: page.Anchor.Height, TargetHeight: page.Tip.Height, State: "Pending"}
+	p := Progress{StartHeight: page.Anchor.Height, StartHash: pointHash(page.Anchor), Snapshot: id, NextHeight: page.Anchor.Height, TargetHeight: page.Tip.Height, State: "Pending"}
 	copy(p.TargetHash[:], page.Tip.Hash)
 	e = w.DB.View(func(v store.View) error {
 		if v.Revision != revision {
@@ -323,6 +393,20 @@ func (w *Worker) Step(ctx context.Context) (Progress, error) {
 		if p.State == "CoverageUnknown" {
 			return safety.ErrRequired
 		}
+		if p.Snapshot != id || p.StartHash == (chainhash.Hash{}) {
+			return ErrState
+		}
+		if err := validate(p, id, p.StartHeight); err != nil {
+			return err
+		}
+		if p.StartHeight != page.Anchor.Height || p.StartHash != pointHash(page.Anchor) {
+			if page.Anchor.Height > p.StartHeight {
+				return ErrState
+			}
+			p = Progress{StartHeight: page.Anchor.Height, StartHash: pointHash(page.Anchor), Snapshot: id, NextHeight: page.Anchor.Height, TargetHeight: page.Tip.Height, State: "Pending"}
+			copy(p.TargetHash[:], page.Tip.Hash)
+		}
+
 		if e = validate(p, id, page.Anchor.Height); e != nil {
 			return e
 		}
@@ -335,13 +419,16 @@ func (w *Worker) Step(ctx context.Context) (Progress, error) {
 			if e != nil {
 				return e
 			}
-			if !sameRegistry(fact.Registry, page.Snapshot) || (n == page.Anchor.Height && !bytes.Equal(fact.Hash[:], page.Anchor.Hash)) || (n > page.Anchor.Height && fact.Parent != last) {
+			if !samePageFact(fact, page) || (n == page.Anchor.Height && !bytes.Equal(fact.Hash[:], page.Anchor.Hash)) || (n > page.Anchor.Height && fact.Parent != last) {
 				return ErrState
 			}
 			last = fact.Hash
 		}
 		if last != p.LastHash {
 			return ErrState
+		}
+		if page.V2 != nil {
+			return nil
 		}
 		raw, e = v.Get(jobsKey(id))
 		if e != nil {
@@ -390,10 +477,7 @@ func (w *Worker) Step(ctx context.Context) (Progress, error) {
 	if p.Done {
 		return p, nil
 	}
-	index, e := registry.NewIndex(w.Chain, page)
-	if e != nil {
-		return Progress{}, e
-	}
+
 	var parent *chainhash.Hash
 	if p.NextHeight > 0 {
 		hash, e := w.History.Hash(ctx, int64(p.NextHeight)-1)
@@ -402,7 +486,16 @@ func (w *Worker) Step(ctx context.Context) (Progress, error) {
 		}
 		parent = &hash
 	}
-	result, e := scan.Read(ctx, w.History, index, scan.DefaultConfig(), int64(p.NextHeight), parent)
+	var result *scan.Result
+	if w.RegistryReader != nil {
+		result, e = scan.ReadV2(ctx, w.History, w.RegistryReader, scan.DefaultConfig(), int64(p.NextHeight), parent)
+	} else {
+		index, err := registry.NewIndex(w.Chain, page)
+		if err != nil {
+			return Progress{}, err
+		}
+		result, e = scan.Read(ctx, w.History, index, scan.DefaultConfig(), int64(p.NextHeight), parent)
+	}
 	if e != nil {
 		return Progress{}, e
 	}
@@ -470,3 +563,5 @@ func (w *Worker) Step(ctx context.Context) (Progress, error) {
 	}
 	return p, nil
 }
+
+func pointHash(p registry.Point) (h chainhash.Hash) { copy(h[:], p.Hash); return }

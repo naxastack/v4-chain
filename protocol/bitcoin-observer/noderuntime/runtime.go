@@ -21,6 +21,7 @@ import (
 	"github.com/dydxprotocol/v4-chain/bitcoin-observer/p2psource/neutrinobackend"
 	"github.com/dydxprotocol/v4-chain/bitcoin-observer/registry"
 	"github.com/dydxprotocol/v4-chain/bitcoin-observer/scan"
+	"github.com/dydxprotocol/v4-chain/bitcoin-observer/statemigration"
 	"github.com/dydxprotocol/v4-chain/bitcoin-observer/store"
 )
 
@@ -30,6 +31,7 @@ type Config struct {
 	Peers                             []string
 	Height                            int64
 	Account                           string
+	RegistryLimits                    registry.RegistryLimits
 }
 
 func (c Config) Validate() error {
@@ -38,6 +40,14 @@ func (c Config) Validate() error {
 	}
 	if c.ChainID == "" || len(c.ChainID) > 128 || c.Height < -1 || c.Height > 4096 || (c.Height == -1 && (c.Account == "" || len(c.Account) > 128)) {
 		return errors.New("chain ID and regtest height 0..4096, or height -1 with observer account, required")
+	}
+	if c.RegistryLimits != (registry.RegistryLimits{}) {
+		if err := c.RegistryLimits.Validate(); err != nil {
+			return err
+		}
+		if c.RegistryLimits.MaxRows > 250000 || c.RegistryLimits.MaxBytes > 512<<20 {
+			return store.ErrConfig
+		}
 	}
 	u, err := url.Parse(c.API)
 	if err != nil || u.Scheme != "http" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || !net.ParseIP(u.Hostname()).IsLoopback() {
@@ -60,6 +70,8 @@ type Snapshot struct {
 	Height                          int64
 	Hash                            string
 	RegistryHeight, RegistryVersion uint64
+	RegistryFormat                  uint32
+	RegistryRevision                uint64
 	Events, Evidence, Matched       int
 	IndexedNext                     uint32
 	Covered, Assembled              bool
@@ -78,6 +90,9 @@ type source interface {
 }
 
 type Runtime struct {
+	gateway         *registry.Gateway
+	registryQuery   registryQueryV2
+	addressCodec    func([]byte) (string, error)
 	transport       outbox.Transport
 	admission       *localadmission.Coordinator
 	cfg             Config
@@ -104,7 +119,21 @@ func New(c Config, notify func(Snapshot)) (*Runtime, error) {
 	c.Peers = append([]string(nil), c.Peers...)
 	r := &Runtime{admission: localadmission.New(c.Enabled), cfg: c, notify: notify, readyTimeout: 120 * time.Second, pollInterval: time.Second, view: Snapshot{Phase: "disabled", Height: c.Height}}
 	r.openStore = func(p registry.Page) (*store.Store, error) {
-		return store.Open(c.StateDir+"-observer", observerStoreConfig(c, p))
+		cfg := observerStoreConfig(c, p)
+		path, expected, e := resolveObserverDBPath(c, c.StateDir+"-observer", cfg)
+		if e != nil {
+			return nil, e
+		}
+		db, e := store.Open(path, cfg)
+		if p.V2 != nil && errors.Is(e, store.ErrConfig) {
+			return nil, fmt.Errorf("%w: %v", ErrRegistryMigrationRequired, e)
+		}
+		if e == nil {
+			if ready := statemigration.EnsureOperational(db, expected); ready != nil {
+				return nil, errors.Join(ready, db.Close())
+			}
+		}
+		return db, e
 	}
 	if !c.Enabled {
 		return r, nil
@@ -115,6 +144,7 @@ func New(c Config, notify func(Snapshot)) (*Runtime, error) {
 	}
 	r.view.Phase = "prepared"
 	r.closeQuery = g.Close
+	r.gateway = g
 	r.load = func(ctx context.Context) (*registry.Index, error) { return registry.Load(ctx, g, c.ChainID) }
 	r.open = func(ctx context.Context) (source, error) {
 		b, err := neutrinobackend.NewNeutrinoBackend(neutrinobackend.NeutrinoConfig{StateDir: c.StateDir, QuotaRoot: c.QuotaRoot, Peers: c.Peers})
@@ -215,6 +245,17 @@ func (r *Runtime) update(f func(*Snapshot)) {
 
 func (r *Runtime) observe(ctx context.Context) (result *scan.Result, err error) {
 	r.update(func(v *Snapshot) { v.Phase = "waiting_registry" })
+	if r.registryQuery != nil {
+		probe, stop := context.WithTimeout(ctx, r.readyTimeout)
+		configured, e := r.registryQuery.ConfiguredV2(probe)
+		stop()
+		if e != nil {
+			return nil, e
+		}
+		if configured {
+			return nil, errors.New("v2 registry requires durable continuous observation, not the legacy single-block diagnostic")
+		}
+	}
 	ready, cancel := context.WithTimeout(ctx, r.readyTimeout)
 	defer cancel()
 	var index *registry.Index

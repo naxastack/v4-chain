@@ -37,6 +37,7 @@ import (
 
 // D15 uses the existing executable fixture. These types are not production APIs.
 type D15CommandResult struct {
+	Command        []string `json:"command,omitempty"`
 	Exit           int
 	Stdout, Stderr string
 	Code           uint32 `json:"code"`
@@ -53,7 +54,7 @@ func runD15Command(ctx context.Context, bin string, args ...string) (D15CommandR
 	c := exec.CommandContext(ctx, bin, args...)
 	c.Stdout, c.Stderr = &stdout, &stderr
 	err := c.Run()
-	r := D15CommandResult{Stdout: stdout.String(), Stderr: stderr.String()}
+	r := D15CommandResult{Command: append([]string{bin}, args...), Stdout: stdout.String(), Stderr: stderr.String()}
 	if err != nil {
 		r.Exit = -1
 		var exit *exec.ExitError
@@ -70,6 +71,18 @@ func broadcastD15(ctx context.Context, n *validatorNetwork, signer *voteNode, ar
 	a = append(a, "--from", "validator", "--keyring-backend", "test", "--home", signer.home,
 		"--chain-id", n.chain, "--node", "tcp://127.0.0.1:"+n.nodes[0].rpc, "--gas", "10000000",
 		"--fees", "250000000000000000adv4tnt", "--broadcast-mode", "sync", "--yes", "--output", "json")
+	if os.Getenv("NAXA_D19_T02A") == "1" || os.Getenv("NAXA_D19_WITHDRAWAL_SIGNING_LIVE") == "1" {
+		query, err := runD15Command(ctx, n.bin, "query", "auth", "account", signer.owner, "--node", "tcp://127.0.0.1:"+n.nodes[0].rpc, "--output", "json")
+		if err != nil {
+			return query, err
+		}
+		number, sequence, err := d15SigningAccount([]byte(query.Stdout), signer.owner)
+		n.retain(fmt.Sprintf("signing-account-%d.json.txt", time.Now().UnixNano()), []byte(query.Stdout))
+		if err != nil {
+			return query, err
+		}
+		a = append(a, "--account-number", number, "--sequence", sequence)
+	}
 	r, err := runD15Command(ctx, n.bin, a...)
 	if err != nil {
 		return r, err
@@ -79,6 +92,7 @@ func broadcastD15(ctx context.Context, n *validatorNetwork, signer *voteNode, ar
 		return r, err
 	}
 	decoded.Stdout, decoded.Stderr, decoded.Exit = r.Stdout, r.Stderr, r.Exit
+	decoded.Command = r.Command
 	if decoded.Hash == "" {
 		return decoded, fmt.Errorf("broadcast omitted transaction hash")
 	}
@@ -216,14 +230,8 @@ func waitD15Progress(t *testing.T, node *voteNode, want uint32, check func(liveP
 		if err != nil {
 			return false
 		}
-		var last liveProgress
-		for _, line := range strings.Split(string(data), "\n") {
-			var p liveProgress
-			if json.Unmarshal([]byte(line), &p) == nil && p.PID == node.process.Process.Pid && p.Phase != "" {
-				last = p
-			}
-		}
-		return last.PID == node.process.Process.Pid && check(last)
+		last, found := latestD19Observer(data, node.process.Process.Pid)
+		return found && check(last)
 	})
 }
 
@@ -234,7 +242,10 @@ func exportD15ScanEvidence(t *testing.T, n *validatorNetwork, node *voteNode, id
 	waitD15Progress(t, node, want, func(p liveProgress) bool { return p.Next >= want || (len(vouts) == 0 && p.Published >= want) })
 	at := n.height(node)
 	n.stop(node)
-	defer func() { n.start(node, true); eventually(t, 90*time.Second, func() bool { return n.height(node) > at }) }()
+	defer func() {
+		n.start(node, true)
+		eventually(t, 90*time.Second, func() bool { return n.height(node) > at })
+	}()
 	db, _ := openContinuousStore(t, node.observerStateDir)
 	defer db.Close()
 	h, err := history.New(db)
@@ -327,6 +338,10 @@ func submitD15Headers(t *testing.T, n *validatorNetwork, e D15ScanEvidence) int6
 		last = r.Height
 	}
 	for _, node := range n.nodes {
+		if d19RegistryBudgetLimited(node) {
+			waitD19RegistryBudgetPause(t, node)
+			continue
+		}
 		waitD15Progress(t, node, e.Next, func(p liveProgress) bool {
 			return p.RegistryHeight >= uint64(last) && p.Phase == "waiting_transport" && p.Hash == string(n.coreCall("getbestblockhash"))
 		})
@@ -603,7 +618,10 @@ func recoverD15ProofReceipts(t *testing.T, n *validatorNetwork, node *voteNode, 
 	t.Helper()
 	at := n.height(node)
 	n.stop(node)
-	defer func() { n.start(node, true); eventually(t, 90*time.Second, func() bool { return n.height(node) > at }) }()
+	defer func() {
+		n.start(node, true)
+		eventually(t, 90*time.Second, func() bool { return n.height(node) > at })
+	}()
 	db, _ := openContinuousStore(t, node.observerStateDir)
 	defer db.Close()
 	q, err := outbox.New(db, n.nodes[0].owner)
@@ -710,6 +728,10 @@ func TestLiveD15DepositEndToEnd(t *testing.T) {
 }
 
 func runD15DepositEndToEnd(t *testing.T, audit d15AuditHook) {
+	runD15DepositWorkflow(t, audit, false)
+}
+
+func runD15DepositWorkflow(t *testing.T, audit d15AuditHook, sharedProcessOnly bool) {
 	if os.Getenv("NAXA_D15_LIVE") != "1" {
 		t.Skip("requires explicit NAXA_D15_LIVE=1")
 	}
@@ -904,6 +926,7 @@ func runD15DepositEndToEnd(t *testing.T, audit d15AuditHook) {
 			t.Fatal("missing unique credit journal", c.Credit.JournalId)
 		}
 	}
+
 	// A real committed response is deliberately discarded; query and retry.
 	if err := submitD15AndLoseResponse(t, n, path); !errors.Is(err, errD15ResponseLost) {
 		t.Fatal("response-loss injection did not run", err)
@@ -950,6 +973,11 @@ func runD15DepositEndToEnd(t *testing.T, audit d15AuditHook) {
 	n.stop(node)
 	n.start(node, true)
 	eventually(t, 90*time.Second, func() bool { return n.height(node) > at })
+	if sharedProcessOnly {
+		assertD19SharedProcesses(t, n)
+		t.Logf("D19_SHARED_DEPOSIT_PASS tx=%s K=2 bank_balances=10000,5000 supply=15000", id)
+		return
+	}
 	var hook func(int64, string)
 	if audit != nil {
 		audit(t, n, retry.Height, entries, "baseline")
@@ -1020,4 +1048,52 @@ func runD15CreditedReorg(t *testing.T, n *validatorNetwork, id chainhash.Hash, b
 		audit(finalHeight, "restored")
 	}
 	t.Logf("real P2P credited reorg: txid=%s old_block=%s reserve 15000 -> 0 -> 15000, supply unchanged", id, old)
+}
+
+// Decode the SDK's public BaseAccount response, including Amino's omitted zeros.
+// Unknown wrappers and mismatched owners must never supply signing defaults.
+func d15SigningAccount(raw []byte, owner string) (string, string, error) {
+	type account struct {
+		Address  string `json:"address"`
+		Number   string `json:"account_number"`
+		Sequence string `json:"sequence"`
+	}
+	var response struct {
+		Account json.RawMessage `json:"account"`
+	}
+	if err := json.Unmarshal(raw, &response); err != nil {
+		return "", "", err
+	}
+	var wrapper struct {
+		Type  string  `json:"type"`
+		Value account `json:"value"`
+	}
+	if err := json.Unmarshal(response.Account, &wrapper); err != nil {
+		return "", "", err
+	}
+	var a account
+	if wrapper.Type != "" {
+		if wrapper.Type != "cosmos-sdk/BaseAccount" {
+			return "", "", fmt.Errorf("unsupported signing account type %q", wrapper.Type)
+		}
+		a = wrapper.Value
+		if a.Number == "" {
+			a.Number = "0"
+		}
+		if a.Sequence == "" {
+			a.Sequence = "0"
+		}
+	} else if err := json.Unmarshal(response.Account, &a); err != nil {
+		return "", "", err
+	}
+	if a.Address != owner || a.Number == "" || a.Sequence == "" {
+		return "", "", fmt.Errorf("missing or mismatched signing account metadata")
+	}
+	if _, err := strconv.ParseUint(a.Number, 10, 64); err != nil {
+		return "", "", err
+	}
+	if _, err := strconv.ParseUint(a.Sequence, 10, 64); err != nil {
+		return "", "", err
+	}
+	return a.Number, a.Sequence, nil
 }

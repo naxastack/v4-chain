@@ -24,3 +24,12 @@ type Store interface {
 	View(func(Reader) error) error
 	Update(func(Writer) error) error
 }
+
+// OrderedReader is an optional snapshot-only capability. SeekLE returns the
+// greatest key with prefix that is <= upper, or nil values when none exists.
+// Returned bytes are owned. Implementations must seek, not enumerate a prefix.
+// Writers must not expose this capability unless staged mutations are included.
+type OrderedReader interface {
+	Reader
+	SeekLE(prefix, upper []byte) (key, value []byte, err error)
+}

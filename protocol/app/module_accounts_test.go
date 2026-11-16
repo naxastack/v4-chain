@@ -66,7 +66,7 @@ func TestBlockedAddresses(t *testing.T) {
 func TestMaccPerms(t *testing.T) {
 	maccPerms := app.GetMaccPerms()
 	expectedMaccPerms := map[string][]string{
-		"btcbridge":              {"minter"},
+		"btcbridge":              {"minter", "burner"},
 		"bonded_tokens_pool":     {"burner", "staking"},
 		"bridge":                 {"minter"},
 		"distribution":           nil,

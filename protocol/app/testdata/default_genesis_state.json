@@ -6,7 +6,8 @@
     "registry": null,
     "evidence": null,
     "issuance_snapshot": null,
-    "migrate_legacy_facts": false
+    "migrate_legacy_facts": false,
+    "tss": null
   },
   "assets": {
     "assets": [

@@ -44489,6 +44489,36 @@ paths:
             $ref: '#/definitions/grpc.gateway.runtime.Error'
       tags:
       - Query
+  /naxa/btcbridge/v1/tss-state:
+    get:
+      operationId: TSSState
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryTSSStateResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: wallet_id
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: task_id
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: after_sequence
+        in: query
+        required: false
+        type: string
+        format: uint64
+      tags:
+      - Query
   /naxa/btcbridge/v1/tx-evidence:
     get:
       summary: TxEvidence returns a bounded historical candidate and current chain status.
@@ -44527,6 +44557,392 @@ paths:
         required: false
         type: string
         format: byte
+      tags:
+      - Query
+  /naxa/btcbridge/v1/withdrawal/permit:
+    get:
+      operationId: WithdrawalPermit
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryWithdrawalPermitResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: request_id
+        in: query
+        required: false
+        type: string
+        format: byte
+      tags:
+      - Query
+  /naxa/btcbridge/v1/withdrawal/sign-attempt:
+    get:
+      operationId: WithdrawalSignAttempt
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryWithdrawalSignAttemptResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: permit_id
+        in: query
+        required: false
+        type: string
+        format: byte
+      tags:
+      - Query
+  /naxa/btcbridge/v1/withdrawal/signed:
+    get:
+      operationId: WithdrawalSigned
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryWithdrawalSignedResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: permit_id
+        in: query
+        required: false
+        type: string
+        format: byte
+      tags:
+      - Query
+  /naxa/btcbridge/v1/withdrawal/withdrawal:
+    get:
+      operationId: Withdrawal
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryWithdrawalResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: request_id
+        in: query
+        required: false
+        type: string
+        format: byte
+      tags:
+      - Query
+  /naxa/btcbridge/v1/withdrawal/withdrawalinput:
+    get:
+      operationId: WithdrawalInput
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryWithdrawalInputResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: txid
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: vout
+        in: query
+        required: false
+        type: integer
+        format: int64
+      tags:
+      - Query
+  /naxa/btcbridge/v1/withdrawal/withdrawalparams:
+    get:
+      operationId: WithdrawalParams
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryWithdrawalParamsResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      tags:
+      - Query
+  /naxa/btcbridge/v1/withdrawal/withdrawalplan:
+    get:
+      operationId: WithdrawalPlan
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryWithdrawalPlanResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: request_id
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: revision
+        in: query
+        required: false
+        type: string
+        format: uint64
+      tags:
+      - Query
+  /naxa/btcbridge/v1/withdrawal/withdrawals:
+    get:
+      operationId: Withdrawals
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryWithdrawalsResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: owner
+        in: query
+        required: false
+        type: string
+      - name: limit
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: page_key
+        in: query
+        required: false
+        type: string
+        format: byte
+      tags:
+      - Query
+  /naxa/btcbridge/v2/registry-manifest:
+    get:
+      operationId: RegistryManifestV2
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryRegistryManifestV2Response'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      tags:
+      - Query
+  /naxa/btcbridge/v2/registry-revisions:
+    get:
+      operationId: RegistryRevisionsV2
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryRegistryRevisionsV2Response'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
+      parameters:
+      - name: snapshot.state.format
+        in: query
+        required: false
+        type: integer
+        format: int64
+      - name: snapshot.state.naxa_chain_id
+        in: query
+        required: false
+        type: string
+      - name: snapshot.state.network
+        in: query
+        required: false
+        type: string
+      - name: snapshot.state.bitcoin_genesis
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.state.root_binding_digest
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.state.policy_version
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.state.revision
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.state.control_count
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.state.registration_count
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.state.event_digest
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.state.control_digest
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.state.safety_state_version
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.state.paused
+        in: query
+        required: false
+        type: boolean
+      - name: snapshot.state.legacy_id_reserve
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.state.legacy_entries
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.state.legacy_controls
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.state.legacy_registrations
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.state.legacy_digest
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.state.wallet_id
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.state.generation_rule
+        in: query
+        required: false
+        type: integer
+        format: int64
+      - name: snapshot.naxa_height
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.naxa_block_id
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.scan_anchor.hash
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.scan_anchor.height
+        in: query
+        required: false
+        type: integer
+        format: int64
+      - name: snapshot.scan_anchor.revision
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.scan_anchor.last_progress
+        in: query
+        required: false
+        type: string
+        format: int64
+      - name: snapshot.accepted_tip.hash
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.accepted_tip.height
+        in: query
+        required: false
+        type: integer
+        format: int64
+      - name: snapshot.accepted_tip.revision
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: snapshot.accepted_tip.last_progress
+        in: query
+        required: false
+        type: string
+        format: int64
+      - name: snapshot.digest_algorithm
+        in: query
+        required: false
+        type: string
+      - name: snapshot.snapshot_digest
+        in: query
+        required: false
+        type: string
+        format: byte
+      - name: snapshot.head_ready
+        in: query
+        required: false
+        type: boolean
+      - name: after_revision
+        in: query
+        required: false
+        type: string
+        format: uint64
+      - name: limit
+        in: query
+        required: false
+        type: integer
+        format: int64
+      tags:
+      - Query
+  /naxa/btcbridge/v2/tss-address-policy:
+    get:
+      operationId: TSSAddressPolicy
+      responses:
+        '200':
+          description: A successful response.
+          schema:
+            $ref: '#/definitions/dydxprotocol.btcbridge.QueryTSSAddressPolicyResponse'
+        default:
+          description: An unexpected error response.
+          schema:
+            $ref: '#/definitions/grpc.gateway.runtime.Error'
       tags:
       - Query
 definitions:
@@ -78286,7 +78702,7 @@ definitions:
       generation_rule_version:
         type: integer
         format: int64
-      activation_checkpoint:
+      scan_start_block:
         $ref: '#/definitions/dydxprotocol.btcbridge.HeaderTip'
       registry_version:
         type: string
@@ -78305,8 +78721,6 @@ definitions:
         format: byte
       head_ready:
         type: boolean
-      activation_disputed:
-        type: boolean
       issuance_ready:
         type: boolean
       network:
@@ -78318,6 +78732,26 @@ definitions:
         type: string
       scan_anchor:
         $ref: '#/definitions/dydxprotocol.btcbridge.HeaderTip'
+      registry_format:
+        type: integer
+        format: int64
+      allocation_index:
+        type: string
+        format: uint64
+      derivation_path:
+        type: array
+        items:
+          type: integer
+          format: int64
+      wallet_id:
+        type: string
+        format: byte
+      root_id:
+        type: string
+        format: byte
+      root_binding_digest:
+        type: string
+        format: byte
     description: DepositAddressView hides candidate scripts until registration has committed.
   dydxprotocol.btcbridge.EvidenceParams:
     type: object
@@ -78421,6 +78855,31 @@ definitions:
         type: string
         format: uint64
     description: JournalEntry is one immutable provenance operation.
+  dydxprotocol.btcbridge.MsgAuthorizeTSSCeremonyResponse:
+    type: object
+  dydxprotocol.btcbridge.MsgAuthorizeTSSRecoveryResponse:
+    type: object
+  dydxprotocol.btcbridge.MsgAuthorizeWithdrawalResponse:
+    type: object
+    properties:
+      permit_json:
+        type: string
+        format: byte
+  dydxprotocol.btcbridge.MsgCancelTSSCeremonyResponse:
+    type: object
+    properties:
+      already_cancelled:
+        type: boolean
+  dydxprotocol.btcbridge.MsgCancelWithdrawalResponse:
+    type: object
+  dydxprotocol.btcbridge.MsgConfigureTSSAddressPolicyResponse:
+    type: object
+    properties:
+      policy_version:
+        type: string
+        format: uint64
+  dydxprotocol.btcbridge.MsgConfigureWithdrawalParamsResponse:
+    type: object
   dydxprotocol.btcbridge.MsgCreditDepositResponse:
     type: object
     properties:
@@ -78438,6 +78897,20 @@ definitions:
         type: boolean
     description: MsgFinalizeDepositAddressResponse is ownership, not a Bitcoin credit
       result.
+  dydxprotocol.btcbridge.MsgFinalizeDerivedDepositAddressResponse:
+    type: object
+    properties:
+      address:
+        $ref: '#/definitions/dydxprotocol.btcbridge.DepositAddressView'
+      created:
+        type: boolean
+  dydxprotocol.btcbridge.MsgProposeTSSConfigResponse:
+    type: object
+  dydxprotocol.btcbridge.MsgProposeWithdrawalPlanResponse:
+    type: object
+    properties:
+      plan:
+        $ref: '#/definitions/dydxprotocol.btcbridge.WithdrawalPlanView'
   dydxprotocol.btcbridge.MsgRequestDepositAddressResponse:
     type: object
     properties:
@@ -78446,6 +78919,21 @@ definitions:
       created:
         type: boolean
     description: MsgRequestDepositAddressResponse identifies an inert retry or new reservation.
+  dydxprotocol.btcbridge.MsgRequestWithdrawalResponse:
+    type: object
+    properties:
+      request:
+        $ref: '#/definitions/dydxprotocol.btcbridge.WithdrawalView'
+      already_requested:
+        type: boolean
+  dydxprotocol.btcbridge.MsgRevokeWithdrawalPlanResponse:
+    type: object
+  dydxprotocol.btcbridge.MsgStartWithdrawalSignAttemptResponse:
+    type: object
+    properties:
+      attempt_json:
+        type: string
+        format: byte
   dydxprotocol.btcbridge.MsgSubmitHeadersResponse:
     type: object
     properties:
@@ -78470,6 +78958,11 @@ definitions:
           format: byte
     description: MsgSubmitHeadersResponse distinguishes selection from a successful
       safety pause.
+  dydxprotocol.btcbridge.MsgSubmitTSSActivationResponse:
+    type: object
+    properties:
+      already_active:
+        type: boolean
   dydxprotocol.btcbridge.MsgSubmitTxEvidenceResponse:
     type: object
     properties:
@@ -78478,6 +78971,12 @@ definitions:
       duplicate:
         type: boolean
     description: MsgSubmitTxEvidenceResponse reports storage only, never a credit receipt.
+  dydxprotocol.btcbridge.MsgSubmitWithdrawalSignatureResponse:
+    type: object
+    properties:
+      signed_json:
+        type: string
+        format: byte
   dydxprotocol.btcbridge.OutputClassification:
     type: object
     properties:
@@ -78523,6 +79022,8 @@ definitions:
         $ref: '#/definitions/dydxprotocol.btcbridge.AdmissionParams'
       issuance:
         $ref: '#/definitions/dydxprotocol.btcbridge.IssuanceParams'
+      withdrawal:
+        $ref: '#/definitions/dydxprotocol.btcbridge.WithdrawalParams'
     description: Params fixes the isolated Bitcoin header network and resource bounds.
   dydxprotocol.btcbridge.QueryCreditResponse:
     type: object
@@ -78618,6 +79119,25 @@ definitions:
       pagination:
         $ref: '#/definitions/cosmos.base.query.v1beta1.PageResponse'
     description: QueryRegistryChangesResponse contains registrations in (after,to] only.
+  dydxprotocol.btcbridge.QueryRegistryManifestV2Response:
+    type: object
+    properties:
+      snapshot:
+        $ref: '#/definitions/dydxprotocol.btcregistry.RegistrySnapshotRefV2'
+  dydxprotocol.btcbridge.QueryRegistryRevisionsV2Response:
+    type: object
+    properties:
+      snapshot:
+        $ref: '#/definitions/dydxprotocol.btcregistry.RegistrySnapshotRefV2'
+      events:
+        type: array
+        items:
+          $ref: '#/definitions/dydxprotocol.btcregistry.PublicRegistryRevisionV2'
+      next_revision:
+        type: string
+        format: uint64
+      complete:
+        type: boolean
   dydxprotocol.btcbridge.QueryRegistrySnapshotResponse:
     type: object
     properties:
@@ -78706,6 +79226,41 @@ definitions:
       issuance_ready:
         type: boolean
     description: QueryStatusResponse keeps header readiness separate from issuance readiness.
+  dydxprotocol.btcbridge.QueryTSSAddressPolicyResponse:
+    type: object
+    properties:
+      configured:
+        type: boolean
+      policy:
+        $ref: '#/definitions/dydxprotocol.btcbridge.TSSAddressPolicyView'
+      paused:
+        type: boolean
+      revision:
+        type: string
+        format: uint64
+      safety_state_version:
+        type: string
+        format: uint64
+  dydxprotocol.btcbridge.QueryTSSStateResponse:
+    type: object
+    properties:
+      current:
+        $ref: '#/definitions/dydxprotocol.btcbridge.TSSCommittee'
+      pending:
+        $ref: '#/definitions/dydxprotocol.btcbridge.TSSCommittee'
+      tasks:
+        type: array
+        items:
+          $ref: '#/definitions/dydxprotocol.btcbridge.TSSCeremony'
+      last_sequence:
+        type: string
+        format: uint64
+      next_sequence:
+        type: string
+        format: uint64
+      height:
+        type: string
+        format: int64
   dydxprotocol.btcbridge.QueryTxEvidenceResponse:
     type: object
     properties:
@@ -78713,6 +79268,69 @@ definitions:
         $ref: '#/definitions/dydxprotocol.btcbridge.TxEvidenceView'
     description: QueryTxEvidenceResponse preserves orphan audit bytes without issuance
       rights.
+  dydxprotocol.btcbridge.QueryWithdrawalInputResponse:
+    type: object
+    properties:
+      reserved:
+        type: boolean
+      request_id:
+        type: string
+        format: byte
+      plan_id:
+        type: string
+        format: byte
+      revision:
+        type: string
+        format: uint64
+  dydxprotocol.btcbridge.QueryWithdrawalParamsResponse:
+    type: object
+    properties:
+      params:
+        $ref: '#/definitions/dydxprotocol.btcbridge.WithdrawalParams'
+      open_requests:
+        type: string
+        format: uint64
+      locked_sat:
+        type: string
+        format: uint64
+  dydxprotocol.btcbridge.QueryWithdrawalPermitResponse:
+    type: object
+    properties:
+      permit_json:
+        type: string
+        format: byte
+  dydxprotocol.btcbridge.QueryWithdrawalPlanResponse:
+    type: object
+    properties:
+      plan:
+        $ref: '#/definitions/dydxprotocol.btcbridge.WithdrawalPlanView'
+  dydxprotocol.btcbridge.QueryWithdrawalResponse:
+    type: object
+    properties:
+      request:
+        $ref: '#/definitions/dydxprotocol.btcbridge.WithdrawalView'
+  dydxprotocol.btcbridge.QueryWithdrawalSignAttemptResponse:
+    type: object
+    properties:
+      attempt_json:
+        type: string
+        format: byte
+  dydxprotocol.btcbridge.QueryWithdrawalSignedResponse:
+    type: object
+    properties:
+      signed_json:
+        type: string
+        format: byte
+  dydxprotocol.btcbridge.QueryWithdrawalsResponse:
+    type: object
+    properties:
+      requests:
+        type: array
+        items:
+          $ref: '#/definitions/dydxprotocol.btcbridge.WithdrawalView'
+      next_key:
+        type: string
+        format: byte
   dydxprotocol.btcbridge.RegistrySnapshotRef:
     type: object
     properties:
@@ -78739,6 +79357,157 @@ definitions:
         type: string
         format: byte
     description: RegistrySnapshotRef is an exact state locator, not an issuance permission.
+  dydxprotocol.btcbridge.TSSAddressPolicyView:
+    type: object
+    properties:
+      registry_format:
+        type: integer
+        format: int64
+      policy_version:
+        type: string
+        format: uint64
+      naxa_chain_id:
+        type: string
+      network:
+        type: string
+      bitcoin_genesis:
+        type: string
+        format: byte
+      wallet_id:
+        type: string
+        format: byte
+      root_id:
+        type: string
+        format: byte
+      root_point:
+        type: string
+        format: byte
+      chain_code:
+        type: string
+        format: byte
+      generation_rule:
+        type: integer
+        format: int64
+      branch:
+        type: integer
+        format: int64
+      enabled:
+        type: boolean
+      configured_key_epoch:
+        type: string
+        format: uint64
+      address_capacity:
+        type: string
+        format: uint64
+  dydxprotocol.btcbridge.TSSCeremony:
+    type: object
+    properties:
+      task_id:
+        type: string
+        format: byte
+      sequence:
+        type: string
+        format: uint64
+      attempt:
+        type: string
+        format: uint64
+      session_id:
+        type: string
+        format: byte
+      wallet_id:
+        type: string
+        format: byte
+      operation:
+        type: string
+      old_version:
+        type: string
+        format: uint64
+      next:
+        $ref: '#/definitions/dydxprotocol.btcbridge.TSSCommittee'
+      manifest:
+        type: string
+        format: byte
+      valid_from_height:
+        type: string
+        format: uint64
+      valid_until_height:
+        type: string
+        format: uint64
+      status:
+        type: string
+      activation_certificate:
+        type: string
+        format: byte
+      prior_task_id:
+        type: string
+        format: byte
+      recovery_from_height:
+        type: string
+        format: uint64
+      recovery_until_height:
+        type: string
+        format: uint64
+      recovery_certificate:
+        type: string
+        format: byte
+      recovery_prior_status:
+        type: string
+  dydxprotocol.btcbridge.TSSCommittee:
+    type: object
+    properties:
+      version:
+        type: string
+        format: uint64
+      wallet_id:
+        type: string
+        format: byte
+      bitcoin_genesis:
+        type: string
+        format: byte
+      algorithm:
+        type: string
+      members:
+        type: array
+        items:
+          $ref: '#/definitions/dydxprotocol.btcbridge.TSSMember'
+      required_signers:
+        type: integer
+        format: int64
+      epoch:
+        type: string
+        format: uint64
+      root_id:
+        type: string
+        format: byte
+      status:
+        type: string
+    description: TSS public state never includes a scalar, nonce or encrypted local
+      share.
+  dydxprotocol.btcbridge.TSSMember:
+    type: object
+    properties:
+      node_id:
+        type: string
+      slot:
+        type: integer
+        format: int64
+      peer_id:
+        type: string
+      identity_public:
+        type: string
+        format: byte
+      dkg_auth_public:
+        type: string
+        format: byte
+      addresses:
+        type: array
+        items:
+          type: string
+      dkg_auth_signature:
+        type: string
+        format: byte
+        description: Identity signature over the network/node-bound DKG authentication
+          key.
   dydxprotocol.btcbridge.TxEvidenceRef:
     type: object
     properties:
@@ -78788,3 +79557,353 @@ definitions:
         type: string
     description: TxEvidenceView separates current inclusion from actual-position/UTXO
       authority.
+  dydxprotocol.btcbridge.WithdrawalOutpoint:
+    type: object
+    properties:
+      txid:
+        type: string
+        format: byte
+      vout:
+        type: integer
+        format: int64
+  dydxprotocol.btcbridge.WithdrawalParams:
+    type: object
+    properties:
+      enabled:
+        type: boolean
+      version:
+        type: string
+        format: uint64
+      minimum_output_sat:
+        type: string
+        format: uint64
+      min_gross_sat:
+        type: string
+        format: uint64
+      max_gross_sat:
+        type: string
+        format: uint64
+      min_rate:
+        type: string
+        format: uint64
+      max_rate:
+        type: string
+        format: uint64
+      max_fee_sat:
+        type: string
+        format: uint64
+      ttl:
+        type: string
+        format: uint64
+      max_open:
+        type: string
+        format: uint64
+      per_owner_open:
+        type: string
+        format: uint64
+    description: Withdrawal state is public. No signature or private share is accepted
+      here.
+  dydxprotocol.btcbridge.WithdrawalPlanView:
+    type: object
+    properties:
+      plan_id:
+        type: string
+        format: byte
+      request_id:
+        type: string
+        format: byte
+      revision:
+        type: string
+        format: uint64
+      state:
+        type: string
+      expiry_height:
+        type: string
+        format: uint64
+      receive_sat:
+        type: string
+        format: uint64
+      fee_sat:
+        type: string
+        format: uint64
+      change_sat:
+        type: string
+        format: uint64
+      vsize:
+        type: string
+        format: uint64
+      unsigned_tx:
+        type: string
+        format: byte
+      contract_json:
+        type: string
+        format: byte
+      validation_status:
+        type: string
+  dydxprotocol.btcbridge.WithdrawalView:
+    type: object
+    properties:
+      request_id:
+        type: string
+        format: byte
+      owner:
+        type: string
+      state:
+        type: string
+      gross_sat:
+        type: string
+        format: uint64
+      min_receive_sat:
+        type: string
+        format: uint64
+      max_fee_sat:
+        type: string
+        format: uint64
+      revision:
+        type: string
+        format: uint64
+      destination_script:
+        type: string
+        format: byte
+      contract_json:
+        type: string
+        format: byte
+  dydxprotocol.btcregistry.LegacyApprovedAddressV2:
+    type: object
+    properties:
+      recipient:
+        type: string
+      script:
+        type: string
+        format: byte
+      custody_key_id:
+        type: string
+      derivation_reference:
+        type: string
+      generation_reference:
+        type: string
+      key_epoch:
+        type: string
+        format: uint64
+      rule_version:
+        type: integer
+        format: int64
+  dydxprotocol.btcregistry.PublicRegistryRevisionV2:
+    type: object
+    properties:
+      revision:
+        type: string
+        format: uint64
+      kind:
+        type: integer
+        format: int64
+      script:
+        type: string
+        format: byte
+      control_id:
+        type: string
+        format: uint64
+      provenance_kind:
+        type: integer
+        format: int64
+      root_binding_digest:
+        type: string
+        format: byte
+      binding:
+        $ref: '#/definitions/dydxprotocol.btcregistry.RegistryDerivedBindingV2'
+      legacy:
+        $ref: '#/definitions/dydxprotocol.btcregistry.RegistryLegacyBindingV2'
+      event_digest:
+        type: string
+        format: byte
+      control_digest:
+        type: string
+        format: byte
+      control_count:
+        type: string
+        format: uint64
+      registration_count:
+        type: string
+        format: uint64
+  dydxprotocol.btcregistry.RegistryBlockV2:
+    type: object
+    properties:
+      height:
+        type: string
+        format: uint64
+      hash:
+        type: string
+        format: byte
+  dydxprotocol.btcregistry.RegistryDerivedBindingV2:
+    type: object
+    properties:
+      format:
+        type: integer
+        format: int64
+      naxa_chain_id:
+        type: string
+      network:
+        type: string
+      bitcoin_genesis:
+        type: string
+        format: byte
+      recipient:
+        type: string
+        format: byte
+      request_id:
+        type: string
+        format: uint64
+      allocation_index:
+        type: string
+        format: uint64
+      path:
+        type: array
+        items:
+          type: integer
+          format: int64
+      wallet_id:
+        type: string
+        format: byte
+      root_id:
+        type: string
+        format: byte
+      root_binding_digest:
+        type: string
+        format: byte
+      generation_rule:
+        type: integer
+        format: int64
+      initial_key_epoch:
+        type: string
+        format: uint64
+      script:
+        type: string
+        format: byte
+      requested_at:
+        $ref: '#/definitions/dydxprotocol.btcregistry.RegistryBlockV2'
+      registration:
+        $ref: '#/definitions/dydxprotocol.btcregistry.RegistryRegistrationV2'
+  dydxprotocol.btcregistry.RegistryHeaderV2:
+    type: object
+    properties:
+      hash:
+        type: string
+        format: byte
+      height:
+        type: integer
+        format: int64
+      revision:
+        type: string
+        format: uint64
+      last_progress:
+        type: string
+        format: int64
+    description: Shared public registry wire data; no SDK messages or private key material.
+  dydxprotocol.btcregistry.RegistryLegacyBindingV2:
+    type: object
+    properties:
+      owner:
+        type: string
+        format: byte
+      request_id:
+        type: string
+        format: uint64
+      entry:
+        $ref: '#/definitions/dydxprotocol.btcregistry.LegacyApprovedAddressV2'
+      requested_at:
+        $ref: '#/definitions/dydxprotocol.btcregistry.RegistryBlockV2'
+      registration:
+        $ref: '#/definitions/dydxprotocol.btcregistry.RegistryRegistrationV2'
+  dydxprotocol.btcregistry.RegistryRegistrationV2:
+    type: object
+    properties:
+      id:
+        type: string
+        format: uint64
+      scan_start_block:
+        $ref: '#/definitions/dydxprotocol.btcregistry.RegistryHeaderV2'
+      registered_at:
+        $ref: '#/definitions/dydxprotocol.btcregistry.RegistryBlockV2'
+  dydxprotocol.btcregistry.RegistrySnapshotRefV2:
+    type: object
+    properties:
+      state:
+        $ref: '#/definitions/dydxprotocol.btcregistry.RegistryStateManifestV2'
+      naxa_height:
+        type: string
+        format: uint64
+      naxa_block_id:
+        type: string
+        format: byte
+      scan_anchor:
+        $ref: '#/definitions/dydxprotocol.btcregistry.RegistryHeaderV2'
+      accepted_tip:
+        $ref: '#/definitions/dydxprotocol.btcregistry.RegistryHeaderV2'
+      digest_algorithm:
+        type: string
+      snapshot_digest:
+        type: string
+        format: byte
+      head_ready:
+        type: boolean
+    description: This is an explicit v2 reference, never D10's frozen ScopePayload.
+  dydxprotocol.btcregistry.RegistryStateManifestV2:
+    type: object
+    properties:
+      format:
+        type: integer
+        format: int64
+      naxa_chain_id:
+        type: string
+      network:
+        type: string
+      bitcoin_genesis:
+        type: string
+        format: byte
+      root_binding_digest:
+        type: string
+        format: byte
+      policy_version:
+        type: string
+        format: uint64
+      revision:
+        type: string
+        format: uint64
+      control_count:
+        type: string
+        format: uint64
+      registration_count:
+        type: string
+        format: uint64
+      event_digest:
+        type: string
+        format: byte
+      control_digest:
+        type: string
+        format: byte
+      safety_state_version:
+        type: string
+        format: uint64
+      paused:
+        type: boolean
+      legacy_id_reserve:
+        type: string
+        format: uint64
+      legacy_entries:
+        type: string
+        format: uint64
+      legacy_controls:
+        type: string
+        format: uint64
+      legacy_registrations:
+        type: string
+        format: uint64
+      legacy_digest:
+        type: string
+        format: byte
+      wallet_id:
+        type: string
+        format: byte
+      generation_rule:
+        type: integer
+        format: int64

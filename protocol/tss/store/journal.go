@@ -314,6 +314,23 @@ func (j *Journal) Lookup(id [32]byte) (SessionRecord, error) {
 	})
 	return r, classifyJournal(err)
 }
+
+// FindSession distinguishes absence from corruption or a failed database read.
+func (j *Journal) FindSession(id [32]byte) (SessionRecord, bool, error) {
+	var record SessionRecord
+	found := false
+	err := j.db.View(func(tx *bolt.Tx) error {
+		raw := tx.Bucket(sessions).Get(id[:])
+		if raw == nil {
+			return nil
+		}
+		var err error
+		record, err = decodeRecord(raw)
+		found = err == nil
+		return err
+	})
+	return record, found, classifyJournal(err)
+}
 func (j *Journal) Close() error {
 	j.once.Do(func() { j.closeErr = errors.Join(j.db.Close(), j.home.Close()) })
 	return j.closeErr

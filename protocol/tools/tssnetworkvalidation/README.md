@@ -67,8 +67,11 @@ Use a new owned state parent and an unused report path for each run:
 ./tss-network-validation reshare --scenario all-new --state-parent "$STATE_PARENT" --report "$STATE_PARENT/reshare.json"
 ```
 
-Supported scenarios: refresh3, refresh4, replace, all-new, grow-shrink,
-threshold-grow-shrink (2/3 -> 3/4 -> 2/3), and threshold-same (2/3 -> 3/3 -> 2/3).
+Supported scenarios: two-refreshes, refresh3, refresh4, replace, all-new, grow-shrink,
+threshold-grow-shrink (2/3 -> 3/4 -> 2/3), threshold-same (2/3 -> 3/3 -> 2/3),
+and continuous-rejoin (Refresh ABCD -> ABC -> ABD -> ABCD with 3 required -> ABC).
+The continuous sequence checks retained members changing share slots and a
+retired member rejoining; it does not change the supported production scale.
 Each transition validates the preserved root, chain code, all ten derived
 addresses, all original required-participant prepared signatures, local encrypted
 candidate and active/retired barrier before starting new-epoch signing. The

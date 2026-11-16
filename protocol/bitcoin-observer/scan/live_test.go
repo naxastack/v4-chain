@@ -66,7 +66,7 @@ func TestLiveCoreCompleteDiscovery(t *testing.T) {
 		controls = append(controls, s)
 		public[name] = p.Address
 		if n < 2 {
-			addresses = append(addresses, registry.Address{ID: uint64(n + 1), Recipient: name, Script: s, Status: "Registered", Checkpoint: registry.Point{Hash: g[:]}})
+			addresses = append(addresses, registry.Address{ID: uint64(n + 1), Recipient: name, Script: s, Status: "Registered", ScanStartBlock: registry.Point{Hash: g[:]}})
 		}
 	}
 	// These bindings are a local consumer fixture, not an on-chain registration.

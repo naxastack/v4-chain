@@ -190,9 +190,11 @@ func TestWrongDomainDoesNotRebindAndUnknownStateIsRejected(t *testing.T) {
 	_ = s.Close()
 	c := config()
 	c.Domain[0] = 2
-	if bad, e := Open(p, c); e == nil {
-		bad.Close()
-		t.Fatal("rebound domain")
+	if bad, e := Open(p, c); !errors.Is(e, ErrConfig) {
+		if bad != nil {
+			bad.Close()
+		}
+		t.Fatal("binding mismatch must not be reported as corruption", e)
 	}
 	s = openTest(t, p)
 	check(t, s, 1, true)

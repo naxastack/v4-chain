@@ -6,12 +6,14 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"math"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/classification"
 	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/evidence"
 	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/issuance"
 	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/kv"
+	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/redemption"
 	"github.com/dydxprotocol/v4-chain/protocol/x/btcbridge/types"
 )
 
@@ -238,6 +240,27 @@ func (k Keeper) validateIssuanceSnapshot(ctx sdk.Context, p types.Params) error 
 		if !bytes.Equal(expected, key) {
 			return types.ErrStateUnavailable
 		}
+		change := source.Reason == "change"
+		if change {
+			id, found, e := redemption.PaymentRequest(r, source.Outpoint.TxID)
+			if e != nil {
+				return e
+			}
+			if !found {
+				return types.ErrStateUnavailable
+			}
+			contract, permit, e := redemption.ValidateAuthorizedContract(r, id)
+			if e != nil {
+				return e
+			}
+			settled, found, e := redemption.GetSettlement(r, permit.ID)
+			if e != nil {
+				return e
+			}
+			if !found || settled.PlanID != contract.Plan.ID || settled.ChangeOutpoint != source.Outpoint || source.Credited || source.Restricted || source.AmountSat != int64(contract.Plan.ChangeSat) || (source.Active && settled.Displaced) {
+				return types.ErrStateUnavailable
+			}
+		}
 		out, found, e := classification.LoadOutput(r, source.Outpoint)
 		if e != nil {
 			return e
@@ -290,7 +313,7 @@ func (k Keeper) validateIssuanceSnapshot(ctx sdk.Context, p types.Params) error 
 				return types.ErrStateUnavailable
 			}
 			reserve += source.AmountSat
-			if !source.Credited {
+			if !source.Credited && !change {
 				unissued += source.AmountSat
 				if source.Restricted {
 					restricted += source.AmountSat
@@ -314,7 +337,7 @@ func (k Keeper) validateIssuanceSnapshot(ctx sdk.Context, p types.Params) error 
 		if e != nil {
 			return e
 		}
-		if !ok || !src.Credited || src.AmountSat != c.Plan.AmountSat || supply > classification.MaxMoneySat-c.Plan.AmountSat {
+		if !ok || !src.Credited || src.AmountSat != c.Plan.AmountSat || supply > math.MaxInt64-c.Plan.AmountSat {
 			return types.ErrStateUnavailable
 		}
 		var journalID [8]byte
@@ -338,6 +361,47 @@ func (k Keeper) validateIssuanceSnapshot(ctx sdk.Context, p types.Params) error 
 	})
 	if e != nil {
 		return e
+	}
+	// Credits are immutable gross issuance history; permanent settlements,
+	// including displaced ones, subtract G exactly once from current supply.
+	var burned int64
+	if e = r.ForEach([]byte(redemption.Prefix+"settlement/"), func(key, value []byte) error {
+		var settled redemption.Settlement
+		if json.Unmarshal(value, &settled) != nil || !bytes.Equal(key, redemption.SettlementKey(settled.PermitID)) {
+			return types.ErrStateUnavailable
+		}
+		if _, found, e := redemption.GetSettlement(r, settled.PermitID); e != nil || !found {
+			return types.ErrStateUnavailable
+		}
+		permit, found, e := redemption.GetPermitByID(r, settled.PermitID)
+		if e != nil {
+			return e
+		}
+		if !found {
+			return types.ErrStateUnavailable
+		}
+		contract, _, e := redemption.ValidateAuthorizedContract(r, permit.RequestID)
+		if e != nil {
+			return e
+		}
+		signed, found, e := redemption.LoadSigned(r, permit.RequestID)
+		if e != nil {
+			return e
+		}
+		if !found || contract.Request.State != redemption.Signed || signed.TxID != settled.TxID || settled.PlanID != contract.Plan.ID || signed.PlanID != settled.PlanID || contract.Request.GrossSat > uint64(math.MaxInt64-burned) {
+			return types.ErrStateUnavailable
+		}
+		burned += int64(contract.Request.GrossSat)
+		return nil
+	}); e != nil {
+		return e
+	}
+	if burned > supply {
+		return types.ErrStateUnavailable
+	}
+	supply -= burned
+	if supply > classification.MaxMoneySat {
+		return types.ErrStateUnavailable
 	}
 	if reserve != s.ReserveSat || unissued != s.UnissuedSat || restricted != s.RestrictedSat || supply != s.SupplySat || credits != s.Credits {
 		return types.ErrStateUnavailable

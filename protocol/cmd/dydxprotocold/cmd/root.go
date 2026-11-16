@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"errors"
+	tssnode "github.com/dydxprotocol/v4-chain/protocol/daemons/tss"
 	"io"
 	"os"
 	"path/filepath"
@@ -189,6 +190,11 @@ func initRootCmd(
 ) {
 	valOperAddressCodec := address.NewBech32Codec(sdktypes.GetConfig().GetBech32ValidatorAddrPrefix())
 	rootCmd.AddCommand(
+		tssnode.InitCommand(),
+		MigrateBTCRegistryStateCmd(),
+		ExportBTCAddressAuditCmd(),
+		ExportBTCLedgerAuditCmd(),
+		VerifyBTCLedgerAuditCmd(),
 		genutilcli.InitCmd(tempApp.ModuleBasics, dydxapp.DefaultNodeHome),
 		genutilcli.CollectGenTxsCmd(
 			banktypes.GenesisBalancesIterator{},

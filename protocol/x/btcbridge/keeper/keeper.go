@@ -14,6 +14,7 @@ import (
 	"github.com/btcsuite/btcd/chaincfg/chainhash"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/headers"
+	"github.com/dydxprotocol/v4-chain/protocol/x/btcbridge/types"
 )
 
 var ErrUninitialized = errors.New("Bitcoin header module not initialized")
@@ -39,9 +40,12 @@ type SubmitResult struct {
 	RecoveryRequired bool
 }
 type Keeper struct {
-	storeKey storetypes.StoreKey
-	assets   AssetReader
-	bank     IssuerBank
+	redemptionBank  RedemptionBank
+	tssTaskVerifier func(string, types.TSSCeremony) error
+	tssAuthority    string
+	storeKey        storetypes.StoreKey
+	assets          AssetReader
+	bank            IssuerBank
 }
 
 func NewKeeper(key storetypes.StoreKey) Keeper {
@@ -193,6 +197,9 @@ func (k Keeper) SubmitHeaders(ctx sdk.Context, batch [][]byte) (SubmitResult, er
 	}
 	result := SubmitResult{Tip: c.Tip(), Transition: transition, RecoveryRequired: recovery}
 	if len(transition.Removed) > 0 {
+		if e := k.displaceRemovedHeaders(cache, transition.Removed); e != nil {
+			return SubmitResult{}, e
+		}
 		if e := k.startSourceReconcile(cache); e != nil {
 			return SubmitResult{}, e
 		}

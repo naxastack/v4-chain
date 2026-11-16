@@ -1,6 +1,5 @@
-// Package ports reserves a higher-level protocol boundary. Concrete probe and
-// initial DKG lifecycles currently live in runtime. Signing and maintenance
-// remain unsupported by the validation CLI.
+// Package ports defines protocol and committed-state boundaries without NAXA
+// application dependencies. Concrete ceremony lifecycles live in runtime.
 package ports
 
 import (

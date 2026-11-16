@@ -14,12 +14,17 @@ import (
 	"github.com/dydxprotocol/v4-chain/bitcoin-observer/registry"
 	"github.com/dydxprotocol/v4-chain/bitcoin-observer/reorg"
 	"github.com/dydxprotocol/v4-chain/bitcoin-observer/safety"
+	"github.com/dydxprotocol/v4-chain/bitcoin-observer/statemigration"
 	"github.com/dydxprotocol/v4-chain/bitcoin-observer/store"
 )
 
 // driver is owned by one runtime worker. It neither starts goroutines nor signs
 // messages. Each tick is bounded; only one queue consumer may own this account.
 type driver struct {
+	v2             *registry.RegistryDB
+	v2Source       registry.SourceV2
+	v2Cache        *registry.CachedReader
+	v2CacheID      string
 	db             *store.Store
 	source         history.Source
 	history        *history.History
@@ -38,6 +43,9 @@ type tickResult struct {
 func newDriver(db *store.Store, source history.Source, chain, account string) (*driver, error) {
 	if db == nil || source == nil || chain == "" || account == "" || len(account) > 128 {
 		return nil, store.ErrConfig
+	}
+	if e := statemigration.EnsureOperational(db, nil); e != nil {
+		return nil, e
 	}
 	h, e := history.New(db)
 	if e != nil {

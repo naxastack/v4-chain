@@ -40,7 +40,7 @@ var (
 		// -------- dYdX custom module accounts --------
 		// bridge module account mints tokens for bridged funds.
 		bridgemoduletypes.ModuleName: {authtypes.Minter},
-		btcbridgetypes.ModuleName:    {authtypes.Minter},
+		btcbridgetypes.ModuleName:    {authtypes.Minter, authtypes.Burner},
 		// subaccounts module account holds tokens for all subaccounts.
 		satypes.ModuleName: nil,
 		// insurance fund account manages insurance fund for liquidations.

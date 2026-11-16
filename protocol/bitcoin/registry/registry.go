@@ -23,7 +23,7 @@ var (
 	ErrUnauthorized = errors.New("unauthorized address finalizer")
 	ErrEvidence     = errors.New("address does not match approved request/evidence")
 	ErrConflict     = errors.New("permanent address binding conflict")
-	ErrNotReady     = errors.New("accepted Bitcoin checkpoint unavailable")
+	ErrNotReady     = errors.New("accepted Bitcoin scan-start block unavailable")
 	ErrCapacity     = errors.New("address registry capacity or sequence exhausted")
 	ErrState        = errors.New("invalid or missing address registry state")
 )
@@ -60,10 +60,8 @@ type Config struct {
 }
 type Registration struct {
 	ID             uint64
-	Checkpoint     Point
-	HeaderRevision uint64
+	ScanStartBlock Point
 	RegisteredAt   Block
-	Disputed       bool
 }
 type Record struct {
 	RequestID    uint64
@@ -240,7 +238,7 @@ func readRecord(g getter, owner string) (*Record, error) {
 	}
 	if r.Registration != nil {
 		v := r.Registration
-		if v.ID == 0 || !validPoint(v.Checkpoint) || !validBlock(v.RegisteredAt) || v.RegisteredAt.Height < r.RequestedAt.Height {
+		if v.ID == 0 || !validPoint(v.ScanStartBlock) || !validBlock(v.RegisteredAt) || v.RegisteredAt.Height < r.RequestedAt.Height {
 			return nil, ErrState
 		}
 	}
@@ -400,7 +398,7 @@ func Finalize(s kv.Store, chain, signer string, id uint64, entry Entry, block Bl
 			return ErrConflict
 		}
 		m.Version++
-		out.Record.Registration = &Registration{ID: m.Version, Checkpoint: *head, HeaderRevision: revision, RegisteredAt: block}
+		out.Record.Registration = &Registration{ID: m.Version, ScanStartBlock: *head, RegisteredAt: block}
 		if e = put(w, key("record", entry.Recipient), out.Record); e != nil {
 			return e
 		}
@@ -441,45 +439,6 @@ func Records(s kv.Store) (out []Record, err error) {
 	return
 }
 
-// Reconcile is called in the same host transaction as header selection. Once
-// disputed, a binding cannot be cleared by a later fork or ordinary retry.
-func Reconcile(s kv.Store, canonical func(Point) (bool, error)) ([]Record, error) {
-	records, e := Records(s)
-	if e != nil {
-		return nil, e
-	}
-	var changed []Record
-	for _, v := range records {
-		if v.Registration == nil || v.Registration.Disputed {
-			continue
-		}
-		ok, e := canonical(v.Registration.Checkpoint)
-		if e != nil {
-			return nil, e
-		}
-		if !ok {
-			v.Registration.Disputed = true
-			changed = append(changed, v)
-		}
-	}
-	if len(changed) == 0 {
-		return nil, nil
-	}
-	e = s.Update(func(w kv.Writer) error {
-		for _, v := range changed {
-			old, e := readRecord(w, v.Entry.Recipient)
-			if e != nil || old == nil || old.RequestID != v.RequestID || old.Registration == nil || old.Registration.ID != v.Registration.ID {
-				return ErrState
-			}
-			old.Registration.Disputed = true
-			if e = put(w, key("record", v.Entry.Recipient), old); e != nil {
-				return e
-			}
-		}
-		return nil
-	})
-	return changed, e
-}
 func Export(s kv.Store) ([]byte, error) {
 	var x image
 	var digest []byte
@@ -625,7 +584,7 @@ func validateImage(x *image) error {
 		owners[v.Entry.Recipient] = true
 		ids[v.RequestID] = true
 		if r := v.Registration; r != nil {
-			if r.ID == 0 || r.ID > x.Version || regs[r.ID] || !validPoint(r.Checkpoint) || !validBlock(r.RegisteredAt) || r.RegisteredAt.Height < v.RequestedAt.Height {
+			if r.ID == 0 || r.ID > x.Version || regs[r.ID] || !validPoint(r.ScanStartBlock) || !validBlock(r.RegisteredAt) || r.RegisteredAt.Height < v.RequestedAt.Height {
 				return ErrState
 			}
 			regs[r.ID] = true

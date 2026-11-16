@@ -54,9 +54,19 @@ func (p Params) Validate() error {
 	if ip.Enabled && (!p.Enabled || !ep.Enabled) {
 		return errors.New("issuance requires enabled headers and evidence")
 	}
-	return ip.Validate()
+	if e := ip.Validate(); e != nil {
+		return e
+	}
+	wp := p.EffectiveWithdrawalParams()
+	if wp.Enabled && !ip.Enabled {
+		return errors.New("withdrawals require issuance")
+	}
+	return wp.Validate()
 }
 func (g GenesisState) Validate() error {
+	if len(g.WithdrawalSnapshot) > 128<<20 {
+		return errors.New("withdrawal snapshot exceeds 128 MiB")
+	}
 	if g.MigrateLegacyFacts && (len(g.IssuanceSnapshot) > 0 || !g.Params.EffectiveIssuanceParams().Enabled || g.Evidence == nil || len(g.Evidence.Snapshot) == 0) {
 		return errors.New("legacy fact migration requires enabled issuance, prior evidence and no replacement ledger")
 	}
@@ -78,6 +88,9 @@ func (g GenesisState) Validate() error {
 		}
 		if g.Registry.Config.Enabled && !g.Params.Enabled {
 			return errors.New("registry cannot enable a disabled header module")
+		}
+		if len(g.Registry.DerivedSnapshot) > 128<<20 {
+			return errors.New("derived address registry snapshot exceeds 128 MiB")
 		}
 		if len(g.Registry.Snapshot) > 1<<20 {
 			return errors.New("registry snapshot exceeds 1 MiB")
@@ -103,6 +116,18 @@ func (m MsgSubmitHeaders) ValidateBasic() error {
 	return nil
 }
 func RegisterCodec(cdc *codec.LegacyAmino) {
+	cdc.RegisterConcrete(&MsgAuthorizeWithdrawal{}, "naxa/btcbridge/authorize-withdrawal", nil)
+	cdc.RegisterConcrete(&MsgStartWithdrawalSignAttempt{}, "naxa/btcbridge/start-withdrawal-sign-attempt", nil)
+	cdc.RegisterConcrete(&MsgSubmitWithdrawalSignature{}, "naxa/btcbridge/submit-withdrawal-signature", nil)
+	cdc.RegisterConcrete(&MsgSettleWithdrawalPayment{}, "naxa/btcbridge/settle-withdrawal-payment", nil)
+	cdc.RegisterConcrete(&MsgConfigureWithdrawalParams{}, "naxa/btcbridge/configure-withdrawal-params", nil)
+	cdc.RegisterConcrete(&MsgRequestWithdrawal{}, "naxa/btcbridge/request-withdrawal", nil)
+	cdc.RegisterConcrete(&MsgProposeWithdrawalPlan{}, "naxa/btcbridge/propose-withdrawal-plan", nil)
+	cdc.RegisterConcrete(&MsgRevokeWithdrawalPlan{}, "naxa/btcbridge/revoke-withdrawal-plan", nil)
+	cdc.RegisterConcrete(&MsgCancelWithdrawal{}, "naxa/btcbridge/cancel-withdrawal", nil)
+
+	cdc.RegisterConcrete(&MsgConfigureTSSAddressPolicy{}, "naxa/btcbridge/configure-tss-address-policy", nil)
+	cdc.RegisterConcrete(&MsgFinalizeDerivedDepositAddress{}, "naxa/btcbridge/finalize-derived-deposit-address", nil)
 	cdc.RegisterConcrete(&MsgCreditDeposit{}, "naxa/btcbridge/credit-deposit", nil)
 	cdc.RegisterConcrete(&MsgSubmitHeaders{}, "naxa/btcbridge/submit-headers", nil)
 	cdc.RegisterConcrete(&MsgSubmitTxEvidence{}, "naxa/btcbridge/submit-tx-evidence", nil)

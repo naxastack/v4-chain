@@ -114,9 +114,12 @@ func NewSigningSession(m manifest.Manifest, local uint16, cfg *frost.Config, roo
 	if e != nil {
 		return nil, nil, out, e
 	}
-	_, paymentHash, e := bitcoin.ValidatePaymentRequest(m.Payment, out)
+	paymentHash, e := bitcoin.ValidateSigningPayment(m.Payment, out)
 	if e != nil || !bytes.Equal(paymentHash[:], m.MessageDigest) {
 		return nil, nil, out, tss.ErrConfig
+	}
+	if e = bitcoin.ValidatePaymentBinding(m.Payment, out, m.SessionID, rootID, m.OldEpoch, m.Old.RequiredSigners, m.Signers, m.Path); e != nil {
+		return nil, nil, out, e
 	}
 	localConfig, e := bitcoin.PrepareLocalSigner(cfg, plan, out)
 	if e != nil {

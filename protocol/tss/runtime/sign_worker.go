@@ -33,6 +33,17 @@ type SigningSummary struct {
 	MaxSDKStepMillis int64
 }
 
+// SigningStageError exposes only a fixed public stage. The underlying SDK or
+// transport error may contain sensitive material and is never formatted here.
+type SigningStageError struct {
+	stage string
+	cause error
+}
+
+func (e *SigningStageError) Error() string              { return "threshold signing failed at " + e.stage }
+func (e *SigningStageError) Unwrap() error              { return e.cause }
+func (e *SigningStageError) PublicSigningStage() string { return e.stage }
+
 type SigningWorker struct {
 	home, node   string
 	m            manifest.Manifest
@@ -41,6 +52,8 @@ type SigningWorker struct {
 	id           *store.Identity
 	started      atomic.Bool
 	testBoundary func(string) error
+	embedded     bool
+	signingGate  SigningGate
 }
 
 func NewSigningWorker(home, node string, m manifest.Manifest, root [32]byte) (*SigningWorker, error) {
@@ -81,11 +94,22 @@ func NewSigningWorker(home, node string, m manifest.Manifest, root [32]byte) (*S
 // durably before the native SDK may generate nonces. The public ready callback
 // is not a final successful resource/cleanup report.
 func (w *SigningWorker) Run(ctx context.Context, onReady func(SigningSummary) error) (summary SigningSummary, retErr error) {
+	stage := "preflight"
+	defer func() {
+		if retErr != nil {
+			retErr = &SigningStageError{stage: stage, cause: retErr}
+		}
+	}()
 	if e := ctx.Err(); e != nil {
 		return summary, e
 	}
 	if !w.started.CompareAndSwap(false, true) {
 		return summary, tss.ErrReplay
+	}
+	if w.signingGate != nil {
+		if e := w.signingGate(ctx, w.m, w.root); e != nil {
+			return summary, e
+		}
 	}
 	beforeFD, e := fdCount()
 	if e != nil {
@@ -144,9 +168,12 @@ func (w *SigningWorker) Run(ctx context.Context, onReady func(SigningSummary) er
 	if e != nil {
 		return summary, e
 	}
-	_, paymentHash, e := bitcoin.ValidatePaymentRequest(w.m.Payment, approvedOutput)
+	paymentHash, e := bitcoin.ValidateSigningPayment(w.m.Payment, approvedOutput)
 	if e != nil || !bytes.Equal(paymentHash[:], w.m.MessageDigest) {
 		return summary, tss.ErrConfig
+	}
+	if e = bitcoin.ValidatePaymentBinding(w.m.Payment, approvedOutput, w.m.SessionID, w.root, w.m.OldEpoch, w.m.Old.RequiredSigners, w.m.Signers, w.m.Path); e != nil {
+		return summary, e
 	}
 	hash, e := w.m.Digest()
 	if e != nil {
@@ -168,6 +195,11 @@ func (w *SigningWorker) Run(ctx context.Context, onReady func(SigningSummary) er
 	}
 	if e = j.ReserveSession(w.m.SessionID, hash); e != nil {
 		return summary, e
+	}
+	if w.signingGate != nil {
+		if e = w.signingGate(ctx, w.m, w.root); e != nil {
+			return summary, e
+		}
 	}
 	if e = keys.ReserveSign(w.root, w.m.OldEpoch, w.m.SessionID, hash); e != nil {
 		return summary, e
@@ -253,7 +285,7 @@ func (w *SigningWorker) Run(ctx context.Context, onReady func(SigningSummary) er
 		for {
 			public.AfterFD, e = fdCount()
 			public.GoroutinesAfter = runtime.NumGoroutine()
-			if e != nil || public.AfterFD <= beforeFD && public.GoroutinesAfter <= beforeG || closeCtx.Err() != nil {
+			if e != nil || w.embedded || public.AfterFD <= beforeFD && public.GoroutinesAfter <= beforeG || closeCtx.Err() != nil {
 				break
 			}
 			time.Sleep(10 * time.Millisecond)
@@ -270,7 +302,7 @@ func (w *SigningWorker) Run(ctx context.Context, onReady func(SigningSummary) er
 				retErr = errors.Join(retErr, tss.ErrResource)
 			}
 		}
-		if public.AfterFD > beforeFD || public.GoroutinesAfter > beforeG || public.OwnedTasksAfter != 0 || public.PeakRSSBytes > 256<<20 || public.CloseMillis > int64(w.m.Limits.CloseMS) {
+		if processBudgetExceeded(w.embedded, public.AfterFD, beforeFD, public.GoroutinesAfter, beforeG, public.PeakRSSBytes) || ownedBudgetExceeded(int(public.OwnedTasksAfter), public.ConnectionsReady, public.StreamsReady, public.CloseMillis, int64(w.m.Limits.CloseMS)) {
 			retErr = errors.Join(retErr, tss.ErrResource)
 		}
 		if retErr == nil {
@@ -328,10 +360,17 @@ func (w *SigningWorker) Run(ctx context.Context, onReady func(SigningSummary) er
 		}
 		return nil
 	}
+	stage = "transport_dial"
 	if e = host.DialPeers(ctx); e != nil {
 		return summary, e
 	}
 	start := time.Now()
+	if w.signingGate != nil {
+		if e = w.signingGate(ctx, w.m, w.root); e != nil {
+			return summary, e
+		}
+	}
+	stage = "sdk_create"
 	bridge, e = adapter.NewSigningBridge(w.m, w.local, w.id, j, next, cfg, w.root)
 	cfg = nil
 	if e != nil {
@@ -341,8 +380,12 @@ func (w *SigningWorker) Run(ctx context.Context, onReady func(SigningSummary) er
 		return summary, e
 	}
 	sdkOutput := bridge.Driver().Outgoing()
+	computed := false
+	completedPeers := map[uint16][]byte{}
+	const signingCompletePhase uint16 = 65535
 	for {
-		if sdkOutput == nil && !ready && pending == 0 {
+		if sdkOutput == nil && !computed && pending == 0 {
+			stage = "sdk_result"
 			start = time.Now()
 			sig, out, err := bridge.Driver().SigningResult()
 			if e = checkStep(start); e != nil {
@@ -352,35 +395,58 @@ func (w *SigningWorker) Run(ctx context.Context, onReady func(SigningSummary) er
 				return summary, err
 			}
 			if err == nil {
-				if e = boundary("result-before-terminal"); e != nil {
+				signature, output = sig, out
+				computed = true
+				// Computing the signature locally does not imply that peers
+				// finished sending their final SDK messages. Exchange a signed,
+				// manifest-bound public result before releasing the listener.
+				frame, err := wire.NewFrame(w.m, wire.Echo, w.local, 0, signingCompletePhase, next(), sig, w.id)
+				if err != nil {
+					return summary, err
+				}
+				if e = enqueue([]wire.Frame{frame}); e != nil {
 					return summary, e
 				}
-				if e = keys.FinishSign(w.root, w.m.SessionID, true); e != nil {
-					return summary, e
-				}
-				reserved = false
-				signature = sig
-				output = out
-				public.Status = "ready"
-				public.GoroutinesReady = runtime.NumGoroutine()
-				public.ReadyFD, e = fdCount()
-				if e != nil {
-					return summary, e
-				}
-				public.ConnectionsReady, public.StreamsReady = host.NetworkCounts()
-				if public.GoroutinesReady > 256 || public.ConnectionsReady > 20 || public.StreamsReady > 40 {
-					return summary, tss.ErrResource
-				}
-				if onReady != nil {
-					if e = onReady(SigningSummary{Resources: public, RootID: w.root, Epoch: w.m.OldEpoch, Output: out, Signature: bytes.Clone(sig), MaxSDKStepMillis: maxStep}); e != nil {
-						return summary, tss.ErrIO
-					}
-				}
-				ready = true
 			}
+		}
+		if computed && !ready && pending == 0 && len(completedPeers)+1 == len(w.m.Participants) {
+			stage = "signing_complete"
+			for _, sig := range completedPeers {
+				if !bytes.Equal(sig, signature) {
+					return summary, tss.ErrConflict
+				}
+			}
+			stage = "transport_flush"
+			if e = host.WaitIdle(ctx); e != nil {
+				return summary, e
+			}
+			if e = boundary("result-before-terminal"); e != nil {
+				return summary, e
+			}
+			if e = keys.FinishSign(w.root, w.m.SessionID, true); e != nil {
+				return summary, e
+			}
+			reserved = false
+			public.Status = "ready"
+			public.GoroutinesReady = runtime.NumGoroutine()
+			public.ReadyFD, e = fdCount()
+			if e != nil {
+				return summary, e
+			}
+			public.ConnectionsReady, public.StreamsReady = host.NetworkCounts()
+			if (!w.embedded && public.GoroutinesReady > 256) || public.ConnectionsReady > 20 || public.StreamsReady > 40 {
+				return summary, tss.ErrResource
+			}
+			if onReady != nil {
+				if e = onReady(SigningSummary{Resources: public, RootID: w.root, Epoch: w.m.OldEpoch, Output: output, Signature: bytes.Clone(signature), MaxSDKStepMillis: maxStep}); e != nil {
+					return summary, tss.ErrIO
+				}
+			}
+			ready = true
 		}
 		select {
 		case <-ctx.Done():
+			stage = "context_wait"
 			if ready && errors.Is(ctx.Err(), context.Canceled) {
 				select {
 				case err := <-host.Errors():
@@ -391,13 +457,16 @@ func (w *SigningWorker) Run(ctx context.Context, onReady func(SigningSummary) er
 			}
 			return summary, ctx.Err()
 		case err := <-host.Errors():
+			stage = "transport_receive"
 			return summary, err
 		case err := <-results:
+			stage = "transport_send"
 			pending--
 			if err != nil {
 				return summary, err
 			}
 		case msg, ok := <-sdkOutput:
+			stage = "sdk_outgoing"
 			if !ok {
 				bridge.Driver().OutputClosed()
 				sdkOutput = nil
@@ -418,6 +487,18 @@ func (w *SigningWorker) Run(ctx context.Context, onReady func(SigningSummary) er
 				return summary, e
 			}
 		case f := <-sub.Messages():
+			if f.Header.Phase == signingCompletePhase {
+				stage = "signing_complete"
+				if f.Header.Kind != wire.Echo || f.Header.RecipientSlot != 0 || len(f.Payload) != 64 {
+					return summary, tss.ErrProtocol
+				}
+				if old, ok := completedPeers[f.Header.SenderSlot]; ok && !bytes.Equal(old, f.Payload) {
+					return summary, tss.ErrConflict
+				}
+				completedPeers[f.Header.SenderSlot] = bytes.Clone(f.Payload)
+				continue
+			}
+			stage = "sdk_receive"
 			start = time.Now()
 			frames, err := bridge.Receive(f)
 			if err != nil {

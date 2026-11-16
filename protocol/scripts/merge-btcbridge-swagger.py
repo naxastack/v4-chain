@@ -11,9 +11,9 @@ old = yaml.safe_load(text)
 new = json.loads(incoming.read_text())
 # Only our generated namespace is replaceable. Keep every other schema byte
 # and model, and fail rather than overwriting unrelated conflicts.
-for section, prefix in (("paths", "/naxa/btcbridge/v1/"), ("definitions", "dydxprotocol.btcbridge.")):
+for section, prefixes in (("paths", ("/naxa/btcbridge/v1/", "/naxa/btcbridge/v2/")), ("definitions", ("dydxprotocol.btcbridge.", "dydxprotocol.btcregistry."))):
     for key in list(old.get(section, {})):
-        if not key.startswith(prefix):
+        if not key.startswith(prefixes):
             continue
         match = re.search(r"^  " + re.escape(key) + r":\s*$", text, re.MULTILINE)
         if match is None:

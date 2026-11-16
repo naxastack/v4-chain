@@ -94,7 +94,7 @@ func derivePath(root PublicRoot, path []uint32, inject func([]byte) []byte) (Der
 		return plan, e
 	}
 	c := root.ChainCode
-	for _, index := range path {
+	for depth, index := range path {
 		if index >= 1<<31 {
 			return DerivationPlan{}, errors.New("hardened path unsupported")
 		}
@@ -116,11 +116,11 @@ func derivePath(root PublicRoot, path []uint32, inject func([]byte) []byte) (Der
 		}
 		u, e := strictScalar(raw[:32])
 		if e != nil {
-			return DerivationPlan{}, e
+			return DerivationPlan{}, &DerivationError{Step: depth, Kind: ErrInvalidChild}
 		}
 		next := k.Add(u.ActOnBase())
 		if next.IsIdentity() {
-			return DerivationPlan{}, errors.New("invalid child")
+			return DerivationPlan{}, &DerivationError{Step: depth, Kind: ErrInvalidChild}
 		}
 		step := ChildStep{}
 		copy(step.Offset[:], raw[:32])
@@ -152,12 +152,15 @@ func buildOutput(plan DerivationPlan, inject func([]byte) []byte) (OutputPlan, e
 	}
 	tau, e := strictScalar(raw)
 	if e != nil {
-		return out, e
+		if len(raw) != 32 {
+			return out, errInvalid
+		}
+		return out, &DerivationError{Step: len(plan.Path), Kind: ErrInvalidOutputTweak}
 	}
 	copy(out.Tweak[:], raw)
 	q := p.Add(tau.ActOnBase()).(*curve.Secp256k1Point)
 	if q.IsIdentity() {
-		return out, errors.New("invalid output point")
+		return out, &DerivationError{Step: len(plan.Path), Kind: ErrInvalidOutputTweak}
 	}
 	out.OutputOdd = !q.HasEvenY()
 	copy(out.Key[:], q.XBytes())

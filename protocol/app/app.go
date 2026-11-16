@@ -15,7 +15,10 @@ import (
 	"time"
 
 	"github.com/dydxprotocol/v4-chain/bitcoin-observer/noderuntime"
+	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/broadcast"
 	bitcoinconfig "github.com/dydxprotocol/v4-chain/protocol/daemons/bitcoin"
+	tssnode "github.com/dydxprotocol/v4-chain/protocol/daemons/tss"
+	"github.com/dydxprotocol/v4-chain/protocol/tss/authorization"
 
 	custommodule "github.com/dydxprotocol/v4-chain/protocol/app/module"
 
@@ -372,6 +375,12 @@ type App struct {
 	// can correctly operate.
 	startDaemons         func()
 	startBitcoinObserver func()
+	startTSS             func()
+	tssRuntime           *tssnode.Runtime
+	tssSigningBroker     *authorization.Broker
+	paymentBroker        *broadcast.Broker
+	paymentBroadcast     *bitcoinconfig.BroadcastRuntime
+	tssCancel            context.CancelFunc
 	bitcoinObserver      *noderuntime.Runtime
 	bitcoinCancel        context.CancelFunc
 	nodeCloseOnce        sync.Once
@@ -541,6 +550,7 @@ func New(
 		logger.Info("BTC_OBSERVER_STATE", "pid", os.Getpid(), "phase", v.Phase,
 			"height", v.Height, "hash", v.Hash, "headers", v.Headers, "filters", v.Filters,
 			"registry_height", v.RegistryHeight, "registry_version", v.RegistryVersion,
+			"registry_format", v.RegistryFormat, "registry_revision", v.RegistryRevision,
 			"events", v.Events, "matched", v.Matched, "evidence", v.Evidence,
 			"indexed_next", v.IndexedNext, "covered_facts", v.Covered, "assembled_candidates", v.Assembled,
 			"header_publication_next", v.HeaderPublicationNext,
@@ -549,6 +559,14 @@ func New(
 	})
 	if bitcoinErr != nil {
 		panic(bitcoinErr)
+	}
+	if err := app.bitcoinObserver.SetRegistryAddressCodec(func(raw []byte) (string, error) {
+		if err := sdk.VerifyAddressFormat(raw); err != nil {
+			return "", err
+		}
+		return sdk.AccAddress(raw).String(), nil
+	}); err != nil {
+		panic(err)
 	}
 	nodeCtx, bitcoinCancel := context.WithCancel(context.Background())
 	app.bitcoinCancel = bitcoinCancel
@@ -559,6 +577,23 @@ func New(
 		}
 	}
 	app.initOracleMetrics(appOpts)
+	tssCfg, tssErr := tssnode.ConfigFromOptions(appOpts, app.ChainID())
+	if tssErr != nil {
+		panic(tssErr)
+	}
+	app.tssRuntime, tssErr = tssnode.New(tssCfg, func(v tssnode.Snapshot) {
+		logger.Info("TSS_STATE", "pid", os.Getpid(), "phase", v.Phase, "discovered", v.Discovered, "failed", v.Error, "signing_phase", v.SigningPhase)
+	})
+	if tssErr != nil {
+		panic(tssErr)
+	}
+	tssCtx, tssCancel := context.WithCancel(context.Background())
+	app.tssCancel = tssCancel
+	app.startTSS = func() {
+		if err := app.tssRuntime.Start(tssCtx); err != nil {
+			logger.Error("TSS_START_FAILED", "error", err)
+		}
+	}
 
 	app.ParamsKeeper = initParamsKeeper(appCodec, cdc, keys[paramstypes.StoreKey], tkeys[paramstypes.TStoreKey])
 
@@ -1182,7 +1217,7 @@ func New(
 		},
 	)
 	accountplusModule := accountplusmodule.NewAppModule(appCodec, app.AccountPlusKeeper)
-	app.BtcBridgeKeeper = btcbridgekeeper.NewKeeper(keys[btcbridgetypes.StoreKey]).WithIssuance(app.AssetsKeeper, btcIssuerBank)
+	app.BtcBridgeKeeper = btcbridgekeeper.NewKeeper(keys[btcbridgetypes.StoreKey]).WithIssuance(app.AssetsKeeper, btcIssuerBank).WithRedemption(btcIssuerBank).WithTSSAuthority(lib.GovModuleAddress.String()).WithTSSTaskVerifier(btcbridgekeeper.VerifyTSSManifest)
 	btcbridgeModule := btcbridgemodule.NewAppModule(app.BtcBridgeKeeper)
 
 	clobFlags := clobflags.GetClobFlagValuesFromOptions(appOpts)
@@ -1657,7 +1692,16 @@ func New(
 			tmos.Exit(err.Error())
 		}
 	}
+	if tssCfg.SigningEnabled {
+		app.tssSigningBroker = authorization.NewBroker(app.ChainID(), tssCfg.GenesisID)
+		if err := app.tssRuntime.BindSigningStateReader(app.tssSigningBroker); err != nil {
+			panic(err)
+		}
+	}
 	app.initializeRateLimiters()
+	if err := app.initBitcoinBroadcast(appOpts); err != nil {
+		panic(err)
+	}
 
 	// Report out app version and git commit. This will be run when validators restart.
 	version := version.NewInfo()
@@ -2012,6 +2056,7 @@ func (app *App) getSubspace(moduleName string) paramstypes.Subspace {
 // RegisterAPIRoutes registers all application module routes with the provided
 // API server.
 func (app *App) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIConfig) {
+	apiSvr.Router.HandleFunc("/naxa/btc-withdrawal-broadcast/status", app.serveBitcoinBroadcastStatus).Methods("GET")
 	clientCtx := apiSvr.ClientCtx
 
 	// Register new tx routes from grpc-gateway.
@@ -2037,6 +2082,9 @@ func (app *App) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIConfig
 	// Now that the API server has been configured, start the daemons.
 	app.startDaemons()
 	app.startBitcoinObserver()
+	if app.startTSS != nil {
+		app.startTSS()
+	}
 }
 
 // RegisterTxService implements the Application.RegisterTxService method.
@@ -2126,6 +2174,20 @@ func (app *App) setAnteHandler(txConfig client.TxConfig) {
 // Close invokes an ordered shutdown of routines.
 func (app *App) Close() error {
 	app.nodeCloseOnce.Do(func() {
+		if app.paymentBroker != nil {
+			app.paymentBroker.Close()
+		}
+		broadcastErr := app.paymentBroadcast.Close()
+		if app.tssCancel != nil {
+			app.tssCancel()
+		}
+		var tssErr error
+		if app.tssSigningBroker != nil {
+			app.tssSigningBroker.Close()
+		}
+		if app.tssRuntime != nil {
+			tssErr = app.tssRuntime.Close()
+		}
 		if app.bitcoinCancel != nil {
 			app.bitcoinCancel()
 		}
@@ -2139,7 +2201,7 @@ func (app *App) Close() error {
 		if app.oraclePrometheusServer != nil {
 			app.oraclePrometheusServer.Close()
 		}
-		app.nodeCloseErr = errors.Join(btcErr, baseErr, app.closeOnce())
+		app.nodeCloseErr = errors.Join(broadcastErr, tssErr, btcErr, baseErr, app.closeOnce())
 	})
 	return app.nodeCloseErr
 }

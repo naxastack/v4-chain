@@ -93,7 +93,7 @@ func TestMalformedSnapshotsAndDisabledRegistry(t *testing.T) {
 			case "binding":
 				x.Records[0].Entry.Script = c.Entries[1].Script
 			case "checkpoint":
-				x.Records[0].Registration.Checkpoint.Hash = nil
+				x.Records[0].Registration.ScanStartBlock.Hash = nil
 			case "registration-id":
 				x.Records[0].Registration.ID = 2
 			case "duplicate-record":

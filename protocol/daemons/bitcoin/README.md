@@ -1,5 +1,27 @@
 # Embedded Bitcoin node configuration
 
+## Local registry installation budgets
+
+`--btc-observer-registry-max-rows` defaults to 100000 and
+`--btc-observer-registry-max-bytes` defaults to 134217728. These bound the local
+installed index, staging rows and pinned versions, not the number of addresses
+the chain permits. They must fit the node's existing total observer store
+budget (250000 records/512 MiB in the current isolated configuration).
+
+The complete verified address view resides in the DB. The positive LRU cache
+contains at most 64 entries/1 MiB; a miss queries the pinned DB view. Installation
+uses bounded pages and atomic cursors. Budget exhaustion reports
+`waiting_registry_budget`, retains completed state and does not publish a
+partially installed view as complete. Restart with sufficient registry budget
+can resume. Missing historical scan material is a distinct waiting condition.
+
+A local registry budget failure does not invalidate Bitcoin admission by
+itself: the runtime still refreshes admission against the authenticated Bitcoin
+source. Actual Bitcoin source failures retain their normal invalidation and
+shutdown/recovery behavior. Corrupted scheduler counters remain corruption,
+not a retryable budget condition. The fixed chain address capacity is separate
+from these operational storage limits.
+
 The node still requires only `dydxprotocold`. BTC workers are independent Go
 packages inside that process. No helper, sidecar, wallet or Bitcoin RPC credential
 is configured. This is an explicit regtest-only, read-only single-block T01 task,

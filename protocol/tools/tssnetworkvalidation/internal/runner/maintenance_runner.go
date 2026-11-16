@@ -336,6 +336,9 @@ func runMaintenanceValidation(ctx context.Context, binary, parent, scenario stri
 		steps = []step{{[]int{0, 1, 2, 3}, 3, false}, {[]int{0, 1, 2}, 2, false}}
 	case "threshold-same":
 		steps = []step{{[]int{0, 1, 2}, 3, false}, {[]int{0, 1, 2}, 2, false}}
+	case "continuous-rejoin":
+		initialN = 4
+		steps = []step{{[]int{0, 1, 2, 3}, 2, true}, {[]int{0, 1, 2}, 2, false}, {[]int{0, 1, 3}, 2, false}, {[]int{0, 1, 2, 3}, 3, false}, {[]int{0, 1, 2}, 2, false}}
 	default:
 		return report, tss.ErrConfig
 	}

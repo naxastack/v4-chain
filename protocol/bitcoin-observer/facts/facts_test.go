@@ -68,7 +68,7 @@ func setup(t *testing.T) *fixture {
 	g := chaincfg.RegressionNetParams.GenesisHash
 	s1 := append([]byte{0, 20}, bytes.Repeat([]byte{1}, 20)...)
 	s2 := append([]byte{0, 20}, bytes.Repeat([]byte{2}, 20)...)
-	p := registry.Page{Snapshot: registry.Ref{ChainID: "naxa-test", Network: "regtest", Genesis: g[:], Height: 1, BlockID: bytes.Repeat([]byte{1}, 32), Version: 1, Digest: bytes.Repeat([]byte{2}, 32), ControlDigest: registry.Digest(g[:], [][]byte{s1, s2})}, Controls: [][]byte{s1, s2}, Addresses: []registry.Address{{ID: 1, Recipient: "alice", Script: s1, Status: "Registered", Checkpoint: registry.Point{Hash: g[:]}}}, Anchor: registry.Point{Hash: g[:]}, Total: 1}
+	p := registry.Page{Snapshot: registry.Ref{ChainID: "naxa-test", Network: "regtest", Genesis: g[:], Height: 1, BlockID: bytes.Repeat([]byte{1}, 32), Version: 1, Digest: bytes.Repeat([]byte{2}, 32), ControlDigest: registry.Digest(g[:], [][]byte{s1, s2})}, Controls: [][]byte{s1, s2}, Addresses: []registry.Address{{ID: 1, Recipient: "alice", Script: s1, Status: "Registered", ScanStartBlock: registry.Point{Hash: g[:]}}}, Anchor: registry.Point{Hash: g[:]}, Total: 1}
 	f.index, e = registry.NewIndex("naxa-test", p)
 	if e != nil {
 		t.Fatal(e)
@@ -186,5 +186,33 @@ func TestForgedEventOrProofRollsBack(t *testing.T) {
 				t.Fatal(seen, e)
 			}
 		})
+	}
+}
+
+// Both admitted custody script forms must survive durable identity recording.
+// This does not relax the full block/proof checks performed by Stage.
+func TestIdentityAcceptsP2TRAndPreservesImmutableBinding(t *testing.T) {
+	f := setup(t)
+	g := *chaincfg.RegressionNetParams.GenesisHash
+	op := wire.OutPoint{Hash: chainhash.Hash{7}, Index: 2}
+	script := append([]byte{0x51, 32}, bytes.Repeat([]byte{3}, 32)...)
+	if _, e := f.db.Update(revision(t, f.db), func(tx *store.Tx) error { return stageIdentity(tx, g, op, script, 17000) }); e != nil {
+		t.Fatal("P2TR identity rejected", e)
+	}
+	if _, e := f.db.Update(revision(t, f.db), func(tx *store.Tx) error { return stageIdentity(tx, g, op, script, 17000) }); e != nil {
+		t.Fatal("same identity not idempotent", e)
+	}
+	before := revision(t, f.db)
+	if _, e := f.db.Update(before, func(tx *store.Tx) error { return stageIdentity(tx, g, op, script, 17001) }); e == nil {
+		t.Fatal("changed amount accepted")
+	}
+	if revision(t, f.db) != before {
+		t.Fatal("failed identity changed revision")
+	}
+	for i, bad := range [][]byte{nil, {0x51, 32}, append([]byte{0x52, 32}, script[2:]...), append([]byte{0x51, 31}, script[2:]...)} {
+		key := wire.OutPoint{Hash: chainhash.Hash{8}, Index: uint32(i)}
+		if _, e := f.db.Update(revision(t, f.db), func(tx *store.Tx) error { return stageIdentity(tx, g, key, bad, 1) }); e == nil {
+			t.Fatal("malformed script admitted", i)
+		}
 	}
 }

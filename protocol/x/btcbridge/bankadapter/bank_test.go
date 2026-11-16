@@ -41,7 +41,7 @@ func TestModuleServiceHasNoMintOrBurnEndpoint(t *testing.T) {
 	}
 }
 
-func adapterFixture(t *testing.T) (sdk.Context, bankkeeper.Keeper, *Issuer) {
+func adapterFixture(t *testing.T) (sdk.Context, bankkeeper.Keeper, *Issuer, bankkeeper.BaseKeeper) {
 	t.Helper()
 	db := dbm.NewMemDB()
 	t.Cleanup(func() { _ = db.Close() })
@@ -59,7 +59,7 @@ func adapterFixture(t *testing.T) (sdk.Context, bankkeeper.Keeper, *Issuer) {
 	cdc := codec.NewProtoCodec(reg)
 	authority := authtypes.NewModuleAddress("gov").String()
 	prefix := sdk.GetConfig().GetBech32AccountAddrPrefix()
-	account := authkeeper.NewAccountKeeper(cdc, runtime.NewKVStoreService(ak), authtypes.ProtoBaseAccount, map[string][]string{types.ModuleName: {authtypes.Minter}, "bridge": {authtypes.Minter}, "transfer": {authtypes.Minter, authtypes.Burner}}, addresscodec.NewBech32Codec(prefix), prefix, authority)
+	account := authkeeper.NewAccountKeeper(cdc, runtime.NewKVStoreService(ak), authtypes.ProtoBaseAccount, map[string][]string{types.ModuleName: {authtypes.Minter, authtypes.Burner}, "bridge": {authtypes.Minter}, "transfer": {authtypes.Minter, authtypes.Burner}}, addresscodec.NewBech32Codec(prefix), prefix, authority)
 	base := bankkeeper.NewBaseKeeper(cdc, runtime.NewKVStoreService(bk), account, map[string]bool{}, authority, log.NewNopLogger())
 	general, issuer := New(base, ck)
 	// Service registration/migration needs the concrete SDK type, but even
@@ -81,10 +81,10 @@ func adapterFixture(t *testing.T) (sdk.Context, bankkeeper.Keeper, *Issuer) {
 	if e := moduleInterface.MintCoins(ctx, "bridge", sdk.NewCoins(sdk.NewInt64Coin(issuance.RestrictedDenom, 1))); e == nil {
 		t.Fatal("module migration copy allowed BTC mint")
 	}
-	return ctx, general, issuer
+	return ctx, general, issuer, base
 }
 func TestRestrictedMintBurnAndPrivateCredit(t *testing.T) {
-	ctx, general, issuer := adapterFixture(t)
+	ctx, general, issuer, _ := adapterFixture(t)
 	coin := sdk.NewCoins(sdk.NewInt64Coin(issuance.RestrictedDenom, 1000))
 	for _, name := range []string{"bridge", "transfer", types.ModuleName} {
 		if e := general.MintCoins(ctx, name, coin); e == nil {
@@ -137,7 +137,7 @@ func TestRestrictedMintBurnAndPrivateCredit(t *testing.T) {
 	}
 }
 func TestBindingMetadata(t *testing.T) {
-	ctx, general, issuer := adapterFixture(t)
+	ctx, general, issuer, _ := adapterFixture(t)
 	b := issuance.TestConfig().Binding
 	if e := issuer.ValidateBinding(ctx, b); e == nil {
 		t.Fatal("missing metadata accepted")
@@ -145,5 +145,27 @@ func TestBindingMetadata(t *testing.T) {
 	general.SetDenomMetaData(ctx, banktypes.Metadata{Base: b.Denom, Display: "tbtc", DenomUnits: []*banktypes.DenomUnit{{Denom: b.Denom, Exponent: 0}, {Denom: "tbtc", Exponent: 8}}})
 	if e := issuer.ValidateBinding(ctx, b); e != nil {
 		t.Fatal(e)
+	}
+}
+func TestSettlementBurnIsMarkedAndExact(t *testing.T) {
+	ctx, general, issuer, base := adapterFixture(t)
+	coin := sdk.NewCoins(sdk.NewInt64Coin(issuance.RestrictedDenom, 6000))
+	if e := general.BurnCoins(ctx, types.ModuleName, coin); e == nil {
+		t.Fatal("public burn accepted naxabtc")
+	}
+	if e := issuer.BurnLockedWithdrawal(ctx, 6000); e == nil {
+		t.Fatal("unmarked burn accepted")
+	}
+	if e := base.MintCoins(ctx, types.ModuleName, coin); e != nil {
+		t.Fatal(e)
+	}
+	if e := issuer.BurnLockedWithdrawal(types.ContextWithSettlementBurn(ctx, 1000), 6000); e == nil {
+		t.Fatal("mismatched burn amount accepted")
+	}
+	if e := issuer.BurnLockedWithdrawal(types.ContextWithSettlementBurn(ctx, 6000), 6000); e != nil {
+		t.Fatal(e)
+	}
+	if n, e := issuer.SupplySat(ctx); e != nil || n != 0 {
+		t.Fatal(n, e)
 	}
 }

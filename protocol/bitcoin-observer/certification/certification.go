@@ -29,6 +29,8 @@ import (
 var ErrState = errors.New("invalid or incomplete candidate stream")
 
 type Worker struct {
+	LegacyPage *registry.Page
+	Target     *registry.Point
 	// EvidenceOnly is the current node policy; legacy assembly is audit-only.
 	EvidenceOnly             bool
 	DB                       *store.Store
@@ -314,11 +316,25 @@ func (v *Worker) Step(ctx context.Context) (Progress, error) {
 	if e := v.DB.View(func(r store.View) error { revision = r.Revision; return safety.Check(r) }); e != nil {
 		return Progress{}, e
 	}
-	saved, e := registry.ReadSnapshot(v.DB, v.Chain)
-	if e != nil {
-		return Progress{}, e
+	var page registry.Page
+	if v.LegacyPage != nil {
+		if !v.EvidenceOnly {
+			return Progress{}, store.ErrConfig
+		}
+		page = *v.LegacyPage
+	} else {
+		saved, err := registry.ReadSnapshot(v.DB, v.Chain)
+		if err != nil {
+			return Progress{}, err
+		}
+		page = saved.Page
 	}
-	page := saved.Page
+	if page.V2 != nil {
+		return Progress{}, ErrState
+	}
+	if v.Target != nil {
+		page.Tip = registry.Point{Height: v.Target.Height, Hash: bytes.Clone(v.Target.Hash)}
+	}
 	if page.Anchor.Height != 0 || !bytes.Equal(page.Anchor.Hash, g[:]) || page.Tip.Height >= history.MaxBlocks {
 		return Progress{}, store.ErrConfig
 	}
@@ -546,4 +562,34 @@ func (v *Worker) Step(ctx context.Context) (Progress, error) {
 		return Progress{}, e
 	}
 	return Progress{Stream: stream, NextHeight: state.NextHeight, Scope: scopeID, Done: state.NextHeight > page.Tip.Height}, nil
+}
+
+// RetireLegacyWork preserves the final original watermark/job for audit while
+// removing the active legacy pointer after migrated evidence work finishes.
+func RetireLegacyWork(tx *store.Tx) error {
+	raw, e := tx.Get(activeKey)
+	if e != nil || raw == nil {
+		return e
+	}
+	if len(raw) != 32 {
+		return ErrState
+	}
+	var id [32]byte
+	copy(id[:], raw)
+	body, e := tx.Get(jobKey(id))
+	if e != nil {
+		return e
+	}
+	var state job
+	if e = decode(body, &state); e != nil {
+		return e
+	}
+	if state.Format != 1 || digest("naxa/btc/phase1/scope/v1", state.FirstScope) != id {
+		return ErrState
+	}
+	state.Superseded = true
+	if e = put(tx, jobKey(id), state); e != nil {
+		return e
+	}
+	return tx.Delete(activeKey)
 }

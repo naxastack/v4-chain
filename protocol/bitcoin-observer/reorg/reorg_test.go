@@ -144,7 +144,7 @@ func setup(t *testing.T) *fixture {
 	old := child(b1.BlockHash(), 2, spend)
 	alternate := child(b1.BlockHash(), 3, spend)
 	oldHash := old.BlockHash()
-	p := registry.Page{Snapshot: registry.Ref{ChainID: "naxa-test", Network: "regtest", Genesis: g[:], Height: 1, BlockID: bytes.Repeat([]byte{1}, 32), Version: 1, Digest: bytes.Repeat([]byte{2}, 32), ControlDigest: registry.Digest(g[:], [][]byte{s1, s2})}, Controls: [][]byte{s1, s2}, Addresses: []registry.Address{{ID: 1, Recipient: "alice", Script: s1, Status: "Registered", Checkpoint: registry.Point{Hash: g[:]}}}, Anchor: registry.Point{Hash: g[:]}, Tip: registry.Point{Height: 2, Hash: oldHash[:]}, Total: 1}
+	p := registry.Page{Snapshot: registry.Ref{ChainID: "naxa-test", Network: "regtest", Genesis: g[:], Height: 1, BlockID: bytes.Repeat([]byte{1}, 32), Version: 1, Digest: bytes.Repeat([]byte{2}, 32), ControlDigest: registry.Digest(g[:], [][]byte{s1, s2})}, Controls: [][]byte{s1, s2}, Addresses: []registry.Address{{ID: 1, Recipient: "alice", Script: s1, Status: "Registered", ScanStartBlock: registry.Point{Hash: g[:]}}}, Anchor: registry.Point{Hash: g[:]}, Tip: registry.Point{Height: 2, Hash: oldHash[:]}, Total: 1}
 	if _, e = registry.InstallSnapshot(db, 0, "naxa-test", p); e != nil {
 		t.Fatal(e)
 	}

@@ -133,3 +133,7 @@ require (
 	google.golang.org/protobuf v1.36.5 // indirect
 	lukechampine.com/blake3 v1.4.0 // indirect
 )
+
+require github.com/dydxprotocol/v4-chain/protocol/bitcoin v0.0.0
+
+replace github.com/dydxprotocol/v4-chain/protocol/bitcoin => ../bitcoin

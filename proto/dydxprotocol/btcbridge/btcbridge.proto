@@ -4,6 +4,7 @@ package dydxprotocol.btcbridge;
 option go_package = "github.com/dydxprotocol/v4-chain/protocol/x/btcbridge/types";
 
 import "gogoproto/gogo.proto";
+import "dydxprotocol/btcregistry/registry.proto";
 import "cosmos/msg/v1/msg.proto";
 import "google/api/annotations.proto";
 import "amino/amino.proto";
@@ -20,6 +21,7 @@ message Params {
   EvidenceParams evidence = 7;
   AdmissionParams admission = 8;
   IssuanceParams issuance = 9;
+  WithdrawalParams withdrawal = 10;
 }
 // IssuanceParams bind the isolated test asset and finite issuance limits.
 message IssuanceParams {
@@ -140,18 +142,129 @@ message GenesisState {
   EvidenceGenesis evidence = 4;
   bytes issuance_snapshot = 5;
   bool migrate_legacy_facts = 6;
+  TSSGenesis tss = 7;
+  bytes withdrawal_snapshot = 8;
 }
+
+// TSS public state never includes a scalar, nonce or encrypted local share.
+message TSSCommittee {
+  uint64 version = 1;
+  bytes wallet_id = 2;
+  bytes bitcoin_genesis = 3;
+  string algorithm = 4;
+  repeated TSSMember members = 5 [(gogoproto.nullable) = false];
+  uint32 required_signers = 6;
+  uint64 epoch = 7;
+  bytes root_id = 8;
+  string status = 9;
+}
+message TSSMember {
+  string node_id = 1;
+  uint32 slot = 2;
+  string peer_id = 3;
+  bytes identity_public = 4;
+  bytes dkg_auth_public = 5;
+  repeated string addresses = 6;
+  // Identity signature over the network/node-bound DKG authentication key.
+  bytes dkg_auth_signature = 7;
+}
+message TSSCeremony {
+  bytes task_id = 1;
+  uint64 sequence = 2;
+  uint64 attempt = 3;
+  bytes session_id = 4;
+  bytes wallet_id = 5;
+  string operation = 6;
+  uint64 old_version = 7;
+  TSSCommittee next = 8;
+  bytes manifest = 9;
+  uint64 valid_from_height = 10;
+  uint64 valid_until_height = 11;
+  string status = 12;
+  bytes activation_certificate = 13;
+  bytes prior_task_id = 14;
+  uint64 recovery_from_height = 15;
+  uint64 recovery_until_height = 16;
+  bytes recovery_certificate = 17;
+  string recovery_prior_status = 18;
+}
+message TSSGenesis {
+  repeated TSSCommittee committees = 1 [(gogoproto.nullable) = false];
+  repeated TSSCeremony tasks = 2 [(gogoproto.nullable) = false];
+  uint64 last_sequence = 3;
+  // Versioned public namespace export; never local shares or nonce state.
+  bytes public_snapshot = 4;
+}
+message MsgProposeTSSConfig {
+  option (amino.name) = "naxa/btcbridge/propose-tss-config";
+  option (cosmos.msg.v1.signer) = "authority";
+  string authority = 1;
+  TSSCommittee committee = 2;
+  uint64 expected_version = 3;
+}
+message MsgProposeTSSConfigResponse {}
+message MsgAuthorizeTSSCeremony {
+  option (amino.name) = "naxa/btcbridge/authorize-tss-ceremony";
+  option (cosmos.msg.v1.signer) = "authority";
+  string authority = 1;
+  TSSCeremony task = 2;
+}
+message MsgAuthorizeTSSCeremonyResponse {}
+message MsgSubmitTSSActivation {
+  option (amino.name) = "naxa/btcbridge/submit-tss-activation";
+  option (cosmos.msg.v1.signer) = "sender";
+  string sender = 1;
+  bytes task_id = 2;
+  bytes certificate = 3;
+}
+message MsgSubmitTSSActivationResponse { bool already_active = 1; }
+// Cancellation preserves the original task and session replay markers.
+message MsgCancelTSSCeremony {
+  option (amino.name) = "naxa/btcbridge/cancel-tss-ceremony";
+  option (cosmos.msg.v1.signer) = "authority";
+  string authority = 1;
+  bytes task_id = 2;
+}
+message MsgCancelTSSCeremonyResponse { bool already_cancelled = 1; }
+message MsgAuthorizeTSSRecovery {
+  option (amino.name) = "naxa/btcbridge/authorize-tss-recovery";
+  option (cosmos.msg.v1.signer) = "authority";
+  string authority = 1;
+  bytes task_id = 2;
+  bytes original_certificate = 3;
+  uint64 valid_from_height = 4;
+  uint64 valid_until_height = 5;
+}
+message MsgAuthorizeTSSRecoveryResponse {}
 // Msg submits paid, signed header batches without granting mint authority.
 service Msg {
   option (cosmos.msg.v1.service) = true;
+  rpc ConfigureWithdrawalParams(MsgConfigureWithdrawalParams) returns (MsgConfigureWithdrawalParamsResponse);
+  rpc AuthorizeWithdrawal(MsgAuthorizeWithdrawal) returns (MsgAuthorizeWithdrawalResponse);
+  rpc StartWithdrawalSignAttempt(MsgStartWithdrawalSignAttempt) returns (MsgStartWithdrawalSignAttemptResponse);
+  rpc SubmitWithdrawalSignature(MsgSubmitWithdrawalSignature) returns (MsgSubmitWithdrawalSignatureResponse);
+  rpc RequestWithdrawal(MsgRequestWithdrawal) returns (MsgRequestWithdrawalResponse);
+  rpc ProposeWithdrawalPlan(MsgProposeWithdrawalPlan) returns (MsgProposeWithdrawalPlanResponse);
+  rpc RevokeWithdrawalPlan(MsgRevokeWithdrawalPlan) returns (MsgRevokeWithdrawalPlanResponse);
+  rpc CancelWithdrawal(MsgCancelWithdrawal) returns (MsgCancelWithdrawalResponse);
+  // ProposeTSSConfig is executable only through the configured governance authority.
+  rpc ProposeTSSConfig(MsgProposeTSSConfig) returns (MsgProposeTSSConfigResponse);
+  rpc AuthorizeTSSCeremony(MsgAuthorizeTSSCeremony) returns (MsgAuthorizeTSSCeremonyResponse);
+  rpc SubmitTSSActivation(MsgSubmitTSSActivation) returns (MsgSubmitTSSActivationResponse);
+  rpc CancelTSSCeremony(MsgCancelTSSCeremony) returns (MsgCancelTSSCeremonyResponse);
+  rpc AuthorizeTSSRecovery(MsgAuthorizeTSSRecovery) returns (MsgAuthorizeTSSRecoveryResponse);
   // SubmitHeaders validates headers and records selection or recovery atomically.
   rpc SubmitHeaders(MsgSubmitHeaders) returns (MsgSubmitHeadersResponse);
+  rpc ConfigureTSSAddressPolicy(MsgConfigureTSSAddressPolicy) returns (MsgConfigureTSSAddressPolicyResponse);
+  rpc FinalizeDerivedDepositAddress(MsgFinalizeDerivedDepositAddress) returns (MsgFinalizeDerivedDepositAddressResponse);
   // RequestDepositAddress reserves the signing account's approved fixed path.
   rpc RequestDepositAddress(MsgRequestDepositAddress) returns (MsgRequestDepositAddressResponse);
   // FinalizeDepositAddress binds a request to verified public test evidence.
   rpc FinalizeDepositAddress(MsgFinalizeDepositAddress) returns (MsgFinalizeDepositAddressResponse);
   // SubmitTxEvidence stores inclusion candidates without issuing assets.
   rpc SubmitTxEvidence(MsgSubmitTxEvidence) returns (MsgSubmitTxEvidenceResponse);
+  // SettleWithdrawalPayment records inclusion or, at the current confirmation depth, settles one signed withdrawal.
+  rpc SettleWithdrawalPayment(MsgSettleWithdrawalPayment) returns (MsgSettleWithdrawalPaymentResponse);
   // CreditDeposit issues only an authenticated external output to its owner.
   rpc CreditDeposit(MsgCreditDeposit) returns (MsgCreditDepositResponse);
 }
@@ -175,6 +288,49 @@ message MsgSubmitHeadersResponse {
 }
 // Query exposes bounded header state, never asset issuance permission.
 service Query {
+  rpc WithdrawalPaymentCandidates(QueryWithdrawalPaymentCandidatesRequest) returns (QueryWithdrawalPaymentCandidatesResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/withdrawal/payment-candidates";
+  }
+  rpc WithdrawalPermit(QueryWithdrawalPermitRequest) returns (QueryWithdrawalPermitResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/withdrawal/permit";
+  }
+  rpc WithdrawalSignAttempt(QueryWithdrawalSignAttemptRequest) returns (QueryWithdrawalSignAttemptResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/withdrawal/sign-attempt";
+  }
+  rpc WithdrawalSigned(QueryWithdrawalSignedRequest) returns (QueryWithdrawalSignedResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/withdrawal/signed";
+  }
+  rpc WithdrawalSettlement(QueryWithdrawalSettlementRequest) returns (QueryWithdrawalSettlementResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/withdrawal/settlement";
+  }
+
+  rpc WithdrawalParams(QueryWithdrawalParamsRequest) returns (QueryWithdrawalParamsResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/withdrawal/withdrawalparams";
+  }
+  rpc Withdrawal(QueryWithdrawalRequest) returns (QueryWithdrawalResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/withdrawal/withdrawal";
+  }
+  rpc Withdrawals(QueryWithdrawalsRequest) returns (QueryWithdrawalsResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/withdrawal/withdrawals";
+  }
+  rpc WithdrawalPlan(QueryWithdrawalPlanRequest) returns (QueryWithdrawalPlanResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/withdrawal/withdrawalplan";
+  }
+  rpc WithdrawalInput(QueryWithdrawalInputRequest) returns (QueryWithdrawalInputResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/withdrawal/withdrawalinput";
+  }
+  rpc RegistryManifestV2(QueryRegistryManifestV2Request) returns (QueryRegistryManifestV2Response) {
+    option (google.api.http).get = "/naxa/btcbridge/v2/registry-manifest";
+  }
+  rpc RegistryRevisionsV2(QueryRegistryRevisionsV2Request) returns (QueryRegistryRevisionsV2Response) {
+    option (google.api.http).get = "/naxa/btcbridge/v2/registry-revisions";
+  }
+  rpc TSSAddressPolicy(QueryTSSAddressPolicyRequest) returns (QueryTSSAddressPolicyResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v2/tss-address-policy";
+  }
+  rpc TSSState(QueryTSSStateRequest) returns (QueryTSSStateResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/tss-state";
+  }
   // DepositClassification previews rules without granting issuance authority.
   rpc DepositClassification(QueryDepositClassificationRequest) returns (QueryDepositClassificationResponse) {
     option (google.api.http).get = "/naxa/btcbridge/v1/deposit-classification";
@@ -273,6 +429,7 @@ message RegistryConfig {
 message RegistryGenesis {
   RegistryConfig config = 1 [(gogoproto.nullable) = false];
   bytes snapshot = 2;
+  bytes derived_snapshot = 3;
 }
 // MsgRequestDepositAddress cannot specify another user or a Bitcoin script.
 message MsgRequestDepositAddress {
@@ -305,19 +462,28 @@ message DepositAddressView {
   string generation_reference = 9;
   uint64 initial_key_epoch = 10;
   uint32 generation_rule_version = 11;
-  HeaderTip activation_checkpoint = 12 [(gogoproto.nullable) = false];
+  reserved 12;
+  reserved "activation_checkpoint";
+  HeaderTip scan_start_block = 31 [(gogoproto.nullable) = false];
   uint64 registry_version = 13;
   uint64 requested_height = 14;
   bytes requested_block_id = 15;
   uint64 registered_height = 16;
   bytes registered_block_id = 17;
   bool head_ready = 18;
-  bool activation_disputed = 19;
+  reserved 19;
+  reserved "activation_disputed";
   bool issuance_ready = 20;
   string network = 21;
   bytes bitcoin_genesis = 22;
   string naxa_chain_id = 23;
   HeaderTip scan_anchor = 24 [(gogoproto.nullable) = false];
+  uint32 registry_format = 25;
+  uint64 allocation_index = 26;
+  repeated uint32 derivation_path = 27;
+  bytes wallet_id = 28;
+  bytes root_id = 29;
+  bytes root_binding_digest = 30;
 }
 // MsgRequestDepositAddressResponse identifies an inert retry or new reservation.
 message MsgRequestDepositAddressResponse {
@@ -449,3 +615,201 @@ message QueryTxEvidenceRequest {
 message QueryTxEvidenceResponse {
   TxEvidenceView evidence = 1 [(gogoproto.nullable) = false];
 }
+
+// TSSState returns at most 32 sequenced public tasks from a fixed query height.
+message QueryTSSStateRequest {
+  bytes wallet_id = 1;
+  bytes task_id = 2;
+  uint64 after_sequence = 3;
+}
+message QueryTSSStateResponse {
+  TSSCommittee current = 1;
+  TSSCommittee pending = 2;
+  repeated TSSCeremony tasks = 3 [(gogoproto.nullable) = false];
+  uint64 last_sequence = 4;
+  uint64 next_sequence = 5;
+  int64 height = 6;
+}
+
+// Governance selects an activated root; it cannot inject its own public point.
+message MsgConfigureTSSAddressPolicy {
+  option (amino.name) = "naxa/btcbridge/configure-tss-address-policy";
+  option (cosmos.msg.v1.signer) = "authority";
+  string authority = 1;
+  uint64 expected_policy_version = 2;
+  bytes wallet_id = 3;
+  bytes root_id = 4;
+  uint32 generation_rule = 5;
+  uint32 branch = 6;
+  reserved 7;
+  reserved "max_allocations";
+  bool enabled = 8;
+}
+message MsgConfigureTSSAddressPolicyResponse { uint64 policy_version = 1; }
+// Any fee payer may finalize only the stored recipient/request binding.
+message MsgFinalizeDerivedDepositAddress {
+  option (amino.name) = "naxa/btcbridge/finalize-derived-deposit-address";
+  option (cosmos.msg.v1.signer) = "sender";
+  string sender = 1;
+  string recipient = 2;
+  uint64 request_id = 3;
+}
+message MsgFinalizeDerivedDepositAddressResponse {
+  DepositAddressView address = 1 [(gogoproto.nullable) = false];
+  bool created = 2;
+}
+message TSSAddressPolicyView {
+  uint32 registry_format = 1;
+  uint64 policy_version = 2;
+  string naxa_chain_id = 3;
+  string network = 4;
+  bytes bitcoin_genesis = 5;
+  bytes wallet_id = 6;
+  bytes root_id = 7;
+  bytes root_point = 8;
+  bytes chain_code = 9;
+  uint32 generation_rule = 10;
+  uint32 branch = 11;
+  reserved 12;
+  reserved "max_allocations";
+  bool enabled = 13;
+  uint64 configured_key_epoch = 14;
+  uint64 address_capacity = 15;
+}
+message QueryTSSAddressPolicyRequest {}
+message QueryTSSAddressPolicyResponse {
+  bool configured = 1;
+  TSSAddressPolicyView policy = 2;
+  bool paused = 3;
+  uint64 revision = 4;
+  uint64 safety_state_version = 5;
+}
+
+message QueryRegistryManifestV2Request {}
+message QueryRegistryManifestV2Response { dydxprotocol.btcregistry.RegistrySnapshotRefV2 snapshot = 1 [(gogoproto.nullable) = false]; }
+message QueryRegistryRevisionsV2Request {
+  dydxprotocol.btcregistry.RegistrySnapshotRefV2 snapshot = 1;
+  uint64 after_revision = 2;
+  uint32 limit = 3;
+}
+message QueryRegistryRevisionsV2Response {
+  dydxprotocol.btcregistry.RegistrySnapshotRefV2 snapshot = 1 [(gogoproto.nullable) = false];
+  repeated dydxprotocol.btcregistry.PublicRegistryRevisionV2 events = 2 [(gogoproto.nullable) = false];
+  uint64 next_revision = 3;
+  bool complete = 4;
+}
+
+// Withdrawal state is public. No signature or private share is accepted here.
+message WithdrawalParams {
+ bool enabled = 1;
+ uint64 version = 2;
+ uint64 minimum_output_sat = 3;
+ uint64 min_gross_sat = 4;
+ uint64 max_gross_sat = 5;
+ uint64 min_rate = 6;
+ uint64 max_rate = 7;
+ uint64 max_fee_sat = 8;
+ uint64 ttl = 9;
+ uint64 max_open = 10;
+ uint64 per_owner_open = 11;
+}
+message WithdrawalOutpoint { bytes txid = 1; uint32 vout = 2; }
+message WithdrawalView {
+ bytes request_id = 1; string owner = 2; string state = 3;
+ uint64 gross_sat = 4; uint64 min_receive_sat = 5; uint64 max_fee_sat = 6;
+ uint64 revision = 7; bytes destination_script = 8;
+ bytes contract_json = 9;
+}
+message WithdrawalPlanView {
+ bytes plan_id = 1; bytes request_id = 2; uint64 revision = 3;
+ string state = 4; uint64 expiry_height = 5;
+ uint64 receive_sat = 6; uint64 fee_sat = 7; uint64 change_sat = 8;
+ uint64 vsize = 9; bytes unsigned_tx = 10;
+ bytes contract_json = 11; string validation_status = 12;
+}
+message MsgConfigureWithdrawalParams {
+ option (amino.name) = "naxa/btcbridge/configure-withdrawal-params";
+ option (cosmos.msg.v1.signer) = "authority";
+ string authority = 1; WithdrawalParams params = 2 [(gogoproto.nullable) = false];
+}
+message MsgConfigureWithdrawalParamsResponse {}
+message MsgRequestWithdrawal {
+ option (amino.name) = "naxa/btcbridge/request-withdrawal";
+ option (cosmos.msg.v1.signer) = "owner";
+ string owner = 1; bytes client_id = 2; string destination = 3;
+ uint64 gross_sat = 4; uint64 min_receive_sat = 5; uint64 max_fee_sat = 6;
+}
+message MsgRequestWithdrawalResponse { WithdrawalView request = 1 [(gogoproto.nullable) = false]; bool already_requested = 2; }
+message MsgProposeWithdrawalPlan {
+ option (amino.name) = "naxa/btcbridge/propose-withdrawal-plan";
+ option (cosmos.msg.v1.signer) = "sender";
+ string sender = 1; bytes request_id = 2;
+ repeated WithdrawalOutpoint inputs = 3 [(gogoproto.nullable) = false];
+ uint64 fee_rate_sat_vb = 4;
+}
+message MsgProposeWithdrawalPlanResponse { WithdrawalPlanView plan = 1 [(gogoproto.nullable) = false]; }
+message MsgRevokeWithdrawalPlan {
+ option (amino.name) = "naxa/btcbridge/revoke-withdrawal-plan";
+ option (cosmos.msg.v1.signer) = "owner";
+ string owner = 1; bytes request_id = 2;
+}
+message MsgRevokeWithdrawalPlanResponse {}
+message MsgCancelWithdrawal {
+ option (amino.name) = "naxa/btcbridge/cancel-withdrawal";
+ option (cosmos.msg.v1.signer) = "owner";
+ string owner = 1; bytes request_id = 2;
+}
+message MsgCancelWithdrawalResponse {}
+message QueryWithdrawalParamsRequest {}
+message QueryWithdrawalParamsResponse { WithdrawalParams params = 1 [(gogoproto.nullable) = false]; uint64 open_requests = 2; uint64 locked_sat = 3; }
+message QueryWithdrawalRequest { bytes request_id = 1; }
+message QueryWithdrawalResponse { WithdrawalView request = 1 [(gogoproto.nullable) = false]; }
+message QueryWithdrawalsRequest { string owner = 1; uint64 limit = 2; bytes page_key = 3; }
+// A dedicated bounded index, independent of the per-owner history query.
+message QueryWithdrawalPaymentCandidatesRequest { uint32 limit = 1; bytes page_key = 2; }
+message QueryWithdrawalPaymentCandidatesResponse { repeated bytes permit_ids = 1; bytes next_key = 2; }
+message QueryWithdrawalsResponse { repeated WithdrawalView requests = 1 [(gogoproto.nullable) = false]; bytes next_key = 2; }
+message QueryWithdrawalPlanRequest { bytes request_id = 1; uint64 revision = 2; }
+message QueryWithdrawalPlanResponse { WithdrawalPlanView plan = 1 [(gogoproto.nullable) = false]; }
+message QueryWithdrawalInputRequest { bytes txid = 1; uint32 vout = 2; }
+message QueryWithdrawalInputResponse { bool reserved = 1; bytes request_id = 2; bytes plan_id = 3; uint64 revision = 4; }
+
+// Signing messages carry immutable public contracts; no arbitrary digest signing.
+message MsgAuthorizeWithdrawal {
+  option (amino.name) = "naxa/btcbridge/authorize-withdrawal";
+  option (cosmos.msg.v1.signer) = "sender";
+  string sender = 1; bytes request_id = 2; bytes plan_id = 3;
+}
+message MsgAuthorizeWithdrawalResponse { bytes permit_json = 1; }
+message MsgStartWithdrawalSignAttempt {
+  option (amino.name) = "naxa/btcbridge/start-withdrawal-sign-attempt";
+  option (cosmos.msg.v1.signer) = "sender";
+  string sender = 1; bytes permit_id = 2; repeated uint32 signers = 3;
+}
+message MsgStartWithdrawalSignAttemptResponse { bytes attempt_json = 1; }
+message MsgSubmitWithdrawalSignature {
+  option (amino.name) = "naxa/btcbridge/submit-withdrawal-signature";
+  option (cosmos.msg.v1.signer) = "sender";
+  string sender = 1; bytes permit_id = 2; bytes signed_tx = 3;
+}
+message MsgSubmitWithdrawalSignatureResponse { bytes signed_json = 1; }
+message QueryWithdrawalPermitRequest { bytes request_id = 1; }
+message QueryWithdrawalPermitResponse { bytes permit_json = 1; }
+message QueryWithdrawalSignAttemptRequest { bytes permit_id = 1; }
+message QueryWithdrawalSignAttemptResponse { bytes attempt_json = 1; }
+message QueryWithdrawalSignedRequest { bytes permit_id = 1; }
+message QueryWithdrawalSignedResponse { bytes signed_json = 1; }
+// SettleWithdrawalPayment carries a public inclusion proof for one permit. It is not a signing or replacement transaction.
+message MsgSettleWithdrawalPayment {
+  option (amino.name) = "naxa/btcbridge/settle-withdrawal-payment";
+  option (cosmos.msg.v1.signer) = "sender";
+  string sender = 1;
+  bytes permit_id = 2;
+  bytes raw_tx = 3;
+  bytes block_hash = 4;
+  uint32 tx_index = 5;
+  repeated bytes merkle_siblings = 6;
+}
+message MsgSettleWithdrawalPaymentResponse { bool included_only = 1; bool displaced = 2; }
+message QueryWithdrawalSettlementRequest { bytes permit_id = 1; }
+message QueryWithdrawalSettlementResponse { string phase = 1; bool displaced = 2; }

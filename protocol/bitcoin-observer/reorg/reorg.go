@@ -25,6 +25,8 @@ var ErrNotAligned = errors.New("verified P2P selection and fixed D11 accepted ti
 var ErrChanged = errors.New("captured P2P selection changed; refresh without advancing")
 
 type Coordinator struct {
+	// AcceptedTip is a separately verified current committed head for v2 recovery.
+	AcceptedTip    *registry.Point
 	DB             *store.Store
 	Source         history.Source
 	Chain, Account string
@@ -44,7 +46,17 @@ type event struct {
 
 func (c *Coordinator) fence(revision uint64, page registry.Page, reason string) error {
 	_, e := c.DB.Update(revision, func(tx *store.Tx) error {
-		if e := backfill.StageUnknown(tx, page); e != nil {
+		if page.V2 != nil {
+			pages, e := registry.RecoveryPagesFrom(tx, c.Chain)
+			if e != nil {
+				return e
+			}
+			for _, p := range pages {
+				if e = backfill.StageUnknown(tx, p); e != nil {
+					return e
+				}
+			}
+		} else if e := backfill.StageUnknown(tx, page); e != nil {
 			return e
 		}
 		return safety.Require(tx, reason, revision)
@@ -66,6 +78,8 @@ func (c *Coordinator) Recover(ctx context.Context, tip registry.Point) (Result, 
 	var revision uint64
 	var old []chainhash.Hash
 	var page registry.Page
+	var recoveryPages []registry.Page
+	var legacyPages []registry.Page
 	e := c.DB.View(func(v store.View) error {
 		if e := safety.Check(v); e != nil {
 			return e
@@ -78,10 +92,33 @@ func (c *Coordinator) Recover(ctx context.Context, tip registry.Point) (Result, 
 		}
 		saved, e := registry.SnapshotFrom(v, c.Chain)
 		page = saved.Page
+		if e == nil && page.V2 != nil {
+			recoveryPages, e = registry.RecoveryPagesFrom(v, c.Chain)
+			if e == nil {
+				base, err := registry.LegacyBaseFrom(v, c.Chain)
+				if err != nil {
+					return err
+				}
+				if base != nil && !base.WorkComplete {
+					legacyPages = append(legacyPages, base.Snapshot.Page)
+					if base.Pending != nil && !base.PendingComplete {
+						p := base.Pending.Snapshot.Page
+						p.Tip = base.Pending.Target
+						legacyPages = append(legacyPages, p)
+					}
+				}
+			}
+		}
 		return e
 	})
 	if e != nil {
 		return result, e
+	}
+	if c.AcceptedTip != nil {
+		if page.V2 == nil || c.AcceptedTip.Height >= history.MaxBlocks || len(c.AcceptedTip.Hash) != 32 {
+			return result, store.ErrConfig
+		}
+		page.Tip = registry.Point{Height: c.AcceptedTip.Height, Hash: bytes.Clone(c.AcceptedTip.Hash)}
 	}
 	genesis, e := c.Source.Hash(ctx, 0)
 	if e != nil {
@@ -133,7 +170,7 @@ func (c *Coordinator) Recover(ctx context.Context, tip registry.Point) (Result, 
 		return result, c.fence(revision, page, "common ancestor unavailable within admitted recovery depth")
 	}
 	next := uint32(ancestor + 1)
-	if ancestor < int64(page.Anchor.Height) {
+	if page.V2 == nil && ancestor < int64(page.Anchor.Height) {
 		return result, c.fence(revision, page, "reorg crosses immutable scan anchor")
 	}
 	result.Next = next
@@ -156,6 +193,31 @@ func (c *Coordinator) Recover(ctx context.Context, tip registry.Point) (Result, 
 	if parent != old[ancestor] {
 		return result, ErrChanged
 	}
+	// Old registry provenance is immutable; repaired work targets are separate
+	// current-fork points bounded by the latest authenticated accepted tip.
+	for i := range recoveryPages {
+		height := recoveryPages[i].Tip.Height
+		if height > page.Tip.Height {
+			height = page.Tip.Height
+		}
+		hash, e := c.Source.Hash(ctx, int64(height))
+		if e != nil {
+			return result, e
+		}
+		recoveryPages[i].Tip = registry.Point{Height: height, Hash: bytes.Clone(hash[:])}
+	}
+	for i := range legacyPages {
+		legacyPage := &legacyPages[i]
+		height := legacyPage.Tip.Height
+		if height > page.Tip.Height {
+			height = page.Tip.Height
+		}
+		hash, e := c.Source.Hash(ctx, int64(height))
+		if e != nil {
+			return result, e
+		}
+		legacyPage.Tip = registry.Point{Height: height, Hash: bytes.Clone(hash[:])}
+	}
 	orphaned := make(map[chainhash.Hash]bool, len(old)-int(next))
 	for _, hash := range old[next:] {
 		orphaned[hash] = true
@@ -171,8 +233,32 @@ func (c *Coordinator) Recover(ctx context.Context, tip registry.Point) (Result, 
 		if e != nil {
 			return e
 		}
-		if e = backfill.StageRewind(tx, page, next); e != nil {
-			return e
+		if page.V2 == nil {
+			if e = backfill.StageRewind(tx, page, next); e != nil {
+				return e
+			}
+		} else {
+			for _, p := range recoveryPages {
+				keep := next
+				if keep > p.Tip.Height+1 {
+					keep = p.Tip.Height + 1
+				}
+				if e = backfill.StageRewind(tx, p, keep); e != nil {
+					return e
+				}
+			}
+			for _, legacyPage := range legacyPages {
+				keep := next
+				if keep > legacyPage.Tip.Height+1 {
+					keep = legacyPage.Tip.Height + 1
+				}
+				if e = backfill.StageRewind(tx, legacyPage, keep); e != nil {
+					return e
+				}
+			}
+			if e = certification.StageRewindV2(tx, recoveryPages, next); e != nil {
+				return e
+			}
 		}
 		if e = outbox.Invalidate(tx, c.Account, func(v outbox.Item) (bool, error) { return certification.InvalidatedBy(v, orphaned, invalid) }); e != nil {
 			return e

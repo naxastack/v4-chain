@@ -26,6 +26,7 @@ import (
 	"github.com/dydxprotocol/v4-chain/protocol/testutil/constants"
 	"github.com/dydxprotocol/v4-chain/protocol/testutil/network"
 	assettypes "github.com/dydxprotocol/v4-chain/protocol/x/assets/types"
+	btctypes "github.com/dydxprotocol/v4-chain/protocol/x/btcbridge/types"
 	clobcli "github.com/dydxprotocol/v4-chain/protocol/x/clob/client/testutil"
 	"github.com/dydxprotocol/v4-chain/protocol/x/clob/types"
 	sendingcli "github.com/dydxprotocol/v4-chain/protocol/x/sending/client/testutil"
@@ -45,6 +46,20 @@ const (
 )
 
 func TestCLISpotTradingFlow(t *testing.T) {
+	runCLISpotTradingFlow(t, assettypes.Asset{Id: 1, Symbol: "BASE", Denom: "ubase"})
+}
+
+// This component fixture seeds balances with issuance disabled. The separate
+// three-validator T06 test proves the deposit-backed trade and withdrawal path.
+func TestCLIBTCSpotShortTermTradingFlow(t *testing.T) {
+	runCLISpotTradingFlow(t, assettypes.Asset{
+		Id: 2, Symbol: "BTC", Denom: "naxabtc", DenomExponent: -8, AtomicResolution: -8,
+	})
+}
+
+func runCLISpotTradingFlow(t *testing.T, base assettypes.Asset) {
+	baseAssetID := base.Id
+	t.Logf("component asset=%d denom=%s atomic_resolution=%d", base.Id, base.Denom, base.AtomicResolution)
 	appOptions := appoptions.NewFakeAppOptions()
 	cfg := network.DefaultConfig(&network.NetworkConfigOptions{
 		AppOptions: appOptions,
@@ -62,9 +77,12 @@ func TestCLISpotTradingFlow(t *testing.T) {
 	cfg.Mnemonics = []string{constants.AliceMnenomic, constants.BobMnenomic}
 	cfg.ChainID = appconstants.AppName
 	cfg.MinGasPrices = fmt.Sprintf("0%s", sdk.DefaultBondDenom)
-	cfg.GenesisState[types.ModuleName] = marshalSpotClobGenesis(t, cfg)
-	cfg.GenesisState[assettypes.ModuleName] = marshalSpotAssetGenesis(t, cfg)
-	cfg.GenesisState[banktypes.ModuleName] = marshalSpotBankGenesis(t, cfg)
+	cfg.GenesisState[types.ModuleName] = marshalSpotClobGenesis(t, cfg, base)
+	cfg.GenesisState[assettypes.ModuleName] = marshalSpotAssetGenesis(t, cfg, base)
+	cfg.GenesisState[banktypes.ModuleName] = marshalSpotBankGenesis(t, cfg, base)
+	var bridgeGenesis btctypes.GenesisState
+	require.NoError(t, cfg.Codec.UnmarshalJSON(cfg.GenesisState[btctypes.ModuleName], &bridgeGenesis))
+	require.False(t, bridgeGenesis.Params.EffectiveIssuanceParams().Enabled, "component balances are not deposit-backed issuance")
 
 	net := network.New(t, cfg)
 	_, err := net.WaitForHeight(1)
@@ -74,7 +92,7 @@ func TestCLISpotTradingFlow(t *testing.T) {
 	var logFile *os.File
 	if logPath != "" {
 		require.NoError(t, os.MkdirAll(logPath, 0o755))
-		logFile, err = os.Create(filepath.Join(logPath, "spot-cli-trading-flow.txt"))
+		logFile, err = os.Create(filepath.Join(logPath, fmt.Sprintf("spot-cli-trading-flow-asset-%d.txt", base.Id)))
 		require.NoError(t, err)
 		defer logFile.Close()
 	}
@@ -100,10 +118,10 @@ func TestCLISpotTradingFlow(t *testing.T) {
 	logger.record(fmt.Sprintf("tx sending deposit-to-subaccount %s %s %d %d --asset-id 0", constants.AliceAccAddress, constants.AliceAccAddress, spotFlowFundingNum, spotFlowDeposit), out, err)
 	out, err = sendingcli.MsgCreateTransferAssetExec(aliceCtx, "node0", constants.AliceAccAddress, spotFlowFundingNum, constants.AliceAccAddress, spotFlowSpotNum, spotFlowDeposit, 0)
 	logger.record(fmt.Sprintf("tx sending create-transfer %s %d %s %d %d --asset-id 0 --from node0", constants.AliceAccAddress, spotFlowFundingNum, constants.AliceAccAddress, spotFlowSpotNum, spotFlowDeposit), out, err)
-	out, err = sendingcli.MsgDepositAssetExec(bobCtx, constants.BobAccAddress, constants.BobAccAddress, spotFlowFundingNum, spotFlowDeposit, spotFlowBaseAssetID)
-	logger.record(fmt.Sprintf("tx sending deposit-to-subaccount %s %s %d %d --asset-id 1", constants.BobAccAddress, constants.BobAccAddress, spotFlowFundingNum, spotFlowDeposit), out, err)
-	out, err = sendingcli.MsgCreateTransferAssetExec(bobCtx, "node1", constants.BobAccAddress, spotFlowFundingNum, constants.BobAccAddress, spotFlowSpotNum, spotFlowDeposit, spotFlowBaseAssetID)
-	logger.record(fmt.Sprintf("tx sending create-transfer %s %d %s %d %d --asset-id 1 --from node1", constants.BobAccAddress, spotFlowFundingNum, constants.BobAccAddress, spotFlowSpotNum, spotFlowDeposit), out, err)
+	out, err = sendingcli.MsgDepositAssetExec(bobCtx, constants.BobAccAddress, constants.BobAccAddress, spotFlowFundingNum, spotFlowDeposit, baseAssetID)
+	logger.record(fmt.Sprintf("tx sending deposit-to-subaccount %s %s %d %d --asset-id %d", constants.BobAccAddress, constants.BobAccAddress, spotFlowFundingNum, spotFlowDeposit, baseAssetID), out, err)
+	out, err = sendingcli.MsgCreateTransferAssetExec(bobCtx, "node1", constants.BobAccAddress, spotFlowFundingNum, constants.BobAccAddress, spotFlowSpotNum, spotFlowDeposit, baseAssetID)
+	logger.record(fmt.Sprintf("tx sending create-transfer %s %d %s %d %d --asset-id %d --from node1", constants.BobAccAddress, spotFlowFundingNum, constants.BobAccAddress, spotFlowSpotNum, spotFlowDeposit, baseAssetID), out, err)
 
 	currentHeight, err := net.LatestHeight()
 	require.NoError(t, err)
@@ -138,7 +156,9 @@ func TestCLISpotTradingFlow(t *testing.T) {
 	require.NoError(t, cfg.Codec.UnmarshalJSON(buyerAccountOut.Bytes(), &buyerAccount))
 	var sellerAccount satypes.QuerySubaccountResponse
 	require.NoError(t, cfg.Codec.UnmarshalJSON(sellerAccountOut.Bytes(), &sellerAccount))
-	require.GreaterOrEqual(t, assetQuantums(buyerAccount.Subaccount, spotFlowBaseAssetID), int64(10))
+	require.Equal(t, int64(10), assetQuantums(buyerAccount.Subaccount, baseAssetID))
+	require.Equal(t, int64(spotFlowDeposit)-10, assetQuantums(sellerAccount.Subaccount, baseAssetID))
+	require.Equal(t, int64(spotFlowDeposit), assetQuantums(buyerAccount.Subaccount, baseAssetID)+assetQuantums(sellerAccount.Subaccount, baseAssetID))
 	require.Positive(t, assetQuantums(sellerAccount.Subaccount, assettypes.AssetUsdc.Id))
 
 	currentHeight, err = net.LatestHeight()
@@ -229,13 +249,13 @@ func assetQuantums(subaccount satypes.Subaccount, assetID uint32) int64 {
 	return 0
 }
 
-func marshalSpotClobGenesis(t *testing.T, cfg network.Config) []byte {
+func marshalSpotClobGenesis(t *testing.T, cfg network.Config, base assettypes.Asset) []byte {
 	t.Helper()
 	state := types.GenesisState{
 		ClobPairs: []types.ClobPair{{
 			Id: spotFlowPairID,
 			Metadata: &types.ClobPair_SpotClobMetadata{SpotClobMetadata: &types.SpotClobMetadata{
-				BaseAssetId: spotFlowBaseAssetID, QuoteAssetId: assettypes.AssetUsdc.Id,
+				BaseAssetId: base.Id, QuoteAssetId: assettypes.AssetUsdc.Id,
 			}},
 			StepBaseQuantums:          5,
 			SubticksPerTick:           1,
@@ -250,26 +270,22 @@ func marshalSpotClobGenesis(t *testing.T, cfg network.Config) []byte {
 	return buf
 }
 
-func marshalSpotAssetGenesis(t *testing.T, cfg network.Config) []byte {
+func marshalSpotAssetGenesis(t *testing.T, cfg network.Config, base assettypes.Asset) []byte {
 	t.Helper()
 	state := assettypes.DefaultGenesis()
-	state.Assets = append(state.Assets, assettypes.Asset{
-		Id:               spotFlowBaseAssetID,
-		Symbol:           "BASE",
-		Denom:            spotFlowBaseDenom,
-		DenomExponent:    0,
-		HasMarket:        false,
-		AtomicResolution: 0,
-	})
+	if base.Id == 2 {
+		state.Assets = append(state.Assets, assettypes.Asset{Id: 1, Symbol: "ADV", Denom: "uadv"})
+	}
+	state.Assets = append(state.Assets, base)
 	state.AssetPolicies = append(state.AssetPolicies, assettypes.AssetPolicy{
-		AssetId:            spotFlowBaseAssetID,
+		AssetId:            base.Id,
 		Status:             assettypes.AssetPolicyStatus_ASSET_POLICY_STATUS_ACTIVE,
 		DepositsEnabled:    true,
 		WithdrawalsEnabled: true,
 		SpotTradingEnabled: true,
 	})
 	state.AssetPolicyStates = append(state.AssetPolicyStates, assettypes.AssetPolicyState{
-		AssetId:          spotFlowBaseAssetID,
+		AssetId:          base.Id,
 		PolicyVersion:    1,
 		LifecycleVersion: 1,
 	})
@@ -278,13 +294,13 @@ func marshalSpotAssetGenesis(t *testing.T, cfg network.Config) []byte {
 	return buf
 }
 
-func marshalSpotBankGenesis(t *testing.T, cfg network.Config) []byte {
+func marshalSpotBankGenesis(t *testing.T, cfg network.Config, base assettypes.Asset) []byte {
 	t.Helper()
 	// Stake stays on the validator balances created by the test network.
 	// Adding it again makes the bank supply invariant fail for the same addresses.
 	userCoins := sdk.NewCoins(
 		sdk.NewInt64Coin(assettypes.AssetUsdc.Denom, spotFlowBankQuantums),
-		sdk.NewInt64Coin(spotFlowBaseDenom, spotFlowBankQuantums),
+		sdk.NewInt64Coin(base.Denom, spotFlowBankQuantums),
 	)
 	state := banktypes.GenesisState{
 		Balances: []banktypes.Balance{

@@ -36,7 +36,7 @@ func (s *driverSource) Block(ctx context.Context, h chainhash.Hash) ([]byte, err
 func driverPage() registry.Page {
 	g := chaincfg.RegressionNetParams.GenesisHash
 	s := append([]byte{0, 20}, bytes.Repeat([]byte{1}, 20)...)
-	return registry.Page{Snapshot: registry.Ref{ChainID: "naxa-test", Network: "regtest", Genesis: bytes.Clone(g[:]), Height: 1, BlockID: bytes.Repeat([]byte{1}, 32), Version: 1, Digest: bytes.Repeat([]byte{2}, 32), ControlDigest: registry.Digest(g[:], [][]byte{s})}, Anchor: registry.Point{Hash: bytes.Clone(g[:])}, Tip: registry.Point{Hash: bytes.Clone(g[:])}, Controls: [][]byte{s}, Addresses: []registry.Address{{ID: 1, Recipient: "alice", Script: s, Status: "Registered", Checkpoint: registry.Point{Hash: bytes.Clone(g[:])}}}, Total: 1}
+	return registry.Page{Snapshot: registry.Ref{ChainID: "naxa-test", Network: "regtest", Genesis: bytes.Clone(g[:]), Height: 1, BlockID: bytes.Repeat([]byte{1}, 32), Version: 1, Digest: bytes.Repeat([]byte{2}, 32), ControlDigest: registry.Digest(g[:], [][]byte{s})}, Anchor: registry.Point{Hash: bytes.Clone(g[:])}, Tip: registry.Point{Hash: bytes.Clone(g[:])}, Controls: [][]byte{s}, Addresses: []registry.Address{{ID: 1, Recipient: "alice", Script: s, Status: "Registered", ScanStartBlock: registry.Point{Hash: bytes.Clone(g[:])}}}, Total: 1}
 }
 func TestDriverDurableTicksAndSourceFailure(t *testing.T) {
 	cfg := store.Config{Domain: [32]byte{1}, Limits: store.Limits{MaxRecords: 1000, MaxBytes: 8 << 20, MaxValueBytes: 1 << 20, MaxBatchBytes: 4 << 20, MaxBatchOps: 1000}}

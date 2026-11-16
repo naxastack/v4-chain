@@ -68,7 +68,7 @@ func setupLimitAt(t *testing.T, ops uint32, path string) *Worker {
 	g := chaincfg.RegressionNetParams.GenesisHash
 	s := append([]byte{0, 20}, bytes.Repeat([]byte{1}, 20)...)
 	controls := [][]byte{s, append([]byte{0, 20}, bytes.Repeat([]byte{2}, 20)...), append([]byte{0, 20}, bytes.Repeat([]byte{3}, 20)...)}
-	p := registry.Page{Snapshot: registry.Ref{ChainID: "naxa-test", Network: "regtest", Genesis: g[:], Height: 1, BlockID: bytes.Repeat([]byte{1}, 32), Version: 1, Digest: bytes.Repeat([]byte{2}, 32), ControlDigest: registry.Digest(g[:], controls)}, Controls: controls, Addresses: []registry.Address{{ID: 1, Recipient: "alice", Script: s, Status: "Registered", Checkpoint: registry.Point{Hash: g[:]}}}, Anchor: registry.Point{Hash: g[:]}, Tip: registry.Point{Hash: g[:]}, Total: 1}
+	p := registry.Page{Snapshot: registry.Ref{ChainID: "naxa-test", Network: "regtest", Genesis: g[:], Height: 1, BlockID: bytes.Repeat([]byte{1}, 32), Version: 1, Digest: bytes.Repeat([]byte{2}, 32), ControlDigest: registry.Digest(g[:], controls)}, Controls: controls, Addresses: []registry.Address{{ID: 1, Recipient: "alice", Script: s, Status: "Registered", ScanStartBlock: registry.Point{Hash: g[:]}}}, Anchor: registry.Point{Hash: g[:]}, Tip: registry.Point{Hash: g[:]}, Total: 1}
 	if _, e = registry.InstallSnapshot(db, 0, "naxa-test", p); e != nil {
 		t.Fatal(e)
 	}
@@ -223,7 +223,7 @@ func TestMultiUserThirteenOutputsSpendAndSharedEvidence(t *testing.T) {
 	p.Snapshot.Digest = bytes.Repeat([]byte{5}, 32)
 	p.Total = 2
 	p.Tip = registry.Point{Height: 2, Hash: bytes.Clone(tipHash[:])}
-	p.Addresses = append(p.Addresses, registry.Address{ID: 2, Recipient: "bob", Script: p.Controls[1], Status: "Registered", Checkpoint: p.Anchor})
+	p.Addresses = append(p.Addresses, registry.Address{ID: 2, Recipient: "bob", Script: p.Controls[1], Status: "Registered", ScanStartBlock: p.Anchor})
 	if _, e = registry.InstallSnapshot(v.DB, revision(t, v.DB), v.Chain, p); e != nil {
 		t.Fatal(e)
 	}

@@ -50,6 +50,9 @@ func GetTxCmd() *cobra.Command {
 	addRegistryTx(root)
 	addEvidenceTx(root)
 	addIssuanceTx(root)
+	addTSSTx(root)
+	addRedemptionTx(root)
+	addTSSAddressTx(root)
 	return root
 }
 func GetQueryCmd() *cobra.Command {
@@ -87,7 +90,11 @@ func GetQueryCmd() *cobra.Command {
 	flags.AddQueryFlagsToCmd(headerCmd)
 	root.AddCommand(statusCmd, headerCmd)
 	addRegistryQueries(root)
+	addRegistryV2Queries(root)
 	addSnapshotQueries(root)
+	addTSSQuery(root)
+	addRedemptionQuery(root)
+	addTSSAddressQuery(root)
 	addEvidenceQuery(root)
 	addIssuanceQueries(root)
 	return root

@@ -153,15 +153,33 @@ func (k Keeper) applyKnownSourceSpends(ctx sdk.Context, c evidence.Candidate) er
 		return e
 	}
 	return newSDKStore(ctx, k.storeKey, false).Update(func(w kv.Writer) error {
+		authorized, e := reservedPaymentSpend(w, tx, c.Ref().Genesis)
+		if e != nil {
+			return e
+		}
+		if authorized {
+			return nil
+		}
 		for _, in := range tx.TxIn {
 			op := classification.Outpoint{Genesis: c.Ref().Genesis, TxID: in.PreviousOutPoint.Hash, Vout: in.PreviousOutPoint.Index}
-			_, known, e := issuance.GetSource(w, op)
+			source, known, e := issuance.GetSource(w, op)
 			if e != nil {
 				return e
+			}
+			if known && source.Reason == "change" {
+				if e = issuance.ReleaseControlledChange(w, op, "known_spent"); e != nil {
+					return e
+				}
+				continue
 			}
 			if known {
 				if e = issuance.PauseForUnauthorizedSpend(w); e != nil {
 					return e
+				}
+				// Keep the terminal settled-input classification. The conflicting
+				// transaction remains independently indexed as a spend fact.
+				if source.Reason == "authorized_spend" {
+					continue
 				}
 			}
 			if e := issuance.InvalidateSource(w, op, "known_spent"); e != nil {

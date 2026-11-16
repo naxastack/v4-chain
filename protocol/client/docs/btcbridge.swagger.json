@@ -1,0 +1,3095 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "dydxprotocol/btcbridge/btcbridge.proto",
+    "version": "version not set"
+  },
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/naxa/btcbridge/v1/credit": {
+      "get": {
+        "summary": "Credit returns the immutable record for one permanent outpoint.",
+        "operationId": "Query_Credit",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryCreditResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "bitcoin_genesis",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "txid",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "vout",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v1/deposit-address": {
+      "get": {
+        "summary": "DepositAddress returns current-height ownership and guarded safety state.",
+        "operationId": "Query_DepositAddress",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryDepositAddressResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "recipient",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "network",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v1/deposit-classification": {
+      "get": {
+        "summary": "DepositClassification previews rules without granting issuance authority.",
+        "operationId": "Query_DepositClassification",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryDepositClassificationResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "tx_ref.bitcoin_genesis",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "tx_ref.block_hash",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "tx_ref.tx_index",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          },
+          {
+            "name": "tx_ref.txid",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v1/header": {
+      "get": {
+        "summary": "Header returns an audit header by its raw Bitcoin hash bytes.",
+        "operationId": "Query_Header",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryHeaderResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "hash",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v1/journal": {
+      "get": {
+        "summary": "Journal returns a bounded range of immutable journal entries.",
+        "operationId": "Query_Journal",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryJournalResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "after_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v1/lookup-script": {
+      "get": {
+        "summary": "LookupScript resolves exact registered script bytes at the query height.",
+        "operationId": "Query_LookupScript",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryLookupScriptResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "script",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "network",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "snapshot.naxa_chain_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "snapshot.network",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "snapshot.bitcoin_genesis",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.naxa_height",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.naxa_block_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.registry_version",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.snapshot_digest",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.control_script_digest",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v1/registry-changes": {
+      "get": {
+        "summary": "RegistryChanges returns a complete registration interval, not safety events.",
+        "operationId": "Query_RegistryChanges",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryRegistryChangesResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "snapshot.naxa_chain_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "snapshot.network",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "snapshot.bitcoin_genesis",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.naxa_height",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.naxa_block_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.registry_version",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.snapshot_digest",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.control_script_digest",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "after_version",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "to_version",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "pagination.key",
+            "description": "key is a value returned in PageResponse.next_key to begin\nquerying the next page most efficiently. Only one of offset or key\nshould be set.",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "pagination.offset",
+            "description": "offset is a numeric offset that can be used when key is unavailable.\nIt is less efficient than using key. Only one of offset or key should\nbe set.",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "pagination.limit",
+            "description": "limit is the total number of results to be returned in the result page.\nIf left empty it will default to a value to be set by each app.",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "pagination.count_total",
+            "description": "count_total is set to true  to indicate that the result set should include\na count of the total number of items available for pagination in UIs.\ncount_total is only respected when offset is used. It is ignored when key\nis set.",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "pagination.reverse",
+            "description": "reverse is set to true if results are to be returned in the descending order.\n\nSince: cosmos-sdk 0.43",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v1/registry-snapshot": {
+      "get": {
+        "summary": "RegistrySnapshot returns a bounded page at one committed SDK height.",
+        "operationId": "Query_RegistrySnapshot",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryRegistrySnapshotResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "snapshot.naxa_chain_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "snapshot.network",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "snapshot.bitcoin_genesis",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.naxa_height",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.naxa_block_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.registry_version",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.snapshot_digest",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.control_script_digest",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "pagination.key",
+            "description": "key is a value returned in PageResponse.next_key to begin\nquerying the next page most efficiently. Only one of offset or key\nshould be set.",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "pagination.offset",
+            "description": "offset is a numeric offset that can be used when key is unavailable.\nIt is less efficient than using key. Only one of offset or key should\nbe set.",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "pagination.limit",
+            "description": "limit is the total number of results to be returned in the result page.\nIf left empty it will default to a value to be set by each app.",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "pagination.count_total",
+            "description": "count_total is set to true  to indicate that the result set should include\na count of the total number of items available for pagination in UIs.\ncount_total is only respected when offset is used. It is ignored when key\nis set.",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "pagination.reverse",
+            "description": "reverse is set to true if results are to be returned in the descending order.\n\nSince: cosmos-sdk 0.43",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v1/reserve-summary": {
+      "get": {
+        "summary": "ReserveSummary reports book accounting, not independent physical reserves.",
+        "operationId": "Query_ReserveSummary",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryReserveSummaryResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v1/source": {
+      "get": {
+        "summary": "Source returns one auditable book contribution.",
+        "operationId": "Query_Source",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQuerySourceResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "bitcoin_genesis",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "txid",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "vout",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v1/status": {
+      "get": {
+        "summary": "Status reports params, the selected tip and header readiness.",
+        "operationId": "Query_Status",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryStatusResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v1/tss-state": {
+      "get": {
+        "operationId": "Query_TSSState",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryTSSStateResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "wallet_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "task_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "after_sequence",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v1/tx-evidence": {
+      "get": {
+        "summary": "TxEvidence returns a bounded historical candidate and current chain status.",
+        "operationId": "Query_TxEvidence",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryTxEvidenceResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "network",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "ref.bitcoin_genesis",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "ref.block_hash",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "ref.tx_index",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          },
+          {
+            "name": "ref.txid",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v1/withdrawal/withdrawal": {
+      "get": {
+        "operationId": "Query_Withdrawal",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryWithdrawalResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v1/withdrawal/withdrawalinput": {
+      "get": {
+        "operationId": "Query_WithdrawalInput",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryWithdrawalInputResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "txid",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "vout",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v1/withdrawal/withdrawalparams": {
+      "get": {
+        "operationId": "Query_WithdrawalParams",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryWithdrawalParamsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v1/withdrawal/withdrawalplan": {
+      "get": {
+        "operationId": "Query_WithdrawalPlan",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryWithdrawalPlanResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v1/withdrawal/withdrawals": {
+      "get": {
+        "operationId": "Query_Withdrawals",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryWithdrawalsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "owner",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "page_key",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v2/registry-manifest": {
+      "get": {
+        "operationId": "Query_RegistryManifestV2",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryRegistryManifestV2Response"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v2/registry-revisions": {
+      "get": {
+        "operationId": "Query_RegistryRevisionsV2",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryRegistryRevisionsV2Response"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "snapshot.state.format",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          },
+          {
+            "name": "snapshot.state.naxa_chain_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "snapshot.state.network",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "snapshot.state.bitcoin_genesis",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.state.root_binding_digest",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.state.policy_version",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.state.revision",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.state.control_count",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.state.registration_count",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.state.event_digest",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.state.control_digest",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.state.safety_state_version",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.state.paused",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "snapshot.state.legacy_id_reserve",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.state.legacy_entries",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.state.legacy_controls",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.state.legacy_registrations",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.state.legacy_digest",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.state.wallet_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.state.generation_rule",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          },
+          {
+            "name": "snapshot.naxa_height",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.naxa_block_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.scan_anchor.hash",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.scan_anchor.height",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          },
+          {
+            "name": "snapshot.scan_anchor.revision",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.scan_anchor.last_progress",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "int64"
+          },
+          {
+            "name": "snapshot.accepted_tip.hash",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.accepted_tip.height",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          },
+          {
+            "name": "snapshot.accepted_tip.revision",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "snapshot.accepted_tip.last_progress",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "int64"
+          },
+          {
+            "name": "snapshot.digest_algorithm",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "snapshot.snapshot_digest",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "byte"
+          },
+          {
+            "name": "snapshot.head_ready",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "after_revision",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/naxa/btcbridge/v2/tss-address-policy": {
+      "get": {
+        "operationId": "Query_TSSAddressPolicy",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/btcbridgeQueryTSSAddressPolicyResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/runtimeError"
+            }
+          }
+        },
+        "tags": [
+          "Query"
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "btcbridgeAdmissionParams": {
+      "type": "object",
+      "properties": {
+        "max_proofs": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "max_needs": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "max_blocks": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "max_raw_tx_total": {
+          "type": "string",
+          "format": "uint64"
+        }
+      },
+      "description": "AdmissionParams are immutable deterministic proposal budgets, not local health."
+    },
+    "btcbridgeApprovedAddress": {
+      "type": "object",
+      "properties": {
+        "recipient": {
+          "type": "string"
+        },
+        "script": {
+          "type": "string",
+          "format": "byte"
+        },
+        "custody_key_id": {
+          "type": "string"
+        },
+        "derivation_reference": {
+          "type": "string"
+        },
+        "generation_reference": {
+          "type": "string"
+        },
+        "key_epoch": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "rule_version": {
+          "type": "integer",
+          "format": "int64"
+        }
+      },
+      "description": "ApprovedAddress is a fixed public test mapping, not a key-ownership proof."
+    },
+    "btcbridgeCreditView": {
+      "type": "object",
+      "properties": {
+        "bitcoin_genesis": {
+          "type": "string",
+          "format": "byte"
+        },
+        "txid": {
+          "type": "string",
+          "format": "byte"
+        },
+        "vout": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "recipient": {
+          "type": "string"
+        },
+        "amount_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "height": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "journal_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "first_evidence": {
+          "$ref": "#/definitions/btcbridgeTxEvidenceRef"
+        }
+      },
+      "description": "CreditView identifies a permanent, exactly-once credit."
+    },
+    "btcbridgeDepositAddressView": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "registration_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "recipient": {
+          "type": "string"
+        },
+        "script": {
+          "type": "string",
+          "format": "byte"
+        },
+        "display_address": {
+          "type": "string"
+        },
+        "custody_key_id": {
+          "type": "string"
+        },
+        "derivation_reference": {
+          "type": "string"
+        },
+        "generation_reference": {
+          "type": "string"
+        },
+        "initial_key_epoch": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "generation_rule_version": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "scan_start_block": {
+          "$ref": "#/definitions/btcbridgeHeaderTip"
+        },
+        "registry_version": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "requested_height": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "requested_block_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "registered_height": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "registered_block_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "head_ready": {
+          "type": "boolean"
+        },
+        "issuance_ready": {
+          "type": "boolean"
+        },
+        "network": {
+          "type": "string"
+        },
+        "bitcoin_genesis": {
+          "type": "string",
+          "format": "byte"
+        },
+        "naxa_chain_id": {
+          "type": "string"
+        },
+        "scan_anchor": {
+          "$ref": "#/definitions/btcbridgeHeaderTip"
+        },
+        "registry_format": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "allocation_index": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "derivation_path": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "wallet_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "root_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "root_binding_digest": {
+          "type": "string",
+          "format": "byte"
+        }
+      },
+      "description": "DepositAddressView hides candidate scripts until registration has committed."
+    },
+    "btcbridgeEvidenceParams": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "confirmation_depth": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "max_records": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "max_bytes": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "max_position_refs": {
+          "type": "integer",
+          "format": "int64"
+        }
+      },
+      "description": "EvidenceParams are immutable isolated-regtest storage/confirmation limits.\nAbsent legacy configuration is interpreted as disabled, never auto-enabled."
+    },
+    "btcbridgeHeaderTip": {
+      "type": "object",
+      "properties": {
+        "hash": {
+          "type": "string",
+          "format": "byte"
+        },
+        "height": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "revision": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "last_progress": {
+          "type": "string",
+          "format": "int64"
+        }
+      },
+      "description": "HeaderTip identifies the selected chain and its invalidation revision."
+    },
+    "btcbridgeIssuanceParams": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "asset_id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "denom": {
+          "type": "string"
+        },
+        "per_output_sat": {
+          "type": "string",
+          "format": "int64"
+        },
+        "per_block_sat": {
+          "type": "string",
+          "format": "int64"
+        },
+        "window_sat": {
+          "type": "string",
+          "format": "int64"
+        },
+        "window_blocks": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "max_credits": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "max_inputs": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "max_outputs": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "max_fact_records": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "max_fact_bytes": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "max_positions": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "max_spends": {
+          "type": "integer",
+          "format": "int64"
+        }
+      },
+      "description": "IssuanceParams bind the isolated test asset and finite issuance limits."
+    },
+    "btcbridgeJournalEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "txid": {
+          "type": "string",
+          "format": "byte"
+        },
+        "vout": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "amount_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "height": {
+          "type": "string",
+          "format": "uint64"
+        }
+      },
+      "description": "JournalEntry is one immutable provenance operation."
+    },
+    "btcbridgeMsgAuthorizeTSSCeremonyResponse": {
+      "type": "object"
+    },
+    "btcbridgeMsgAuthorizeTSSRecoveryResponse": {
+      "type": "object"
+    },
+    "btcbridgeMsgCancelTSSCeremonyResponse": {
+      "type": "object",
+      "properties": {
+        "already_cancelled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "btcbridgeMsgCancelWithdrawalResponse": {
+      "type": "object"
+    },
+    "btcbridgeMsgConfigureTSSAddressPolicyResponse": {
+      "type": "object",
+      "properties": {
+        "policy_version": {
+          "type": "string",
+          "format": "uint64"
+        }
+      }
+    },
+    "btcbridgeMsgConfigureWithdrawalParamsResponse": {
+      "type": "object"
+    },
+    "btcbridgeMsgCreditDepositResponse": {
+      "type": "object",
+      "properties": {
+        "credit": {
+          "$ref": "#/definitions/btcbridgeCreditView"
+        },
+        "already_credited": {
+          "type": "boolean"
+        }
+      },
+      "description": "MsgCreditDepositResponse does not emit a second credit on a duplicate."
+    },
+    "btcbridgeMsgFinalizeDepositAddressResponse": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "$ref": "#/definitions/btcbridgeDepositAddressView"
+        },
+        "created": {
+          "type": "boolean"
+        }
+      },
+      "description": "MsgFinalizeDepositAddressResponse is ownership, not a Bitcoin credit result."
+    },
+    "btcbridgeMsgFinalizeDerivedDepositAddressResponse": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "$ref": "#/definitions/btcbridgeDepositAddressView"
+        },
+        "created": {
+          "type": "boolean"
+        }
+      }
+    },
+    "btcbridgeMsgProposeTSSConfigResponse": {
+      "type": "object"
+    },
+    "btcbridgeMsgProposeWithdrawalPlanResponse": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "$ref": "#/definitions/btcbridgeWithdrawalPlanView"
+        }
+      }
+    },
+    "btcbridgeMsgRequestDepositAddressResponse": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "$ref": "#/definitions/btcbridgeDepositAddressView"
+        },
+        "created": {
+          "type": "boolean"
+        }
+      },
+      "description": "MsgRequestDepositAddressResponse identifies an inert retry or new reservation."
+    },
+    "btcbridgeMsgRequestWithdrawalResponse": {
+      "type": "object",
+      "properties": {
+        "request": {
+          "$ref": "#/definitions/btcbridgeWithdrawalView"
+        },
+        "already_requested": {
+          "type": "boolean"
+        }
+      }
+    },
+    "btcbridgeMsgRevokeWithdrawalPlanResponse": {
+      "type": "object"
+    },
+    "btcbridgeMsgSubmitHeadersResponse": {
+      "type": "object",
+      "properties": {
+        "tip": {
+          "$ref": "#/definitions/btcbridgeHeaderTip"
+        },
+        "selected": {
+          "type": "boolean"
+        },
+        "recovery_required": {
+          "type": "boolean"
+        },
+        "common_ancestor": {
+          "type": "string",
+          "format": "byte"
+        },
+        "removed": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "byte"
+          }
+        },
+        "added": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "byte"
+          }
+        }
+      },
+      "description": "MsgSubmitHeadersResponse distinguishes selection from a successful safety pause."
+    },
+    "btcbridgeMsgSubmitTSSActivationResponse": {
+      "type": "object",
+      "properties": {
+        "already_active": {
+          "type": "boolean"
+        }
+      }
+    },
+    "btcbridgeMsgSubmitTxEvidenceResponse": {
+      "type": "object",
+      "properties": {
+        "evidence": {
+          "$ref": "#/definitions/btcbridgeTxEvidenceView"
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "description": "MsgSubmitTxEvidenceResponse reports storage only, never a credit receipt."
+    },
+    "btcbridgeOutputClassification": {
+      "type": "object",
+      "properties": {
+        "vout": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "amount_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "recipient": {
+          "type": "string"
+        },
+        "controlled": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "eligible_for_credit_checks": {
+          "type": "boolean"
+        }
+      },
+      "description": "OutputClassification is a preview, never proof of unspentness or minting."
+    },
+    "btcbridgeParams": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "network": {
+          "type": "string"
+        },
+        "rule_version": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "max_batch": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "max_records": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "max_rollback": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "evidence": {
+          "$ref": "#/definitions/btcbridgeEvidenceParams"
+        },
+        "admission": {
+          "$ref": "#/definitions/btcbridgeAdmissionParams"
+        },
+        "issuance": {
+          "$ref": "#/definitions/btcbridgeIssuanceParams"
+        },
+        "withdrawal": {
+          "$ref": "#/definitions/btcbridgeWithdrawalParams"
+        }
+      },
+      "description": "Params fixes the isolated Bitcoin header network and resource bounds."
+    },
+    "btcbridgeQueryCreditResponse": {
+      "type": "object",
+      "properties": {
+        "credit": {
+          "$ref": "#/definitions/btcbridgeCreditView"
+        }
+      },
+      "description": "QueryCreditResponse returns only committed credits."
+    },
+    "btcbridgeQueryDepositAddressResponse": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "$ref": "#/definitions/btcbridgeDepositAddressView"
+        }
+      },
+      "description": "QueryDepositAddressResponse reports binding and current safety separately."
+    },
+    "btcbridgeQueryDepositClassificationResponse": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/btcbridgeOutputClassification"
+          }
+        },
+        "fee_known": {
+          "type": "boolean"
+        },
+        "fee_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "tip": {
+          "$ref": "#/definitions/btcbridgeHeaderTip"
+        },
+        "rule_version": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "verification_scope": {
+          "type": "string"
+        }
+      },
+      "description": "QueryDepositClassificationResponse keeps preview and admission separate."
+    },
+    "btcbridgeQueryHeaderResponse": {
+      "type": "object",
+      "properties": {
+        "header": {
+          "type": "string",
+          "format": "byte"
+        },
+        "height": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "cumulative_work": {
+          "type": "string",
+          "format": "byte"
+        },
+        "canonical": {
+          "type": "boolean"
+        },
+        "confirmations": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "revision": {
+          "type": "string",
+          "format": "uint64"
+        }
+      },
+      "description": "QueryHeaderResponse includes canonical membership and guarded confirmations."
+    },
+    "btcbridgeQueryJournalResponse": {
+      "type": "object",
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/btcbridgeJournalEntry"
+          }
+        },
+        "next_id": {
+          "type": "string",
+          "format": "uint64"
+        }
+      },
+      "description": "QueryJournalResponse returns a bounded page."
+    },
+    "btcbridgeQueryLookupScriptResponse": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "$ref": "#/definitions/btcbridgeDepositAddressView"
+        },
+        "snapshot": {
+          "$ref": "#/definitions/btcbridgeRegistrySnapshotRef"
+        }
+      },
+      "description": "QueryLookupScriptResponse reports the unique binding for an exact script."
+    },
+    "btcbridgeQueryRegistryChangesResponse": {
+      "type": "object",
+      "properties": {
+        "snapshot": {
+          "$ref": "#/definitions/btcbridgeRegistrySnapshotRef"
+        },
+        "addresses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/btcbridgeDepositAddressView"
+          }
+        },
+        "after_version": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "to_version": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "pagination": {
+          "$ref": "#/definitions/v1beta1PageResponse"
+        }
+      },
+      "description": "QueryRegistryChangesResponse contains registrations in (after,to] only."
+    },
+    "btcbridgeQueryRegistryManifestV2Response": {
+      "type": "object",
+      "properties": {
+        "snapshot": {
+          "$ref": "#/definitions/btcregistryRegistrySnapshotRefV2"
+        }
+      }
+    },
+    "btcbridgeQueryRegistryRevisionsV2Response": {
+      "type": "object",
+      "properties": {
+        "snapshot": {
+          "$ref": "#/definitions/btcregistryRegistrySnapshotRefV2"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/btcregistryPublicRegistryRevisionV2"
+          }
+        },
+        "next_revision": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "complete": {
+          "type": "boolean"
+        }
+      }
+    },
+    "btcbridgeQueryRegistrySnapshotResponse": {
+      "type": "object",
+      "properties": {
+        "snapshot": {
+          "$ref": "#/definitions/btcbridgeRegistrySnapshotRef"
+        },
+        "addresses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/btcbridgeDepositAddressView"
+          }
+        },
+        "control_scripts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "byte"
+          }
+        },
+        "scan_anchor": {
+          "$ref": "#/definitions/btcbridgeHeaderTip"
+        },
+        "accepted_tip": {
+          "$ref": "#/definitions/btcbridgeHeaderTip"
+        },
+        "head_ready": {
+          "type": "boolean"
+        },
+        "issuance_ready": {
+          "type": "boolean"
+        },
+        "pagination": {
+          "$ref": "#/definitions/v1beta1PageResponse"
+        }
+      },
+      "description": "QueryRegistrySnapshotResponse repeats the full bounded immutable control set."
+    },
+    "btcbridgeQueryReserveSummaryResponse": {
+      "type": "object",
+      "properties": {
+        "reserve_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "supply_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "unissued_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "deficit_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "reconciling": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "observed_reserve_status": {
+          "type": "string"
+        },
+        "tip": {
+          "$ref": "#/definitions/btcbridgeHeaderTip"
+        },
+        "unissued_available_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "unissued_restricted_sat": {
+          "type": "string",
+          "format": "uint64"
+        }
+      },
+      "description": "QueryReserveSummaryResponse does not fabricate independent reserve observations."
+    },
+    "btcbridgeQuerySourceResponse": {
+      "type": "object",
+      "properties": {
+        "amount_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "credited": {
+          "type": "boolean"
+        },
+        "restricted": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "description": "QuerySourceResponse exposes the source without changing its accounting."
+    },
+    "btcbridgeQueryStatusResponse": {
+      "type": "object",
+      "properties": {
+        "params": {
+          "$ref": "#/definitions/btcbridgeParams"
+        },
+        "tip": {
+          "$ref": "#/definitions/btcbridgeHeaderTip"
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "recovery_required": {
+          "type": "boolean"
+        },
+        "issuance_ready": {
+          "type": "boolean"
+        }
+      },
+      "description": "QueryStatusResponse keeps header readiness separate from issuance readiness."
+    },
+    "btcbridgeQueryTSSAddressPolicyResponse": {
+      "type": "object",
+      "properties": {
+        "configured": {
+          "type": "boolean"
+        },
+        "policy": {
+          "$ref": "#/definitions/btcbridgeTSSAddressPolicyView"
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "revision": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "safety_state_version": {
+          "type": "string",
+          "format": "uint64"
+        }
+      }
+    },
+    "btcbridgeQueryTSSStateResponse": {
+      "type": "object",
+      "properties": {
+        "current": {
+          "$ref": "#/definitions/btcbridgeTSSCommittee"
+        },
+        "pending": {
+          "$ref": "#/definitions/btcbridgeTSSCommittee"
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/btcbridgeTSSCeremony"
+          }
+        },
+        "last_sequence": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "next_sequence": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "height": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
+    },
+    "btcbridgeQueryTxEvidenceResponse": {
+      "type": "object",
+      "properties": {
+        "evidence": {
+          "$ref": "#/definitions/btcbridgeTxEvidenceView"
+        }
+      },
+      "description": "QueryTxEvidenceResponse preserves orphan audit bytes without issuance rights."
+    },
+    "btcbridgeQueryWithdrawalInputResponse": {
+      "type": "object",
+      "properties": {
+        "reserved": {
+          "type": "boolean"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "plan_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "revision": {
+          "type": "string",
+          "format": "uint64"
+        }
+      }
+    },
+    "btcbridgeQueryWithdrawalParamsResponse": {
+      "type": "object",
+      "properties": {
+        "params": {
+          "$ref": "#/definitions/btcbridgeWithdrawalParams"
+        },
+        "open_requests": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "locked_sat": {
+          "type": "string",
+          "format": "uint64"
+        }
+      }
+    },
+    "btcbridgeQueryWithdrawalPlanResponse": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "$ref": "#/definitions/btcbridgeWithdrawalPlanView"
+        }
+      }
+    },
+    "btcbridgeQueryWithdrawalResponse": {
+      "type": "object",
+      "properties": {
+        "request": {
+          "$ref": "#/definitions/btcbridgeWithdrawalView"
+        }
+      }
+    },
+    "btcbridgeQueryWithdrawalsResponse": {
+      "type": "object",
+      "properties": {
+        "requests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/btcbridgeWithdrawalView"
+          }
+        },
+        "next_key": {
+          "type": "string",
+          "format": "byte"
+        }
+      }
+    },
+    "btcbridgeRegistrySnapshotRef": {
+      "type": "object",
+      "properties": {
+        "naxa_chain_id": {
+          "type": "string"
+        },
+        "network": {
+          "type": "string"
+        },
+        "bitcoin_genesis": {
+          "type": "string",
+          "format": "byte"
+        },
+        "naxa_height": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "naxa_block_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "registry_version": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "snapshot_digest": {
+          "type": "string",
+          "format": "byte"
+        },
+        "control_script_digest": {
+          "type": "string",
+          "format": "byte"
+        }
+      },
+      "description": "RegistrySnapshotRef is an exact state locator, not an issuance permission."
+    },
+    "btcbridgeTSSAddressPolicyView": {
+      "type": "object",
+      "properties": {
+        "registry_format": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "policy_version": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "naxa_chain_id": {
+          "type": "string"
+        },
+        "network": {
+          "type": "string"
+        },
+        "bitcoin_genesis": {
+          "type": "string",
+          "format": "byte"
+        },
+        "wallet_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "root_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "root_point": {
+          "type": "string",
+          "format": "byte"
+        },
+        "chain_code": {
+          "type": "string",
+          "format": "byte"
+        },
+        "generation_rule": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "branch": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "configured_key_epoch": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "address_capacity": {
+          "type": "string",
+          "format": "uint64"
+        }
+      }
+    },
+    "btcbridgeTSSCeremony": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "sequence": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "attempt": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "session_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "wallet_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "old_version": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "next": {
+          "$ref": "#/definitions/btcbridgeTSSCommittee"
+        },
+        "manifest": {
+          "type": "string",
+          "format": "byte"
+        },
+        "valid_from_height": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "valid_until_height": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "status": {
+          "type": "string"
+        },
+        "activation_certificate": {
+          "type": "string",
+          "format": "byte"
+        },
+        "prior_task_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "recovery_from_height": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "recovery_until_height": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "recovery_certificate": {
+          "type": "string",
+          "format": "byte"
+        },
+        "recovery_prior_status": {
+          "type": "string"
+        }
+      }
+    },
+    "btcbridgeTSSCommittee": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "wallet_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "bitcoin_genesis": {
+          "type": "string",
+          "format": "byte"
+        },
+        "algorithm": {
+          "type": "string"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/btcbridgeTSSMember"
+          }
+        },
+        "required_signers": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "epoch": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "root_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "description": "TSS public state never includes a scalar, nonce or encrypted local share."
+    },
+    "btcbridgeTSSMember": {
+      "type": "object",
+      "properties": {
+        "node_id": {
+          "type": "string"
+        },
+        "slot": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "peer_id": {
+          "type": "string"
+        },
+        "identity_public": {
+          "type": "string",
+          "format": "byte"
+        },
+        "dkg_auth_public": {
+          "type": "string",
+          "format": "byte"
+        },
+        "addresses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dkg_auth_signature": {
+          "type": "string",
+          "format": "byte",
+          "description": "Identity signature over the network/node-bound DKG authentication key."
+        }
+      }
+    },
+    "btcbridgeTxEvidenceRef": {
+      "type": "object",
+      "properties": {
+        "bitcoin_genesis": {
+          "type": "string",
+          "format": "byte"
+        },
+        "block_hash": {
+          "type": "string",
+          "format": "byte"
+        },
+        "tx_index": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "txid": {
+          "type": "string",
+          "format": "byte"
+        }
+      },
+      "description": "TxEvidenceRef uses raw Bitcoin hash bytes; it is not an ownership claim."
+    },
+    "btcbridgeTxEvidenceView": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "$ref": "#/definitions/btcbridgeTxEvidenceRef"
+        },
+        "raw_tx": {
+          "type": "string",
+          "format": "byte"
+        },
+        "merkle_siblings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "byte"
+          }
+        },
+        "inclusion_height": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "header_ready": {
+          "type": "boolean"
+        },
+        "canonical": {
+          "type": "boolean"
+        },
+        "confirmations": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "confirmed": {
+          "type": "boolean"
+        },
+        "position_binding": {
+          "type": "string"
+        },
+        "issuance_ready": {
+          "type": "boolean"
+        },
+        "verification_scope": {
+          "type": "string"
+        }
+      },
+      "description": "TxEvidenceView separates current inclusion from actual-position/UTXO authority."
+    },
+    "btcbridgeWithdrawalOutpoint": {
+      "type": "object",
+      "properties": {
+        "txid": {
+          "type": "string",
+          "format": "byte"
+        },
+        "vout": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "btcbridgeWithdrawalParams": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "version": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "minimum_output_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "min_gross_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "max_gross_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "min_rate": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "max_rate": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "max_fee_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "ttl": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "max_open": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "per_owner_open": {
+          "type": "string",
+          "format": "uint64"
+        }
+      },
+      "description": "Withdrawal state is public. No signature or private share is accepted here."
+    },
+    "btcbridgeWithdrawalPlanView": {
+      "type": "object",
+      "properties": {
+        "plan_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "revision": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "state": {
+          "type": "string"
+        },
+        "expiry_height": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "receive_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "fee_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "change_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "vsize": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "unsigned_tx": {
+          "type": "string",
+          "format": "byte"
+        },
+        "contract_json": {
+          "type": "string",
+          "format": "byte"
+        },
+        "validation_status": {
+          "type": "string"
+        }
+      }
+    },
+    "btcbridgeWithdrawalView": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "gross_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "min_receive_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "max_fee_sat": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "revision": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "destination_script": {
+          "type": "string",
+          "format": "byte"
+        },
+        "contract_json": {
+          "type": "string",
+          "format": "byte"
+        }
+      }
+    },
+    "btcregistryLegacyApprovedAddressV2": {
+      "type": "object",
+      "properties": {
+        "recipient": {
+          "type": "string"
+        },
+        "script": {
+          "type": "string",
+          "format": "byte"
+        },
+        "custody_key_id": {
+          "type": "string"
+        },
+        "derivation_reference": {
+          "type": "string"
+        },
+        "generation_reference": {
+          "type": "string"
+        },
+        "key_epoch": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "rule_version": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "btcregistryPublicRegistryRevisionV2": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "kind": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "script": {
+          "type": "string",
+          "format": "byte"
+        },
+        "control_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "provenance_kind": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "root_binding_digest": {
+          "type": "string",
+          "format": "byte"
+        },
+        "binding": {
+          "$ref": "#/definitions/btcregistryRegistryDerivedBindingV2"
+        },
+        "legacy": {
+          "$ref": "#/definitions/btcregistryRegistryLegacyBindingV2"
+        },
+        "event_digest": {
+          "type": "string",
+          "format": "byte"
+        },
+        "control_digest": {
+          "type": "string",
+          "format": "byte"
+        },
+        "control_count": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "registration_count": {
+          "type": "string",
+          "format": "uint64"
+        }
+      }
+    },
+    "btcregistryRegistryBlockV2": {
+      "type": "object",
+      "properties": {
+        "height": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "hash": {
+          "type": "string",
+          "format": "byte"
+        }
+      }
+    },
+    "btcregistryRegistryDerivedBindingV2": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "naxa_chain_id": {
+          "type": "string"
+        },
+        "network": {
+          "type": "string"
+        },
+        "bitcoin_genesis": {
+          "type": "string",
+          "format": "byte"
+        },
+        "recipient": {
+          "type": "string",
+          "format": "byte"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "allocation_index": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "wallet_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "root_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "root_binding_digest": {
+          "type": "string",
+          "format": "byte"
+        },
+        "generation_rule": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "initial_key_epoch": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "script": {
+          "type": "string",
+          "format": "byte"
+        },
+        "requested_at": {
+          "$ref": "#/definitions/btcregistryRegistryBlockV2"
+        },
+        "registration": {
+          "$ref": "#/definitions/btcregistryRegistryRegistrationV2"
+        }
+      }
+    },
+    "btcregistryRegistryHeaderV2": {
+      "type": "object",
+      "properties": {
+        "hash": {
+          "type": "string",
+          "format": "byte"
+        },
+        "height": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "revision": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "last_progress": {
+          "type": "string",
+          "format": "int64"
+        }
+      },
+      "description": "Shared public registry wire data; no SDK messages or private key material."
+    },
+    "btcregistryRegistryLegacyBindingV2": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string",
+          "format": "byte"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "entry": {
+          "$ref": "#/definitions/btcregistryLegacyApprovedAddressV2"
+        },
+        "requested_at": {
+          "$ref": "#/definitions/btcregistryRegistryBlockV2"
+        },
+        "registration": {
+          "$ref": "#/definitions/btcregistryRegistryRegistrationV2"
+        }
+      }
+    },
+    "btcregistryRegistryRegistrationV2": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "scan_start_block": {
+          "$ref": "#/definitions/btcregistryRegistryHeaderV2"
+        },
+        "registered_at": {
+          "$ref": "#/definitions/btcregistryRegistryBlockV2"
+        }
+      }
+    },
+    "btcregistryRegistrySnapshotRefV2": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "$ref": "#/definitions/btcregistryRegistryStateManifestV2"
+        },
+        "naxa_height": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "naxa_block_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "scan_anchor": {
+          "$ref": "#/definitions/btcregistryRegistryHeaderV2"
+        },
+        "accepted_tip": {
+          "$ref": "#/definitions/btcregistryRegistryHeaderV2"
+        },
+        "digest_algorithm": {
+          "type": "string"
+        },
+        "snapshot_digest": {
+          "type": "string",
+          "format": "byte"
+        },
+        "head_ready": {
+          "type": "boolean"
+        }
+      },
+      "description": "This is an explicit v2 reference, never D10's frozen ScopePayload."
+    },
+    "btcregistryRegistryStateManifestV2": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "naxa_chain_id": {
+          "type": "string"
+        },
+        "network": {
+          "type": "string"
+        },
+        "bitcoin_genesis": {
+          "type": "string",
+          "format": "byte"
+        },
+        "root_binding_digest": {
+          "type": "string",
+          "format": "byte"
+        },
+        "policy_version": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "revision": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "control_count": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "registration_count": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "event_digest": {
+          "type": "string",
+          "format": "byte"
+        },
+        "control_digest": {
+          "type": "string",
+          "format": "byte"
+        },
+        "safety_state_version": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "legacy_id_reserve": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "legacy_entries": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "legacy_controls": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "legacy_registrations": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "legacy_digest": {
+          "type": "string",
+          "format": "byte"
+        },
+        "wallet_id": {
+          "type": "string",
+          "format": "byte"
+        },
+        "generation_rule": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "protobufAny": {
+      "type": "object",
+      "properties": {
+        "type_url": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string",
+          "format": "byte"
+        }
+      }
+    },
+    "runtimeError": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "string"
+        },
+        "code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/protobufAny"
+          }
+        }
+      }
+    },
+    "v1beta1PageRequest": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "format": "byte",
+          "description": "key is a value returned in PageResponse.next_key to begin\nquerying the next page most efficiently. Only one of offset or key\nshould be set."
+        },
+        "offset": {
+          "type": "string",
+          "format": "uint64",
+          "description": "offset is a numeric offset that can be used when key is unavailable.\nIt is less efficient than using key. Only one of offset or key should\nbe set."
+        },
+        "limit": {
+          "type": "string",
+          "format": "uint64",
+          "description": "limit is the total number of results to be returned in the result page.\nIf left empty it will default to a value to be set by each app."
+        },
+        "count_total": {
+          "type": "boolean",
+          "description": "count_total is set to true  to indicate that the result set should include\na count of the total number of items available for pagination in UIs.\ncount_total is only respected when offset is used. It is ignored when key\nis set."
+        },
+        "reverse": {
+          "type": "boolean",
+          "description": "reverse is set to true if results are to be returned in the descending order.\n\nSince: cosmos-sdk 0.43"
+        }
+      },
+      "description": "message SomeRequest {\n         Foo some_parameter = 1;\n         PageRequest pagination = 2;\n }",
+      "title": "PageRequest is to be embedded in gRPC request messages for efficient\npagination. Ex:"
+    },
+    "v1beta1PageResponse": {
+      "type": "object",
+      "properties": {
+        "next_key": {
+          "type": "string",
+          "format": "byte",
+          "description": "next_key is the key to be passed to PageRequest.key to\nquery the next page most efficiently. It will be empty if\nthere are no more results."
+        },
+        "total": {
+          "type": "string",
+          "format": "uint64",
+          "title": "total is total number of results available if PageRequest.count_total\nwas set, its value is undefined otherwise"
+        }
+      },
+      "description": "PageResponse is to be embedded in gRPC response messages where the\ncorresponding request message has used PageRequest.\n\n message SomeResponse {\n         repeated Bar results = 1;\n         PageResponse page = 2;\n }"
+    }
+  }
+}

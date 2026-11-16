@@ -32,12 +32,14 @@ type DKGSummary struct {
 	MaxSDKStepMillis      int64
 }
 type DKGWorker struct {
-	home, node string
-	m          manifest.Manifest
-	auth       []dkg.AuthDescriptor
-	local      uint16
-	id         *store.Identity
-	started    atomic.Bool
+	embedded       bool
+	activationGate ActivationGate
+	home, node     string
+	m              manifest.Manifest
+	auth           []dkg.AuthDescriptor
+	local          uint16
+	id             *store.Identity
+	started        atomic.Bool
 	// Per-instance fault observation is unexported and never configured by the
 	// validation CLI. Test binaries use it to stop at exact durable boundaries.
 	testBoundary func(string, DKGSummary) error
@@ -215,7 +217,7 @@ func (w *DKGWorker) Run(ctx context.Context, onReady func(DKGSummary) error) (su
 		for {
 			public.AfterFD, e = fdCount()
 			public.GoroutinesAfter = runtime.NumGoroutine()
-			if e != nil || public.AfterFD <= beforeFD && public.GoroutinesAfter <= beforeG || closeCtx.Err() != nil {
+			if e != nil || w.embedded || public.AfterFD <= beforeFD && public.GoroutinesAfter <= beforeG || closeCtx.Err() != nil {
 				break
 			}
 			time.Sleep(10 * time.Millisecond)
@@ -232,7 +234,7 @@ func (w *DKGWorker) Run(ctx context.Context, onReady func(DKGSummary) error) (su
 				retErr = errors.Join(retErr, tss.ErrResource)
 			}
 		}
-		if public.AfterFD > beforeFD || public.GoroutinesAfter > beforeG || public.OwnedTasksAfter != 0 || public.PeakRSSBytes > 256<<20 || public.CloseMillis > int64(w.m.Limits.CloseMS) {
+		if processBudgetExceeded(w.embedded, public.AfterFD, beforeFD, public.GoroutinesAfter, beforeG, public.PeakRSSBytes) || public.OwnedTasksAfter != 0 || public.CloseMillis > int64(w.m.Limits.CloseMS) {
 			retErr = errors.Join(retErr, tss.ErrResource)
 		}
 		if retErr == nil {
@@ -363,6 +365,8 @@ func (w *DKGWorker) Run(ctx context.Context, onReady func(DKGSummary) error) (su
 		}
 		return tss.ErrProtocol
 	}
+	var activation <-chan error
+	activationStarted, activationApproved := false, false
 	for {
 		if !prepared && sdkOutput == nil {
 			stepStarted = time.Now()
@@ -425,6 +429,16 @@ func (w *DKGWorker) Run(ctx context.Context, onReady func(DKGSummary) error) (su
 			incomingCert = &c
 		}
 		if prepared && !active && incomingCert != nil {
+			if w.activationGate != nil && !activationStarted {
+				raw, err := incomingCert.Canonical()
+				if err != nil {
+					return summary, err
+				}
+				activation = beginCommittedActivation(owned, w.activationGate, raw, &pumps)
+				activationStarted = true
+			}
+		}
+		if prepared && !active && incomingCert != nil && (w.activationGate == nil || activationApproved) {
 			if e = keys.Activate(*incomingCert); e != nil {
 				return summary, e
 			}
@@ -444,7 +458,7 @@ func (w *DKGWorker) Run(ctx context.Context, onReady func(DKGSummary) error) (su
 				return summary, tss.ErrIO
 			}
 			public.ConnectionsReady, public.StreamsReady = host.NetworkCounts()
-			if public.GoroutinesReady > 256 || public.ConnectionsReady > 20 || public.StreamsReady > 40 {
+			if (!w.embedded && public.GoroutinesReady > 256) || public.ConnectionsReady > 20 || public.StreamsReady > 40 {
 				return summary, tss.ErrResource
 			}
 			public.Status = "ready"
@@ -456,6 +470,12 @@ func (w *DKGWorker) Run(ctx context.Context, onReady func(DKGSummary) error) (su
 			ready = true
 		}
 		select {
+		case err := <-activation:
+			activation = nil
+			if err != nil {
+				return summary, err
+			}
+			activationApproved = true
 		case <-ctx.Done():
 			select {
 			case err := <-host.Errors():

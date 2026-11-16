@@ -60,6 +60,16 @@ func (k Keeper) InitModuleGenesis(ctx sdk.Context, g types.GenesisState) error {
 	if e := k.initIssuance(cache, g); e != nil {
 		return e
 	}
+	if e := k.initTSSGenesis(cache, g.Tss); e != nil {
+		return e
+	}
+	if e := k.initDerivedAddressGenesis(cache, g.Registry); e != nil {
+		return e
+	}
+	if e := k.initRedemption(cache, g.WithdrawalSnapshot); e != nil {
+		return e
+	}
+	// Supply/change provenance now depends on imported permanent settlements.
 	if e := k.validateIssuanceSnapshot(cache, g.Params); e != nil {
 		return e
 	}
@@ -87,7 +97,15 @@ func (k Keeper) ExportModuleGenesis(ctx sdk.Context) (*types.GenesisState, error
 	if e != nil {
 		return nil, e
 	}
-	return &types.GenesisState{Params: p, HeaderSnapshot: g.Snapshot, Registry: r, Evidence: ev, IssuanceSnapshot: issue}, nil
+	tssGenesis, e := k.exportTSSGenesis(ctx)
+	if e != nil {
+		return nil, e
+	}
+	withdrawal, e := k.exportRedemption(ctx)
+	if e != nil {
+		return nil, e
+	}
+	return &types.GenesisState{WithdrawalSnapshot: withdrawal, Params: p, HeaderSnapshot: g.Snapshot, Registry: r, Evidence: ev, IssuanceSnapshot: issue, Tss: tssGenesis}, nil
 }
 func protoTip(t headers.Tip) types.HeaderTip {
 	return types.HeaderTip{Hash: append([]byte(nil), t.Hash[:]...), Height: uint32(t.Height), Revision: t.Revision, LastProgress: t.LastProgress}

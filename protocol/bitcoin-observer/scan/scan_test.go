@@ -61,7 +61,7 @@ func block(parent chainhash.Hash, txs ...*wire.MsgTx) (chainhash.Hash, []byte) {
 func fixture(t *testing.T) (*memorySource, *registry.Index, Config, chainhash.Hash) {
 	t.Helper()
 	g := *chaincfg.RegressionNetParams.GenesisHash
-	index, e := registry.NewIndex("naxa-test", registry.Page{Snapshot: registry.Ref{ChainID: "naxa-test", Network: "regtest", Genesis: g[:], Height: 1, BlockID: bytes.Repeat([]byte{1}, 32), Version: 1, Digest: bytes.Repeat([]byte{2}, 32), ControlDigest: registry.Digest(g[:], [][]byte{script(1), script(2), script(3)})}, Anchor: registry.Point{Hash: g[:]}, Controls: [][]byte{script(1), script(2), script(3)}, Addresses: []registry.Address{{ID: 1, Recipient: "alice", Script: script(1), Status: "Registered", Checkpoint: registry.Point{Hash: g[:]}}}, Total: 1})
+	index, e := registry.NewIndex("naxa-test", registry.Page{Snapshot: registry.Ref{ChainID: "naxa-test", Network: "regtest", Genesis: g[:], Height: 1, BlockID: bytes.Repeat([]byte{1}, 32), Version: 1, Digest: bytes.Repeat([]byte{2}, 32), ControlDigest: registry.Digest(g[:], [][]byte{script(1), script(2), script(3)})}, Anchor: registry.Point{Hash: g[:]}, Controls: [][]byte{script(1), script(2), script(3)}, Addresses: []registry.Address{{ID: 1, Recipient: "alice", Script: script(1), Status: "Registered", ScanStartBlock: registry.Point{Hash: g[:]}}}, Total: 1})
 	if e != nil {
 		t.Fatal(e)
 	}

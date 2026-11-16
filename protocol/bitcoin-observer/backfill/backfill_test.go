@@ -21,7 +21,7 @@ func setup(t *testing.T, ops uint32) (*store.Store, *history.History) {
 	t.Cleanup(func() { _ = db.Close() })
 	g := chaincfg.RegressionNetParams.GenesisHash
 	s := append([]byte{0, 20}, bytes.Repeat([]byte{1}, 20)...)
-	p := registry.Page{Snapshot: registry.Ref{ChainID: "naxa-test", Network: "regtest", Genesis: g[:], Height: 1, BlockID: bytes.Repeat([]byte{1}, 32), Version: 1, Digest: bytes.Repeat([]byte{2}, 32), ControlDigest: registry.Digest(g[:], [][]byte{s})}, Controls: [][]byte{s}, Addresses: []registry.Address{{ID: 1, Recipient: "alice", Script: s, Status: "Registered", Checkpoint: registry.Point{Hash: g[:]}}}, Anchor: registry.Point{Hash: g[:]}, Tip: registry.Point{Hash: g[:]}, Total: 1}
+	p := registry.Page{Snapshot: registry.Ref{ChainID: "naxa-test", Network: "regtest", Genesis: g[:], Height: 1, BlockID: bytes.Repeat([]byte{1}, 32), Version: 1, Digest: bytes.Repeat([]byte{2}, 32), ControlDigest: registry.Digest(g[:], [][]byte{s})}, Controls: [][]byte{s}, Addresses: []registry.Address{{ID: 1, Recipient: "alice", Script: s, Status: "Registered", ScanStartBlock: registry.Point{Hash: g[:]}}}, Anchor: registry.Point{Hash: g[:]}, Tip: registry.Point{Hash: g[:]}, Total: 1}
 	if _, e = registry.InstallSnapshot(db, 0, "naxa-test", p); e != nil {
 		t.Fatal(e)
 	}

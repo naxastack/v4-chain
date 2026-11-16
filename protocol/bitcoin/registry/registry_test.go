@@ -54,9 +54,9 @@ func TestRequestFinalizeAndRetryAfterHeadChanges(t *testing.T) {
 	if e != nil || !r.Created || r.Version != 1 {
 		t.Fatal(e)
 	}
-	checkpoint := r.Record.Registration.Checkpoint
+	checkpoint := r.Record.Registration.ScanStartBlock
 	retry, e := Finalize(s, c.ChainID, "generator", r.Record.RequestID, c.Entries[0], b, &Point{Height: 2, Hash: bytes.Repeat([]byte{5}, 32)}, 2, false)
-	if e != nil || retry.Created || retry.Version != 1 || !bytes.Equal(retry.Record.Registration.Checkpoint.Hash, checkpoint.Hash) {
+	if e != nil || retry.Created || retry.Version != 1 || !bytes.Equal(retry.Record.Registration.ScanStartBlock.Hash, checkpoint.Hash) {
 		t.Fatal("retry changed binding", e)
 	}
 	lookup, e := Lookup(s, c.Entries[0].Script)
@@ -145,12 +145,6 @@ func TestConcurrencyCapacityAndGenesis(t *testing.T) {
 	if e != nil || r.Version != 1 {
 		t.Fatal(e)
 	}
-	if n, e := Reconcile(s, func(Point) (bool, error) { return false, nil }); e != nil || len(n) != 1 {
-		t.Fatal(e)
-	}
-	if n, e := Reconcile(s, func(Point) (bool, error) { return true, nil }); e != nil || len(n) != 0 {
-		t.Fatal(e)
-	}
 	data, e := Export(s)
 	if e != nil {
 		t.Fatal(e)
@@ -160,8 +154,8 @@ func TestConcurrencyCapacityAndGenesis(t *testing.T) {
 		t.Fatal(e)
 	}
 	v, e := Get(copy, "alice")
-	if e != nil || !v.Record.Registration.Disputed {
-		t.Fatal("dispute lost", e)
+	if e != nil || v.Record.Registration == nil {
+		t.Fatal("registration lost", e)
 	}
 	if e = Init(copy, c, nil); e == nil {
 		t.Fatal("existing registry reset")

@@ -1,7 +1,6 @@
 package keeper
 
 import (
-	"bytes"
 	"encoding/json"
 
 	storetypes "cosmossdk.io/store/types"
@@ -10,6 +9,7 @@ import (
 	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/classification"
 	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/evidence"
 	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/issuance"
+	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/redemption"
 	"github.com/dydxprotocol/v4-chain/protocol/x/btcbridge/types"
 )
 
@@ -27,7 +27,7 @@ func (k Keeper) observeControlledSources(ctx sdk.Context, c evidence.Candidate) 
 	if e != nil {
 		return e
 	}
-	reg, e := k.registryClassificationSnapshot(ctx, h)
+	reg, e := k.committedRegistry(ctx, h)
 	if e != nil {
 		// A disabled registry has no custody domain; header/evidence-only mode remains usable.
 		p, pe := k.ModuleParams(ctx)
@@ -42,21 +42,33 @@ func (k Keeper) observeControlledSources(ctx sdk.Context, c evidence.Candidate) 
 	w := sdkWriter{sdkReader{ctx.KVStore(k.storeKey)}}
 	restored := false
 	for i, out := range tx.TxOut {
-		controlled := false
-		for _, b := range reg.Bindings {
-			if bytes.Equal(b.Script, out.PkScript) {
-				controlled = true
-			}
-		}
-		for _, s := range reg.ControlScripts {
-			if bytes.Equal(s, out.PkScript) {
-				controlled = true
-			}
+		controlled, e := reg.Controlled(out.PkScript)
+		if e != nil {
+			return e
 		}
 		if !controlled || out.Value <= 0 {
 			continue
 		}
+		if skip, e := redemption.IsReservedChange(w, c.Ref().TxID, uint32(i)); e != nil || skip {
+			if e != nil {
+				return e
+			}
+			continue
+		}
 		op := classification.Outpoint{Genesis: c.Ref().Genesis, TxID: c.Ref().TxID, Vout: uint32(i)}
+		old, found, e := issuance.GetSource(w, op)
+		if e != nil {
+			return e
+		}
+		if found {
+			protected, err := protectedWithdrawalSource(w, old)
+			if err != nil {
+				return err
+			}
+			if protected {
+				continue
+			}
+		}
 		spends, e := classification.FindKnownSpend(w, h, types.EvidenceConfig(), op)
 		if e != nil {
 			return e
@@ -66,10 +78,6 @@ func (k Keeper) observeControlledSources(ctx sdk.Context, c evidence.Candidate) 
 				return e
 			}
 			continue
-		}
-		old, found, e := issuance.GetSource(w, op)
-		if e != nil {
-			return e
 		}
 		if found {
 			if !old.Active {
@@ -161,6 +169,13 @@ func (k Keeper) ReconcileSources(ctx sdk.Context) error {
 	}
 	for _, x := range items {
 		ctx.GasMeter().ConsumeGas(15000, "Bitcoin source reconciliation")
+		protected, err := protectedWithdrawalSource(w, x.source)
+		if err != nil {
+			return err
+		}
+		if protected {
+			continue
+		}
 		out, found, e := classification.LoadOutput(w, x.source.Outpoint)
 		if e != nil {
 			return e

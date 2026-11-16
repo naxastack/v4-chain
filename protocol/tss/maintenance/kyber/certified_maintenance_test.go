@@ -15,7 +15,7 @@ func TestCertifiedReshareMatrix(t *testing.T) {
 		name string
 		next []int
 		t    int
-	}{{"replace", []int{0, 1, 3}, 2}, {"all-new", []int{3, 4, 5}, 2}, {"grow-raise", []int{0, 1, 2, 3}, 3}, {"same-raise", []int{0, 1, 2}, 3}} {
+	}{{"replace", []int{0, 1, 3}, 2}, {"all-new", []int{3, 4, 5}, 2}, {"grow-raise", []int{0, 1, 2, 3}, 3}, {"grow-reindex", []int{0, 2, 1, 3}, 3}, {"same-raise", []int{0, 1, 2}, 3}} {
 		t.Run(tc.name, func(t *testing.T) {
 			old, cfgs := bridgeFixture(t)
 			m, old, auth := driverManifest(t, old, tc.next, tc.t, []int{0, 1, 2})

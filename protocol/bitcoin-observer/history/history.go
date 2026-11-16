@@ -390,3 +390,16 @@ func StageRewind(tx *store.Tx, next uint32) error {
 	}
 	return tx.Put(prefixKey, b)
 }
+
+// RetainedBlockFrom distinguishes a missing old branch from a corrupt DB row.
+func RetainedBlockFrom(r interface{ Get([]byte) ([]byte, error) }, hash chainhash.Hash) ([]byte, bool, error) {
+	b, err := r.Get(blockKey(hash))
+	if err != nil {
+		return nil, false, err
+	}
+	if b == nil {
+		return nil, false, nil
+	}
+	raw, err := ReadBlockFrom(r, hash)
+	return raw, true, err
+}

@@ -229,7 +229,7 @@ func (m Manifest) Validate() error {
 		return fmt.Errorf("%w: probe contains cryptographic operation data", tss.ErrConfig)
 	}
 	if m.Operation == Sign {
-		if len(m.Payment) == 0 || len(m.Payment) > 4096 || len(m.MessageDigest) != 32 || len(m.Path) == 0 || len(m.Signers) < int(m.Old.RequiredSigners) || len(m.Signers) != len(m.Participants) || m.NextEpoch != m.OldEpoch || len(old) != len(next) || m.Old.RequiredSigners != m.Next.RequiredSigners {
+		if len(m.Payment) == 0 || len(m.Payment) > 32768 || len(m.MessageDigest) != 32 || len(m.Path) == 0 || len(m.Signers) < int(m.Old.RequiredSigners) || len(m.Signers) != len(m.Participants) || m.NextEpoch != m.OldEpoch || len(old) != len(next) || m.Old.RequiredSigners != m.Next.RequiredSigners {
 			return tss.ErrConfig
 		}
 		for node, a := range old {

@@ -3,6 +3,7 @@ package libp2p
 
 import (
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -29,25 +30,27 @@ import (
 )
 
 type Host struct {
-	gate        *gater
-	h           host.Host
-	rm          network.ResourceManager
-	m           manifest.Manifest
-	local       uint16
-	id          *store.Identity
-	router      *session.Router
-	sub         *session.Subscription
-	ctx         context.Context
-	cancel      context.CancelFunc
-	mu          sync.Mutex
-	closed      bool
-	tasks       sync.WaitGroup
-	closeOnce   sync.Once
-	closeErr    error
-	ackSeq      atomic.Uint32
-	activeTasks atomic.Int32
-	errors      chan error
-	sendGates   map[uint16]chan struct{}
+	gate          *gater
+	h             host.Host
+	rm            network.ResourceManager
+	m             manifest.Manifest
+	local         uint16
+	id            *store.Identity
+	router        *session.Router
+	sub           *session.Subscription
+	ctx           context.Context
+	cancel        context.CancelFunc
+	mu            sync.Mutex
+	closed        bool
+	tasks         sync.WaitGroup
+	closeOnce     sync.Once
+	closeErr      error
+	ackSeq        atomic.Uint32
+	activeTasks   atomic.Int32
+	errors        chan error
+	sendGates     map[uint16]chan struct{}
+	dataProtocol  protocol.ID
+	readyProtocol protocol.ID
 }
 
 // Assigned only by the explicitly tagged fault-test build, never by the CLI.
@@ -107,7 +110,23 @@ func NewHost(ctx context.Context, id *store.Identity, m manifest.Manifest, local
 		rm.Close()
 		return nil, tss.ErrConfig
 	}
-	h.SetStreamHandler(protocol.ID(tss.TransportProtocolID), w.handle)
+	w.dataProtocol = protocol.ID(tss.TransportProtocolID)
+	if m.Operation == manifest.Sign {
+		digest, err := m.Digest()
+		if err != nil {
+			h.Close()
+			cancel()
+			rm.Close()
+			return nil, err
+		}
+		// Adjacent input sessions reuse the same approved listener and identity.
+		// Negotiation must select the actual session before any SDK frame is
+		// delivered; a TCP/Noise connection alone may still reach the old host.
+		w.dataProtocol += protocol.ID("/sign/" + hex.EncodeToString(digest[:]))
+		w.readyProtocol = w.dataProtocol + "/ready"
+		h.SetStreamHandler(w.readyProtocol, w.handleReady)
+	}
+	h.SetStreamHandler(w.dataProtocol, w.handle)
 	if observeFaultTestHost != nil {
 		observeFaultTestHost(w)
 	}
@@ -131,6 +150,25 @@ func (w *Host) begin() bool {
 }
 func (w *Host) end()               { w.activeTasks.Add(-1); w.tasks.Done() }
 func (w *Host) ActiveTasks() int32 { return w.activeTasks.Load() }
+
+// WaitIdle drains already accepted inbound frames, including their ACK writes.
+// A protocol can finish as soon as Accept queues its last frame, before the
+// handler acknowledges it. Cancelling the host at that instant resets the
+// peer's final send. The caller must already have drained its outgoing jobs.
+func (w *Host) WaitIdle(ctx context.Context) error {
+	ticker := time.NewTicker(time.Millisecond)
+	defer ticker.Stop()
+	for w.ActiveTasks() != 0 {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-w.ctx.Done():
+			return w.ctx.Err()
+		case <-ticker.C:
+		}
+	}
+	return nil
+}
 func (w *Host) NetworkCounts() (int, int) {
 	connections := w.h.Network().Conns()
 	streams := 0
@@ -155,6 +193,21 @@ func (w *Host) checkStack(c network.Conn) error {
 		return tss.ErrAuth
 	}
 	return nil
+}
+
+// Multistream negotiation of a manifest-bound protocol establishes readiness.
+// No SDK payload, nonce or state transition is accepted on this stream.
+func (w *Host) handleReady(s network.Stream) {
+	if !w.begin() {
+		s.Reset()
+		return
+	}
+	defer w.end()
+	defer s.Close()
+	if err := w.checkStack(s.Conn()); err != nil {
+		s.Reset()
+		w.report(err)
+	}
 }
 func (w *Host) handle(s network.Stream) {
 	if !w.begin() {
@@ -258,6 +311,13 @@ func (w *Host) DialPeers(ctx context.Context) error {
 					return
 				}
 				last = w.h.Connect(dialCtx, peer.AddrInfo{ID: id, Addrs: []ma.Multiaddr{a}})
+				if last == nil && w.readyProtocol != "" {
+					var stream network.Stream
+					stream, last = w.h.NewStream(dialCtx, id, w.readyProtocol)
+					if last == nil {
+						last = stream.Close()
+					}
+				}
 				if last == nil {
 					return
 				}
@@ -346,7 +406,7 @@ func (w *Host) Send(ctx context.Context, target uint16, f wire.Frame) error {
 func (w *Host) sendOnce(ctx context.Context, id peer.ID, f wire.Frame, raw []byte) error {
 	op, cancel := context.WithTimeout(ctx, time.Duration(w.m.Limits.IOMS)*time.Millisecond)
 	defer cancel()
-	s, err := w.h.NewStream(op, id, protocol.ID(tss.TransportProtocolID))
+	s, err := w.h.NewStream(op, id, w.dataProtocol)
 	if err != nil {
 		return err
 	}
@@ -387,7 +447,10 @@ func (w *Host) Close(ctx context.Context) error {
 		w.closed = true
 		w.mu.Unlock()
 		w.cancel()
-		w.h.RemoveStreamHandler(protocol.ID(tss.TransportProtocolID))
+		w.h.RemoveStreamHandler(w.dataProtocol)
+		if w.readyProtocol != "" {
+			w.h.RemoveStreamHandler(w.readyProtocol)
+		}
 		closed := make(chan error, 1)
 		go func() { err := w.h.Close(); w.tasks.Wait(); closed <- errors.Join(err, w.rm.Close()) }()
 		select {

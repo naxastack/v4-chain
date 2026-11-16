@@ -104,11 +104,11 @@ func TestBtcRegistrySignedLifecycleAndOuterRollback(t *testing.T) {
 	require.NotEmpty(t, q.Address.DisplayAddress)
 	require.Equal(t, uint64(1), q.Address.RegistryVersion)
 	require.False(t, q.Address.IssuanceReady)
-	original := q.Address.ActivationCheckpoint
+	original := q.Address.ScanStartBlock
 	deliver(6, true, finalize)
 	q, e = keeper.NewQueryServer(a.App.BtcBridgeKeeper).DepositAddress(ctx, &types.QueryDepositAddressRequest{Recipient: alice})
 	require.NoError(t, e)
-	require.Equal(t, original, q.Address.ActivationCheckpoint)
+	require.Equal(t, original, q.Address.ScanStartBlock)
 	require.Equal(t, uint64(1), q.Address.RegistryVersion)
 	data, err := a.App.AppCodec().Marshal(&types.QueryDepositAddressRequest{Recipient: alice})
 	require.NoError(t, err)

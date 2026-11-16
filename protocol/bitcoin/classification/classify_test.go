@@ -20,7 +20,7 @@ func fixture() (*wire.MsgTx, Context) {
 		Genesis: *chaincfg.RegressionNetParams.GenesisHash, RuleVersion: 1,
 		Position:  evidence.Position{BlockHash: hash(3), Height: 102, TxIndex: 1},
 		TipHeight: 103, MinConfirmations: 2, MinimumSat: 1000, Limits: DefaultLimits(),
-		Registry: RegistrySnapshot{Complete: true, Bindings: []Binding{{Script: []byte{0, 20, 1}, Recipient: "alice", Registered: true, CheckpointHeight: 101, CheckpointCanonical: true}}},
+		Registry: RegistrySnapshot{Complete: true, Bindings: []Binding{{Script: []byte{0, 20, 1}, Recipient: "alice", Registered: true}}},
 	}
 	c.Inputs = []InputFact{{Prev: Outpoint{c.Genesis, prev.Hash, 0}, AmountSat: 2000, Script: []byte{0x51}, Position: evidence.Position{BlockHash: hash(2), Height: 100}}}
 	return tx, c
@@ -91,10 +91,7 @@ func TestCheckpointConfirmationsAndKnownSpend(t *testing.T) {
 		change func(*Context)
 		reason Reason
 	}{
-		{"checkpoint", func(c *Context) { c.Registry.Bindings[0].CheckpointHeight = 102 }, BeforeEffectiveCheckpoint},
-		{"orphan checkpoint", func(c *Context) { c.Registry.Bindings[0].CheckpointCanonical = false }, BeforeEffectiveCheckpoint},
 		{"depth", func(c *Context) { c.TipHeight = 102 }, PendingConfirmations},
-		{"disputed", func(c *Context) { c.Registry.Bindings[0].Disputed = true }, UnregisteredOrDisputed},
 		{"spent", func(c *Context) { tx, _ := fixture(); c.KnownSpent = []Outpoint{{c.Genesis, tx.TxHash(), 0}} }, KnownSpent},
 	}
 	for _, tc := range cases {

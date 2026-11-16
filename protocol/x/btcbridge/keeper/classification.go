@@ -7,7 +7,6 @@ import (
 	"errors"
 
 	"github.com/btcsuite/btcd/blockchain"
-	"github.com/btcsuite/btcd/chaincfg/chainhash"
 	"github.com/btcsuite/btcd/wire"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/classification"
@@ -56,17 +55,7 @@ func (k Keeper) registryClassificationSnapshot(ctx sdk.Context, h evidenceHeader
 	for _, entry := range cfg.Entries {
 		binding := classification.Binding{Script: entry.Script, Recipient: entry.Recipient}
 		if r, ok := byOwner[entry.Recipient]; ok && r.Registration != nil {
-			p := r.Registration
 			binding.Registered = true
-			binding.Disputed = p.Disputed
-			binding.CheckpointHeight = p.Checkpoint.Height
-			var hash chainhash.Hash
-			copy(hash[:], p.Checkpoint.Hash)
-			head, e := h.Lookup(hash)
-			if e != nil {
-				return out, e
-			}
-			binding.CheckpointCanonical = head.Canonical && head.Ready && head.Height == p.Checkpoint.Height
 		}
 		out.Bindings = append(out.Bindings, binding)
 	}
@@ -163,11 +152,15 @@ func (k Keeper) ResolveClassificationFacts(ctx sdk.Context, ref evidence.Ref, pr
 	if e != nil {
 		return out, facts, nil, e
 	}
-	facts.Registry, e = k.registryClassificationSnapshot(ctx, h)
+	reader, e := k.committedRegistry(ctx, h)
 	if e != nil {
 		return out, facts, nil, e
 	}
-	out, e = classification.ClassifyTransaction(tx, facts)
+	// Preserve the old bounded debug snapshot without materializing v2 state.
+	if legacy, ok := reader.(classification.SliceReader); ok {
+		facts.Registry = legacy.Snapshot
+	}
+	out, e = classification.ClassifyWithRegistry(tx, facts, reader)
 	return out, facts, deps, e
 }
 func (k Keeper) ApplyEvidenceEffects(ctx sdk.Context, c evidence.Candidate, p types.Params) error {

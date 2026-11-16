@@ -41,7 +41,7 @@ type Config struct {
 
 func (c Config) validate() error {
 	l := c.Limits
-	if c.Domain == ([32]byte{}) || l.MaxRecords == 0 || l.MaxRecords > 100000 || l.MaxBytes == 0 || l.MaxBytes > 1<<30 || l.MaxValueBytes == 0 || l.MaxValueBytes > 8<<20 || l.MaxValueBytes > l.MaxBytes || l.MaxBatchBytes == 0 || l.MaxBatchBytes > 32<<20 || l.MaxBatchOps == 0 || l.MaxBatchOps > 100000 {
+	if c.Domain == ([32]byte{}) || l.MaxRecords == 0 || l.MaxBytes == 0 || l.MaxBytes > 1<<30 || l.MaxValueBytes == 0 || l.MaxValueBytes > 8<<20 || l.MaxValueBytes > l.MaxBytes || l.MaxBatchBytes == 0 || l.MaxBatchBytes > 32<<20 || l.MaxBatchOps == 0 || l.MaxBatchOps > 100000 {
 		return ErrConfig
 	}
 	return nil
@@ -150,8 +150,11 @@ func newStore(db backend, c Config) (*Store, error) {
 	if e = d.Decode(new(any)); e != io.EOF {
 		return nil, ErrCorrupt
 	}
-	if s.meta.Format != 1 || s.meta.Config != c || s.meta.Records != count || s.meta.Bytes != size {
+	if s.meta.Format != 1 || s.meta.Records != count || s.meta.Bytes != size {
 		return nil, ErrCorrupt
+	}
+	if s.meta.Config != c {
+		return nil, ErrConfig
 	}
 	return s, nil
 }
@@ -185,6 +188,31 @@ func (v View) Get(k []byte) ([]byte, error) {
 	}
 	b, e := v.reader.Get(p)
 	return bytes.Clone(b), e
+}
+
+// SeekLE performs a bounded version lookup within the observer data namespace.
+// It is only available on an immutable View, never a staged transaction.
+func (v View) SeekLE(prefix, upper []byte) ([]byte, []byte, error) {
+	p, e := key(prefix)
+	if e != nil {
+		return nil, nil, e
+	}
+	u, e := key(upper)
+	if e != nil {
+		return nil, nil, e
+	}
+	r, ok := v.reader.(kv.OrderedReader)
+	if !ok {
+		return nil, nil, ErrConfig
+	}
+	k, b, e := r.SeekLE(p, u)
+	if e != nil || k == nil {
+		return nil, nil, e
+	}
+	if !bytes.HasPrefix(k, p) {
+		return nil, nil, ErrCorrupt
+	}
+	return bytes.Clone(k[len(dataPrefix):]), bytes.Clone(b), nil
 }
 
 // View holds one consistent snapshot. Callbacks must not reenter the Store or

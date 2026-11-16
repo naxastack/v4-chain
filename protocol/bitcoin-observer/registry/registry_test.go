@@ -13,7 +13,7 @@ import (
 func testPage() Page {
 	g := chaincfg.RegressionNetParams.GenesisHash
 	s := append([]byte{0, 20}, bytes.Repeat([]byte{1}, 20)...)
-	return Page{Snapshot: Ref{ChainID: "naxa-test", Network: "regtest", Genesis: g[:], Height: 1, BlockID: bytes.Repeat([]byte{1}, 32), Version: 1, Digest: bytes.Repeat([]byte{2}, 32), ControlDigest: Digest(g[:], [][]byte{s})}, Anchor: Point{Hash: g[:]}, Controls: [][]byte{s}, Addresses: []Address{{ID: 1, Script: s, Recipient: "alice", Status: "Registered", Checkpoint: Point{Hash: g[:]}}}, Total: 1}
+	return Page{Snapshot: Ref{ChainID: "naxa-test", Network: "regtest", Genesis: g[:], Height: 1, BlockID: bytes.Repeat([]byte{1}, 32), Version: 1, Digest: bytes.Repeat([]byte{2}, 32), ControlDigest: Digest(g[:], [][]byte{s})}, Anchor: Point{Hash: g[:]}, Controls: [][]byte{s}, Addresses: []Address{{ID: 1, Script: s, Recipient: "alice", Status: "Registered", ScanStartBlock: Point{Hash: g[:]}}}, Total: 1}
 }
 func TestSnapshotPageIsAnOwnedCompleteSnapshot(t *testing.T) {
 	p := testPage()
@@ -41,7 +41,7 @@ func TestSnapshotPageIsAnOwnedCompleteSnapshot(t *testing.T) {
 	}
 }
 func TestSnapshotChecksAndOwnership(t *testing.T) {
-	for _, kind := range []string{"chain", "genesis", "digest", "missing", "duplicate", "script", "status", "id", "future"} {
+	for _, kind := range []string{"chain", "genesis", "digest", "missing", "duplicate", "script", "status", "id", "start-hash"} {
 		t.Run(kind, func(t *testing.T) {
 			p := testPage()
 			switch kind {
@@ -61,8 +61,8 @@ func TestSnapshotChecksAndOwnership(t *testing.T) {
 				p.Addresses[0].Status = "Requested"
 			case "id":
 				p.Addresses[0].ID = 2
-			case "future":
-				p.Addresses[0].Checkpoint.Height = 1
+			case "start-hash":
+				p.Addresses[0].ScanStartBlock.Hash = nil
 			}
 			if _, e := NewIndex("naxa-test", p); e == nil {
 				t.Fatal("accepted invalid snapshot")

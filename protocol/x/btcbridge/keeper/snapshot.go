@@ -32,7 +32,11 @@ func (k Keeper) SealRegistryBlock(ctx sdk.Context) error {
 	if e != nil {
 		return e
 	}
-	if !cfg.Enabled {
+	configured, e := registry.HasAddressPolicy(newSDKStore(ctx, k.storeKey, true))
+	if e != nil {
+		return e
+	}
+	if !cfg.Enabled && !configured {
 		return nil
 	}
 	store := ctx.KVStore(k.storeKey)

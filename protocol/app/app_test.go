@@ -102,11 +102,15 @@ func TestAppIsFullyInitialized(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			tApp := testapp.NewTestAppBuilder(t).WithAppOptions(tc.customFlags).Build()
 			tApp.InitChain()
-			uninitializedFields := getUninitializedStructFields(reflect.ValueOf(*tApp.App))
+			uninitializedFields := getUninitializedStructFields(reflect.ValueOf(tApp.App).Elem())
+			require.True(t, reflect.ValueOf(tApp.App).Elem().FieldByName("tssSigningBroker").IsNil(), "default-disabled signing must not initialize a signing provider")
+			for _, field := range []string{"paymentBroker", "paymentBroadcast"} {
+				require.True(t, reflect.ValueOf(tApp.App).Elem().FieldByName(field).IsNil(), "default-disabled broadcast must not allocate "+field)
+			}
 			// A fresh application has not started Close and has no close error.
 			// These lifecycle fields must be zero, not artificially initialized.
 			for _, field := range []string{"nodeCloseOnce", "nodeCloseErr"} {
-				require.True(t, reflect.ValueOf(*tApp.App).FieldByName(field).IsZero(), field)
+				require.True(t, reflect.ValueOf(tApp.App).Elem().FieldByName(field).IsZero(), field)
 			}
 
 			expectedUninitializedFields := []string{
@@ -118,6 +122,9 @@ func TestAppIsFullyInitialized(t *testing.T) {
 				"BridgeClient",
 				"SlinkyClient",
 				"oraclePrometheusServer",
+				"tssSigningBroker", // Explicitly absent while withdrawal signing is disabled.
+				"paymentBroker",    // Absent while automatic payment broadcast is disabled.
+				"paymentBroadcast",
 				"WebsocketStreamingServer",
 
 				// Any default constructed type can be considered initialized if the default is what is

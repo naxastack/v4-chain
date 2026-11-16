@@ -33,14 +33,16 @@ type MaintenanceSummary struct {
 	MaxSDKStepMillis int64
 }
 type MaintenanceWorker struct {
-	home, node   string
-	m            manifest.Manifest
-	history      maintenance.History
-	local        uint16
-	id           *store.Identity
-	started      atomic.Bool
-	testBoundary func(string) error
-	testHost     func(*transport.Host)
+	embedded       bool
+	activationGate ActivationGate
+	home, node     string
+	m              manifest.Manifest
+	history        maintenance.History
+	local          uint16
+	id             *store.Identity
+	started        atomic.Bool
+	testBoundary   func(string) error
+	testHost       func(*transport.Host)
 }
 
 func NewMaintenanceWorker(home, node string, m manifest.Manifest, h maintenance.History) (*MaintenanceWorker, error) {
@@ -82,6 +84,12 @@ func NewMaintenanceWorker(home, node string, m manifest.Manifest, h maintenance.
 }
 
 func (w *MaintenanceWorker) Run(ctx context.Context, onReady func(MaintenanceSummary) error) (summary MaintenanceSummary, retErr error) {
+	stage := "local-recovery"
+	defer func() {
+		if retErr != nil {
+			retErr = &MaintenanceStageError{Stage: stage, Err: retErr}
+		}
+	}()
 	if e := ctx.Err(); e != nil {
 		return summary, e
 	}
@@ -234,7 +242,7 @@ func (w *MaintenanceWorker) Run(ctx context.Context, onReady func(MaintenanceSum
 		for {
 			public.AfterFD, e = fdCount()
 			public.GoroutinesAfter = runtime.NumGoroutine()
-			if e != nil || public.AfterFD <= beforeFD && public.GoroutinesAfter <= beforeG || closeCtx.Err() != nil {
+			if e != nil || w.embedded || public.AfterFD <= beforeFD && public.GoroutinesAfter <= beforeG || closeCtx.Err() != nil {
 				break
 			}
 			time.Sleep(10 * time.Millisecond)
@@ -251,7 +259,7 @@ func (w *MaintenanceWorker) Run(ctx context.Context, onReady func(MaintenanceSum
 				retErr = errors.Join(retErr, tss.ErrResource)
 			}
 		}
-		if public.AfterFD > beforeFD || public.GoroutinesAfter > beforeG || public.OwnedTasksAfter != 0 || public.PeakRSSBytes > 256<<20 || public.CloseMillis > int64(w.m.Limits.CloseMS) {
+		if processBudgetExceeded(w.embedded, public.AfterFD, beforeFD, public.GoroutinesAfter, beforeG, public.PeakRSSBytes) || public.OwnedTasksAfter != 0 || public.CloseMillis > int64(w.m.Limits.CloseMS) {
 			retErr = errors.Join(retErr, tss.ErrResource)
 		}
 		if retErr == nil {
@@ -314,6 +322,7 @@ func (w *MaintenanceWorker) Run(ctx context.Context, onReady func(MaintenanceSum
 		}
 		return nil
 	}
+	stage = "peer-dial"
 	if e = host.DialPeers(ctx); e != nil {
 		return summary, e
 	}
@@ -323,6 +332,7 @@ func (w *MaintenanceWorker) Run(ctx context.Context, onReady func(MaintenanceSum
 	if e = boundary("connected-before-protocol"); e != nil {
 		return summary, e
 	}
+	stage = "sdk-construction"
 	var sdkOutput <-chan *protocol.Message
 	start := time.Now()
 	if w.m.Operation == manifest.Refresh {
@@ -351,6 +361,7 @@ func (w *MaintenanceWorker) Run(ctx context.Context, onReady func(MaintenanceSum
 	if e = checkStep(start); e != nil {
 		return summary, e
 	}
+	stage = "protocol-loop"
 	var localConfig *frost.Config
 	var candidate *maintenance.PublicContext
 	localDone := false
@@ -436,7 +447,10 @@ func (w *MaintenanceWorker) Run(ctx context.Context, onReady func(MaintenanceSum
 			return tss.ErrProtocol
 		}
 	}
+	var activation <-chan error
+	activationStarted, activationApproved := false, false
 	for {
+		stage = "sdk-result"
 		if !localDone && (refresh == nil || sdkOutput == nil) {
 			start = time.Now()
 			var p maintenance.PublicContext
@@ -478,6 +492,7 @@ func (w *MaintenanceWorker) Run(ctx context.Context, onReady func(MaintenanceSum
 			}
 		}
 		if localDone && role.NewReceiver && !candidateSent {
+			stage = "candidate-broadcast"
 			raw, err := json.Marshal(candidate)
 			if err != nil {
 				return summary, tss.ErrProtocol
@@ -492,6 +507,7 @@ func (w *MaintenanceWorker) Run(ctx context.Context, onReady func(MaintenanceSum
 			candidateSent = true
 		}
 		if localDone && candidate != nil && !prepared {
+			stage = "local-prepare"
 			if e = keys.PrepareEpoch(old.RootID, w.m.SessionID, *candidate, localConfig); e != nil {
 				return summary, e
 			}
@@ -517,6 +533,7 @@ func (w *MaintenanceWorker) Run(ctx context.Context, onReady func(MaintenanceSum
 			}
 		}
 		if prepared && !sentCert && len(votes) == len(w.m.Participants) {
+			stage = "certificate-prepare"
 			c := maintenance.Certificate{Manifest: w.m, Old: old, Next: *candidate}
 			for slot := uint16(1); int(slot) <= len(w.m.Participants); slot++ {
 				c.Prepared = append(c.Prepared, votes[slot])
@@ -536,6 +553,16 @@ func (w *MaintenanceWorker) Run(ctx context.Context, onReady func(MaintenanceSum
 			sentCert = true
 		}
 		if prepared && cert != nil && !active {
+			if w.activationGate != nil && !activationStarted {
+				raw, err := cert.Canonical()
+				if err != nil {
+					return summary, err
+				}
+				activation = beginCommittedActivation(owned, w.activationGate, raw, &pumps)
+				activationStarted = true
+			}
+		}
+		if prepared && cert != nil && !active && (w.activationGate == nil || activationApproved) {
 			if e = boundary("before-activate"); e != nil {
 				return summary, e
 			}
@@ -560,7 +587,7 @@ func (w *MaintenanceWorker) Run(ctx context.Context, onReady func(MaintenanceSum
 				return summary, e
 			}
 			public.ConnectionsReady, public.StreamsReady = host.NetworkCounts()
-			if public.GoroutinesReady > 256 || public.ConnectionsReady > 20 || public.StreamsReady > 40 {
+			if (!w.embedded && public.GoroutinesReady > 256) || public.ConnectionsReady > 20 || public.StreamsReady > 40 {
 				return summary, tss.ErrResource
 			}
 			if onReady != nil {
@@ -571,10 +598,17 @@ func (w *MaintenanceWorker) Run(ctx context.Context, onReady func(MaintenanceSum
 			ready = true
 		}
 		select {
+		case err := <-activation:
+			activation = nil
+			if err != nil {
+				return summary, err
+			}
+			activationApproved = true
 		case <-ctx.Done():
 			if ready && errors.Is(ctx.Err(), context.Canceled) {
 				select {
 				case err := <-host.Errors():
+					stage = "peer-ingress"
 					return summary, err
 				default:
 					return summary, nil
@@ -582,13 +616,16 @@ func (w *MaintenanceWorker) Run(ctx context.Context, onReady func(MaintenanceSum
 			}
 			return summary, ctx.Err()
 		case err := <-host.Errors():
+			stage = "peer-ingress"
 			return summary, err
 		case err := <-results:
+			stage = "peer-egress"
 			pending--
 			if err != nil {
 				return summary, err
 			}
 		case msg, ok := <-sdkOutput:
+			stage = "refresh-outgoing"
 			if !ok {
 				refresh.Driver().OutputClosed()
 				sdkOutput = nil
@@ -606,6 +643,7 @@ func (w *MaintenanceWorker) Run(ctx context.Context, onReady func(MaintenanceSum
 				return summary, e
 			}
 		case f := <-sub.Messages():
+			stage = "protocol-control"
 			if f.Header.Phase >= 100 {
 				if e = acceptControl(f); e != nil {
 					return summary, e
@@ -618,6 +656,7 @@ func (w *MaintenanceWorker) Run(ctx context.Context, onReady func(MaintenanceSum
 			if refresh != nil {
 				frames, err = refresh.Receive(f)
 			} else {
+				stage = "reshare-receive"
 				frames, err = reshare.Receive(f)
 			}
 			if err != nil {

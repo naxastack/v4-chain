@@ -77,26 +77,14 @@ func TestSnapshotPagesAndChanges(t *testing.T) {
 	if _, e = x.Page("snapshot", nil, 0, 2, 51, nil); !errors.Is(e, ErrSnapshot) {
 		t.Fatal(e)
 	}
-	if _, e = Reconcile(s, func(Point) (bool, error) { return false, nil }); e != nil {
+	current, e := Capture(s)
+	if e != nil || !bytes.Equal(x.Digest, current.Digest) {
+		t.Fatal("unchanged registry snapshot changed", e)
+	}
+	if _, e = current.Lookup(c.Entries[0].Script); e != nil {
 		t.Fatal(e)
 	}
-	disputed, e := Capture(s)
-	if e != nil || bytes.Equal(x.Digest, disputed.Digest) {
-		t.Fatal("dispute not committed to snapshot", e)
-	}
-	if _, e = disputed.Page("snapshot", []byte("block-two"), 0, 2, 1, first.Next); !errors.Is(e, ErrSnapshot) {
-		t.Fatal("stale safety snapshot accepted", e)
-	}
-	if !disputed.Records[0].Registration.Disputed {
-		t.Fatal("missing dispute")
-	}
-	// A previously captured view is immutable even after the underlying state changes.
-	if x.Records[0].Registration.Disputed {
-		t.Fatal("old snapshot mutated")
-	}
-	if _, e = disputed.Lookup(c.Entries[0].Script); e != nil {
-		t.Fatal(e)
-	}
+
 }
 
 func TestSnapshotCorruptionAndNoCandidate(t *testing.T) {

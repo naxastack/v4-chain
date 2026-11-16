@@ -134,7 +134,7 @@ func d15CanonicalOutputs(in D15AuditInput) (map[string]d15Output, map[chainhash.
 	}
 	owners := map[string]string{}
 	for _, b := range in.Bindings {
-		if b.Status != "Registered" || b.Recipient == "" || len(b.Script) == 0 || b.NaxaChainId != in.Chain || b.ActivationDisputed || !b.HeadReady || !bytes.Equal(b.BitcoinGenesis, chaincfg.RegressionNetParams.GenesisHash[:]) {
+		if b.Status != "Registered" || b.Recipient == "" || len(b.Script) == 0 || b.NaxaChainId != in.Chain || !b.HeadReady || !bytes.Equal(b.BitcoinGenesis, chaincfg.RegressionNetParams.GenesisHash[:]) {
 			return nil, nil, fmt.Errorf("invalid permanent binding")
 		}
 		if _, ok := owners[string(b.Script)]; ok {
@@ -189,7 +189,7 @@ func d15CanonicalOutputs(in D15AuditInput) (map[string]d15Output, map[chainhash.
 		return nil, nil, fmt.Errorf("Core tip/hash does not match raw history")
 	}
 	for _, binding := range in.Bindings {
-		p := binding.ActivationCheckpoint
+		p := binding.ScanStartBlock
 		if int(p.Height) >= len(in.Blocks) || len(p.Hash) != 32 {
 			return nil, nil, fmt.Errorf("checkpoint missing")
 		}
@@ -532,7 +532,7 @@ func d15PureAuditInput(t *testing.T) D15AuditInput {
 	gen := chaincfg.RegressionNetParams.GenesisBlock
 	gh := gen.BlockHash()
 	binding := func(owner string, script byte) btc.DepositAddressView {
-		return btc.DepositAddressView{Status: "Registered", Recipient: owner, Script: []byte{script}, NaxaChainId: "pure-regtest", BitcoinGenesis: gh[:], HeadReady: true, ActivationCheckpoint: btc.HeaderTip{Hash: gh[:]}}
+		return btc.DepositAddressView{Status: "Registered", Recipient: owner, Script: []byte{script}, NaxaChainId: "pure-regtest", BitcoinGenesis: gh[:], HeadReady: true, ScanStartBlock: btc.HeaderTip{Hash: gh[:]}}
 	}
 	in := D15AuditInput{Phase: "pure", Chain: "pure-regtest", SDKHeight: 10, QueriedHeight: 10, AppHash: strings.Repeat("ab", 32), Bindings: []btc.DepositAddressView{binding("alice", 0x51), binding("bob", 0x53)}, Limits: btc.IssuanceParams{Enabled: true, AssetId: 2, Denom: "naxabtc", WindowBlocks: 100, PerOutputSat: 100000000, PerBlockSat: 100000000, WindowSat: 1000000000, MaxCredits: 8192}, BankSupply: 15000, Counter: D15Counter{Height: 8, BlockSat: 15000, WindowSat: 15000}}
 	prev := wire.NewMsgTx(2)

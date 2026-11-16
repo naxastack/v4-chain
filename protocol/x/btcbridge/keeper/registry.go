@@ -1,19 +1,16 @@
 package keeper
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"strconv"
 
 	errorsmod "cosmossdk.io/errors"
-	"github.com/btcsuite/btcd/btcutil"
-	"github.com/btcsuite/btcd/chaincfg"
-	"github.com/btcsuite/btcd/chaincfg/chainhash"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/headers"
 	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/registry"
+	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/scriptpolicy"
 	"github.com/dydxprotocol/v4-chain/protocol/x/btcbridge/types"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -33,24 +30,6 @@ func (k Keeper) initRegistry(ctx sdk.Context, g *types.RegistryGenesis) error {
 	if e = registry.Init(newSDKStore(ctx, k.storeKey, false), c, data); e != nil {
 		return e
 	}
-	records, e := registry.Records(newSDKStore(ctx, k.storeKey, true))
-	if e != nil {
-		return e
-	}
-	s, e := k.Status(ctx)
-	if e != nil {
-		return e
-	}
-	for _, v := range records {
-		if r := v.Registration; r != nil {
-			var h chainhash.Hash
-			copy(h[:], r.Checkpoint.Hash)
-			info, e := k.Header(ctx, h)
-			if e != nil || uint32(info.Height) != r.Checkpoint.Height || (!r.Disputed && !info.Canonical) || r.HeaderRevision > s.Tip.Revision {
-				return types.ErrRegistryState
-			}
-		}
-	}
 	return nil
 }
 func (k Keeper) exportRegistry(ctx sdk.Context) (*types.RegistryGenesis, error) {
@@ -62,7 +41,11 @@ func (k Keeper) exportRegistry(ctx sdk.Context) (*types.RegistryGenesis, error) 
 	if e = json.Unmarshal(data, &x); e != nil {
 		return nil, e
 	}
-	return &types.RegistryGenesis{Config: types.RegistryConfigFromCore(x.Config), Snapshot: data}, nil
+	derived, e := registry.ExportDerivedState(newSDKStore(ctx, k.storeKey, true))
+	if e != nil {
+		return nil, e
+	}
+	return &types.RegistryGenesis{Config: types.RegistryConfigFromCore(x.Config), Snapshot: data, DerivedSnapshot: derived}, nil
 }
 func registryError(e error) error {
 	if e == nil {
@@ -80,6 +63,8 @@ func registryError(e error) error {
 		target = types.ErrBindingConflict
 	case errors.Is(e, registry.ErrNotReady):
 		target = types.ErrRecovery
+	case errors.Is(e, registry.ErrDerivationBlocked):
+		target = types.ErrAddressDerivationBlocked
 	case errors.Is(e, registry.ErrCapacity):
 		target = types.ErrRegistryCapacity
 	}
@@ -124,21 +109,20 @@ func (k Keeper) registryView(ctx sdk.Context, r registry.Result) (types.DepositA
 	out.GenerationRuleVersion = v.Entry.RuleVersion
 	out.RegisteredHeight = reg.RegisteredAt.Height
 	out.RegisteredBlockId = reg.RegisteredAt.Hash
-	out.ActivationCheckpoint = types.HeaderTip{Height: reg.Checkpoint.Height, Hash: reg.Checkpoint.Hash, Revision: reg.HeaderRevision}
-	out.ActivationDisputed = reg.Disputed
-	addr, e := btcutil.NewAddressWitnessPubKeyHash(v.Entry.Script[2:], &chaincfg.RegressionNetParams)
-	if e != nil {
-		return out, e
+	out.ScanStartBlock = types.HeaderTip{Height: reg.ScanStartBlock.Height, Hash: reg.ScanStartBlock.Hash}
+	state, err := k.Status(ctx)
+	if err != nil {
+		return out, err
 	}
-	out.DisplayAddress = addr.EncodeAddress()
-	p, e := k.ModuleParams(ctx)
-	if e == nil {
-		s, e := k.Status(ctx)
-		out.HeadReady = e == nil && config.Enabled && p.Enabled && s.Ready && !reg.Disputed
+	params, err := k.ModuleParams(ctx)
+	if err != nil {
+		return out, err
 	}
-	if reg.Disputed {
-		out.Status = "ActivationDisputed"
+	out.DisplayAddress, err = scriptpolicy.EncodeAddress(v.Entry.Script, config.Network)
+	if err != nil {
+		return out, err
 	}
+	out.HeadReady = config.Enabled && params.Enabled && state.Ready
 	return out, nil
 }
 func emitRegistry(ctx sdk.Context, kind string, r registry.Result) {
@@ -158,6 +142,13 @@ func (m msgServer) RequestDepositAddress(goCtx context.Context, msg *types.MsgRe
 	}
 	if !p.Enabled {
 		return nil, types.ErrDisabled
+	}
+	configured, e := registry.HasAddressPolicy(newSDKStore(ctx, m.storeKey, true))
+	if e != nil {
+		return nil, registryError(e)
+	}
+	if configured {
+		return m.requestDerivedAddress(ctx, msg)
 	}
 	cache, write := ctx.CacheContext()
 	r, e := registry.Request(newSDKStore(cache, m.storeKey, false), ctx.ChainID(), msg.Sender, blockPosition(ctx))
@@ -190,7 +181,13 @@ func (m msgServer) FinalizeDepositAddress(goCtx context.Context, msg *types.MsgF
 	var revision uint64
 	ready := false
 	if s, e := m.Status(ctx); e == nil {
-		point = &registry.Point{Height: uint32(s.Tip.Height), Hash: s.Tip.Hash[:]}
+		if p.Enabled && s.Ready {
+			selected, err := m.selectDepositScanStart(ctx, registry.Point{Height: uint32(s.Tip.Height), Hash: s.Tip.Hash[:]})
+			if err != nil {
+				return nil, registryError(err)
+			}
+			point = &selected
+		}
 		revision = s.Tip.Revision
 		ready = p.Enabled && s.Ready
 	}
@@ -198,6 +195,15 @@ func (m msgServer) FinalizeDepositAddress(goCtx context.Context, msg *types.MsgF
 	r, e := registry.Finalize(newSDKStore(cache, m.storeKey, false), ctx.ChainID(), msg.Sender, msg.RequestId, msg.Evidence.Core(), blockPosition(ctx), point, revision, ready)
 	if e != nil {
 		return nil, registryError(e)
+	}
+	configured, e := registry.HasAddressPolicy(newSDKStore(cache, m.storeKey, true))
+	if e != nil {
+		return nil, e
+	}
+	if configured {
+		if e = registry.SyncLegacyRegistry(newSDKStore(cache, m.storeKey, false), revision); e != nil {
+			return nil, registryError(e)
+		}
 	}
 	v, e := m.registryView(cache, r)
 	if e != nil {
@@ -220,9 +226,42 @@ func (q queryServer) DepositAddress(goCtx context.Context, req *types.QueryDepos
 		return nil, status.Error(codes.InvalidArgument, "wrong network")
 	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
-	r, e := registry.Get(newSDKStore(ctx, q.storeKey, true), req.Recipient)
+	queryOwner := req.Recipient
+	configured, err := registry.HasAddressPolicy(newSDKStore(ctx, q.storeKey, true))
+	if err != nil {
+		return nil, err
+	}
+	if configured {
+		owner, _ := sdk.AccAddressFromBech32(req.Recipient)
+		entry, found, err := registry.LegacyEntryForOwner(newSDKStore(ctx, q.storeKey, true), owner)
+		if err != nil {
+			return nil, err
+		}
+		if found {
+			queryOwner = entry.Recipient
+		}
+	}
+	r, e := registry.Get(newSDKStore(ctx, q.storeKey, true), queryOwner)
 	if e != nil {
 		return nil, status.Error(codes.FailedPrecondition, e.Error())
+	}
+	if r.Record == nil {
+		configured, err := registry.HasAddressPolicy(newSDKStore(ctx, q.storeKey, true))
+		if err != nil {
+			return nil, err
+		}
+		if configured {
+			owner, _ := sdk.AccAddressFromBech32(req.Recipient)
+			b, err := registry.GetDerived(newSDKStore(ctx, q.storeKey, true), owner)
+			if err != nil {
+				return nil, err
+			}
+			v, err := q.derivedAddressView(ctx, b)
+			if err != nil {
+				return nil, err
+			}
+			return &types.QueryDepositAddressResponse{Address: v}, nil
+		}
 	}
 	v, e := q.registryView(ctx, r)
 	if e != nil {
@@ -231,10 +270,34 @@ func (q queryServer) DepositAddress(goCtx context.Context, req *types.QueryDepos
 	return &types.QueryDepositAddressResponse{Address: v}, nil
 }
 func (q queryServer) LookupScript(goCtx context.Context, req *types.QueryLookupScriptRequest) (*types.QueryLookupScriptResponse, error) {
-	if req == nil || len(req.Script) != 22 || !bytes.Equal(req.Script[:2], []byte{0, 20}) || (req.Network != "" && req.Network != "regtest") {
+	if req == nil || scriptpolicy.ValidateControlledScript(req.Script) != nil || (req.Network != "" && req.Network != "regtest") {
 		return nil, status.Error(codes.InvalidArgument, "invalid script/network")
 	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
+	if len(req.Script) == 34 {
+		if req.Snapshot != nil {
+			return nil, status.Error(codes.InvalidArgument, "P2TR lookup cannot use a legacy snapshot reference")
+		}
+		configured, e := registry.HasAddressPolicy(newSDKStore(ctx, q.storeKey, true))
+		if e != nil {
+			return nil, e
+		}
+		if !configured {
+			return nil, types.ErrAddressPolicy
+		}
+		b, e := registry.LookupDerived(newSDKStore(ctx, q.storeKey, true), req.Script)
+		if e != nil {
+			return nil, e
+		}
+		v, e := q.derivedAddressView(ctx, b)
+		if e != nil {
+			return nil, e
+		}
+		if b == nil {
+			v.Status = "NotRegistered"
+		}
+		return &types.QueryLookupScriptResponse{Address: v}, nil
+	}
 	if req.Snapshot != nil {
 		return q.lookupSnapshot(ctx, req)
 	}
@@ -252,22 +315,15 @@ func (q queryServer) LookupScript(goCtx context.Context, req *types.QueryLookupS
 	return &types.QueryLookupScriptResponse{Address: v}, nil
 }
 func (k Keeper) reconcileRegistry(ctx sdk.Context, c *headers.Chain) error {
-	// Internal header-only hosts predate the public module. Public module state
-	// must have a registry, including a disabled empty registry.
 	if ctx.KVStore(k.storeKey).Get(moduleParamsKey) == nil {
 		return nil
 	}
-	changed, e := registry.Reconcile(newSDKStore(ctx, k.storeKey, false), func(p registry.Point) (bool, error) {
-		var h chainhash.Hash
-		copy(h[:], p.Hash)
-		v, e := c.Header(h)
-		return e == nil && v.Canonical && uint32(v.Height) == p.Height, e
-	})
-	if e != nil {
-		return e
+	configured, err := registry.HasAddressPolicy(newSDKStore(ctx, k.storeKey, true))
+	if err != nil {
+		return err
 	}
-	for _, v := range changed {
-		ctx.EventManager().EmitEvent(sdk.NewEvent("address_activation_disputed", sdk.NewAttribute("recipient", v.Entry.Recipient), sdk.NewAttribute("registration_id", strconv.FormatUint(v.Registration.ID, 10))))
+	if configured {
+		return registry.SyncLegacyRegistry(newSDKStore(ctx, k.storeKey, false), c.Tip().Revision)
 	}
 	return nil
 }

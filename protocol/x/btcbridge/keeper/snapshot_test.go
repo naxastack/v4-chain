@@ -164,7 +164,7 @@ func TestRegistrySnapshotReorgAndBrokenInterval(t *testing.T) {
 	}
 	k.SealRegistryBlock(ctx)
 	current, e := q.RegistrySnapshot(ctx, &types.QueryRegistrySnapshotRequest{})
-	if e != nil || !current.Addresses[0].ActivationDisputed || current.Snapshot.RegistryVersion != old.Snapshot.RegistryVersion || bytes.Equal(current.Snapshot.SnapshotDigest, old.Snapshot.SnapshotDigest) {
+	if e != nil || current.Addresses[0].Status != "Registered" || current.Snapshot.RegistryVersion != old.Snapshot.RegistryVersion || !bytes.Equal(current.Snapshot.SnapshotDigest, old.Snapshot.SnapshotDigest) {
 		t.Fatal(current, e)
 	}
 	changes, e := q.RegistryChanges(ctx, &types.QueryRegistryChangesRequest{AfterVersion: 1, ToVersion: 1})
