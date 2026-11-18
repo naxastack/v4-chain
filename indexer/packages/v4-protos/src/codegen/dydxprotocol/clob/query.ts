@@ -5,6 +5,9 @@ import { SubaccountId, SubaccountIdSDKType } from "../subaccounts/subaccount";
 import { ClobPair, ClobPairSDKType } from "./clob_pair";
 import { EquityTierLimitConfiguration, EquityTierLimitConfigurationSDKType } from "./equity_tier_limit_config";
 import { BlockRateLimitConfiguration, BlockRateLimitConfigurationSDKType } from "./block_rate_limit_config";
+import { SpotResourceParams, SpotResourceParamsSDKType } from "./spot_resource_params";
+import { StatefulSpotReservation, StatefulSpotReservationSDKType } from "./stateful_spot_reservation";
+import { SpotPairPauseSource, SpotPairPauseSourceSDKType, SpotDelistCursor, SpotDelistCursorSDKType } from "./genesis";
 import { LiquidationsConfig, LiquidationsConfigSDKType } from "./liquidations_config";
 import { StreamSubaccountUpdate, StreamSubaccountUpdateSDKType } from "../subaccounts/streaming";
 import { StreamPriceUpdate, StreamPriceUpdateSDKType } from "../prices/streaming";
@@ -175,6 +178,144 @@ export interface QueryBlockRateLimitConfigurationResponse {
 
 export interface QueryBlockRateLimitConfigurationResponseSDKType {
   block_rate_limit_config?: BlockRateLimitConfigurationSDKType;
+}
+/** QuerySpotResourceParamsRequest is the request for spot resource parameters. */
+
+export interface QuerySpotResourceParamsRequest {}
+/** QuerySpotResourceParamsRequest is the request for spot resource parameters. */
+
+export interface QuerySpotResourceParamsRequestSDKType {}
+/** QuerySpotResourceParamsResponse contains spot resource parameters. */
+
+export interface QuerySpotResourceParamsResponse {
+  params?: SpotResourceParams;
+}
+/** QuerySpotResourceParamsResponse contains spot resource parameters. */
+
+export interface QuerySpotResourceParamsResponseSDKType {
+  params?: SpotResourceParamsSDKType;
+}
+/** QueryStatefulSpotReservationRequest identifies one spot reservation. */
+
+export interface QueryStatefulSpotReservationRequest {
+  orderId?: OrderId;
+}
+/** QueryStatefulSpotReservationRequest identifies one spot reservation. */
+
+export interface QueryStatefulSpotReservationRequestSDKType {
+  order_id?: OrderIdSDKType;
+}
+/** QueryStatefulSpotReservationResponse contains one spot reservation. */
+
+export interface QueryStatefulSpotReservationResponse {
+  reservation?: StatefulSpotReservation;
+}
+/** QueryStatefulSpotReservationResponse contains one spot reservation. */
+
+export interface QueryStatefulSpotReservationResponseSDKType {
+  reservation?: StatefulSpotReservationSDKType;
+}
+/** QuerySpotStatefulOrdersByClobPairRequest selects one spot market. */
+
+export interface QuerySpotStatefulOrdersByClobPairRequest {
+  clobPairId: number;
+  pagination?: PageRequest;
+}
+/** QuerySpotStatefulOrdersByClobPairRequest selects one spot market. */
+
+export interface QuerySpotStatefulOrdersByClobPairRequestSDKType {
+  clob_pair_id: number;
+  pagination?: PageRequestSDKType;
+}
+/** QuerySpotStatefulOrdersByClobPairResponse contains deterministic order ids. */
+
+export interface QuerySpotStatefulOrdersByClobPairResponse {
+  orderIds: OrderId[];
+  pagination?: PageResponse;
+}
+/** QuerySpotStatefulOrdersByClobPairResponse contains deterministic order ids. */
+
+export interface QuerySpotStatefulOrdersByClobPairResponseSDKType {
+  order_ids: OrderIdSDKType[];
+  pagination?: PageResponseSDKType;
+}
+/** QuerySpotPairLifecycleRequest selects one Spot CLOB pair. */
+
+export interface QuerySpotPairLifecycleRequest {
+  /** QuerySpotPairLifecycleRequest selects one Spot CLOB pair. */
+  clobPairId: number;
+}
+/** QuerySpotPairLifecycleRequest selects one Spot CLOB pair. */
+
+export interface QuerySpotPairLifecycleRequestSDKType {
+  /** QuerySpotPairLifecycleRequest selects one Spot CLOB pair. */
+  clob_pair_id: number;
+}
+/** QuerySpotPairLifecycleResponse is the current lifecycle record. */
+
+export interface QuerySpotPairLifecycleResponse {
+  clobPairId: number;
+  pauseSource: SpotPairPauseSource;
+  finalSettlementStarted: boolean;
+}
+/** QuerySpotPairLifecycleResponse is the current lifecycle record. */
+
+export interface QuerySpotPairLifecycleResponseSDKType {
+  clob_pair_id: number;
+  pause_source: SpotPairPauseSourceSDKType;
+  final_settlement_started: boolean;
+}
+/** QuerySpotDelistCursorRequest selects one Spot CLOB pair. */
+
+export interface QuerySpotDelistCursorRequest {
+  /** QuerySpotDelistCursorRequest selects one Spot CLOB pair. */
+  clobPairId: number;
+}
+/** QuerySpotDelistCursorRequest selects one Spot CLOB pair. */
+
+export interface QuerySpotDelistCursorRequestSDKType {
+  /** QuerySpotDelistCursorRequest selects one Spot CLOB pair. */
+  clob_pair_id: number;
+}
+/** QuerySpotDelistCursorResponse contains the persisted delist cursor. */
+
+export interface QuerySpotDelistCursorResponse {
+  cursor?: SpotDelistCursor;
+}
+/** QuerySpotDelistCursorResponse contains the persisted delist cursor. */
+
+export interface QuerySpotDelistCursorResponseSDKType {
+  cursor?: SpotDelistCursorSDKType;
+}
+/** QueryOrderFillAmountRequest identifies one order. */
+
+export interface QueryOrderFillAmountRequest {
+  owner: string;
+  number: number;
+  clientId: number;
+  clobPairId: number;
+  orderFlags: number;
+}
+/** QueryOrderFillAmountRequest identifies one order. */
+
+export interface QueryOrderFillAmountRequestSDKType {
+  owner: string;
+  number: number;
+  client_id: number;
+  clob_pair_id: number;
+  order_flags: number;
+}
+/** QueryOrderFillAmountResponse contains filled base quantums still in state. */
+
+export interface QueryOrderFillAmountResponse {
+  /** QueryOrderFillAmountResponse contains filled base quantums still in state. */
+  fillAmount: Long;
+}
+/** QueryOrderFillAmountResponse contains filled base quantums still in state. */
+
+export interface QueryOrderFillAmountResponseSDKType {
+  /** QueryOrderFillAmountResponse contains filled base quantums still in state. */
+  fill_amount: Long;
 }
 /** QueryStatefulOrderRequest is a request message for StatefulOrder. */
 
@@ -1083,6 +1224,615 @@ export const QueryBlockRateLimitConfigurationResponse = {
   fromPartial(object: DeepPartial<QueryBlockRateLimitConfigurationResponse>): QueryBlockRateLimitConfigurationResponse {
     const message = createBaseQueryBlockRateLimitConfigurationResponse();
     message.blockRateLimitConfig = object.blockRateLimitConfig !== undefined && object.blockRateLimitConfig !== null ? BlockRateLimitConfiguration.fromPartial(object.blockRateLimitConfig) : undefined;
+    return message;
+  }
+
+};
+
+function createBaseQuerySpotResourceParamsRequest(): QuerySpotResourceParamsRequest {
+  return {};
+}
+
+export const QuerySpotResourceParamsRequest = {
+  encode(_: QuerySpotResourceParamsRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QuerySpotResourceParamsRequest {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySpotResourceParamsRequest();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(_: DeepPartial<QuerySpotResourceParamsRequest>): QuerySpotResourceParamsRequest {
+    const message = createBaseQuerySpotResourceParamsRequest();
+    return message;
+  }
+
+};
+
+function createBaseQuerySpotResourceParamsResponse(): QuerySpotResourceParamsResponse {
+  return {
+    params: undefined
+  };
+}
+
+export const QuerySpotResourceParamsResponse = {
+  encode(message: QuerySpotResourceParamsResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.params !== undefined) {
+      SpotResourceParams.encode(message.params, writer.uint32(10).fork()).ldelim();
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QuerySpotResourceParamsResponse {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySpotResourceParamsResponse();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.params = SpotResourceParams.decode(reader, reader.uint32());
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<QuerySpotResourceParamsResponse>): QuerySpotResourceParamsResponse {
+    const message = createBaseQuerySpotResourceParamsResponse();
+    message.params = object.params !== undefined && object.params !== null ? SpotResourceParams.fromPartial(object.params) : undefined;
+    return message;
+  }
+
+};
+
+function createBaseQueryStatefulSpotReservationRequest(): QueryStatefulSpotReservationRequest {
+  return {
+    orderId: undefined
+  };
+}
+
+export const QueryStatefulSpotReservationRequest = {
+  encode(message: QueryStatefulSpotReservationRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.orderId !== undefined) {
+      OrderId.encode(message.orderId, writer.uint32(10).fork()).ldelim();
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryStatefulSpotReservationRequest {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryStatefulSpotReservationRequest();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.orderId = OrderId.decode(reader, reader.uint32());
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<QueryStatefulSpotReservationRequest>): QueryStatefulSpotReservationRequest {
+    const message = createBaseQueryStatefulSpotReservationRequest();
+    message.orderId = object.orderId !== undefined && object.orderId !== null ? OrderId.fromPartial(object.orderId) : undefined;
+    return message;
+  }
+
+};
+
+function createBaseQueryStatefulSpotReservationResponse(): QueryStatefulSpotReservationResponse {
+  return {
+    reservation: undefined
+  };
+}
+
+export const QueryStatefulSpotReservationResponse = {
+  encode(message: QueryStatefulSpotReservationResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.reservation !== undefined) {
+      StatefulSpotReservation.encode(message.reservation, writer.uint32(10).fork()).ldelim();
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryStatefulSpotReservationResponse {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryStatefulSpotReservationResponse();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.reservation = StatefulSpotReservation.decode(reader, reader.uint32());
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<QueryStatefulSpotReservationResponse>): QueryStatefulSpotReservationResponse {
+    const message = createBaseQueryStatefulSpotReservationResponse();
+    message.reservation = object.reservation !== undefined && object.reservation !== null ? StatefulSpotReservation.fromPartial(object.reservation) : undefined;
+    return message;
+  }
+
+};
+
+function createBaseQuerySpotStatefulOrdersByClobPairRequest(): QuerySpotStatefulOrdersByClobPairRequest {
+  return {
+    clobPairId: 0,
+    pagination: undefined
+  };
+}
+
+export const QuerySpotStatefulOrdersByClobPairRequest = {
+  encode(message: QuerySpotStatefulOrdersByClobPairRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.clobPairId !== 0) {
+      writer.uint32(8).uint32(message.clobPairId);
+    }
+
+    if (message.pagination !== undefined) {
+      PageRequest.encode(message.pagination, writer.uint32(18).fork()).ldelim();
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QuerySpotStatefulOrdersByClobPairRequest {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySpotStatefulOrdersByClobPairRequest();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.clobPairId = reader.uint32();
+          break;
+
+        case 2:
+          message.pagination = PageRequest.decode(reader, reader.uint32());
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<QuerySpotStatefulOrdersByClobPairRequest>): QuerySpotStatefulOrdersByClobPairRequest {
+    const message = createBaseQuerySpotStatefulOrdersByClobPairRequest();
+    message.clobPairId = object.clobPairId ?? 0;
+    message.pagination = object.pagination !== undefined && object.pagination !== null ? PageRequest.fromPartial(object.pagination) : undefined;
+    return message;
+  }
+
+};
+
+function createBaseQuerySpotStatefulOrdersByClobPairResponse(): QuerySpotStatefulOrdersByClobPairResponse {
+  return {
+    orderIds: [],
+    pagination: undefined
+  };
+}
+
+export const QuerySpotStatefulOrdersByClobPairResponse = {
+  encode(message: QuerySpotStatefulOrdersByClobPairResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    for (const v of message.orderIds) {
+      OrderId.encode(v!, writer.uint32(10).fork()).ldelim();
+    }
+
+    if (message.pagination !== undefined) {
+      PageResponse.encode(message.pagination, writer.uint32(18).fork()).ldelim();
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QuerySpotStatefulOrdersByClobPairResponse {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySpotStatefulOrdersByClobPairResponse();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.orderIds.push(OrderId.decode(reader, reader.uint32()));
+          break;
+
+        case 2:
+          message.pagination = PageResponse.decode(reader, reader.uint32());
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<QuerySpotStatefulOrdersByClobPairResponse>): QuerySpotStatefulOrdersByClobPairResponse {
+    const message = createBaseQuerySpotStatefulOrdersByClobPairResponse();
+    message.orderIds = object.orderIds?.map(e => OrderId.fromPartial(e)) || [];
+    message.pagination = object.pagination !== undefined && object.pagination !== null ? PageResponse.fromPartial(object.pagination) : undefined;
+    return message;
+  }
+
+};
+
+function createBaseQuerySpotPairLifecycleRequest(): QuerySpotPairLifecycleRequest {
+  return {
+    clobPairId: 0
+  };
+}
+
+export const QuerySpotPairLifecycleRequest = {
+  encode(message: QuerySpotPairLifecycleRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.clobPairId !== 0) {
+      writer.uint32(8).uint32(message.clobPairId);
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QuerySpotPairLifecycleRequest {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySpotPairLifecycleRequest();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.clobPairId = reader.uint32();
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<QuerySpotPairLifecycleRequest>): QuerySpotPairLifecycleRequest {
+    const message = createBaseQuerySpotPairLifecycleRequest();
+    message.clobPairId = object.clobPairId ?? 0;
+    return message;
+  }
+
+};
+
+function createBaseQuerySpotPairLifecycleResponse(): QuerySpotPairLifecycleResponse {
+  return {
+    clobPairId: 0,
+    pauseSource: 0,
+    finalSettlementStarted: false
+  };
+}
+
+export const QuerySpotPairLifecycleResponse = {
+  encode(message: QuerySpotPairLifecycleResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.clobPairId !== 0) {
+      writer.uint32(8).uint32(message.clobPairId);
+    }
+
+    if (message.pauseSource !== 0) {
+      writer.uint32(16).int32(message.pauseSource);
+    }
+
+    if (message.finalSettlementStarted === true) {
+      writer.uint32(24).bool(message.finalSettlementStarted);
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QuerySpotPairLifecycleResponse {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySpotPairLifecycleResponse();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.clobPairId = reader.uint32();
+          break;
+
+        case 2:
+          message.pauseSource = (reader.int32() as any);
+          break;
+
+        case 3:
+          message.finalSettlementStarted = reader.bool();
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<QuerySpotPairLifecycleResponse>): QuerySpotPairLifecycleResponse {
+    const message = createBaseQuerySpotPairLifecycleResponse();
+    message.clobPairId = object.clobPairId ?? 0;
+    message.pauseSource = object.pauseSource ?? 0;
+    message.finalSettlementStarted = object.finalSettlementStarted ?? false;
+    return message;
+  }
+
+};
+
+function createBaseQuerySpotDelistCursorRequest(): QuerySpotDelistCursorRequest {
+  return {
+    clobPairId: 0
+  };
+}
+
+export const QuerySpotDelistCursorRequest = {
+  encode(message: QuerySpotDelistCursorRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.clobPairId !== 0) {
+      writer.uint32(8).uint32(message.clobPairId);
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QuerySpotDelistCursorRequest {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySpotDelistCursorRequest();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.clobPairId = reader.uint32();
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<QuerySpotDelistCursorRequest>): QuerySpotDelistCursorRequest {
+    const message = createBaseQuerySpotDelistCursorRequest();
+    message.clobPairId = object.clobPairId ?? 0;
+    return message;
+  }
+
+};
+
+function createBaseQuerySpotDelistCursorResponse(): QuerySpotDelistCursorResponse {
+  return {
+    cursor: undefined
+  };
+}
+
+export const QuerySpotDelistCursorResponse = {
+  encode(message: QuerySpotDelistCursorResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.cursor !== undefined) {
+      SpotDelistCursor.encode(message.cursor, writer.uint32(10).fork()).ldelim();
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QuerySpotDelistCursorResponse {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySpotDelistCursorResponse();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.cursor = SpotDelistCursor.decode(reader, reader.uint32());
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<QuerySpotDelistCursorResponse>): QuerySpotDelistCursorResponse {
+    const message = createBaseQuerySpotDelistCursorResponse();
+    message.cursor = object.cursor !== undefined && object.cursor !== null ? SpotDelistCursor.fromPartial(object.cursor) : undefined;
+    return message;
+  }
+
+};
+
+function createBaseQueryOrderFillAmountRequest(): QueryOrderFillAmountRequest {
+  return {
+    owner: "",
+    number: 0,
+    clientId: 0,
+    clobPairId: 0,
+    orderFlags: 0
+  };
+}
+
+export const QueryOrderFillAmountRequest = {
+  encode(message: QueryOrderFillAmountRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.owner !== "") {
+      writer.uint32(10).string(message.owner);
+    }
+
+    if (message.number !== 0) {
+      writer.uint32(16).uint32(message.number);
+    }
+
+    if (message.clientId !== 0) {
+      writer.uint32(24).uint32(message.clientId);
+    }
+
+    if (message.clobPairId !== 0) {
+      writer.uint32(32).uint32(message.clobPairId);
+    }
+
+    if (message.orderFlags !== 0) {
+      writer.uint32(40).uint32(message.orderFlags);
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryOrderFillAmountRequest {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryOrderFillAmountRequest();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.owner = reader.string();
+          break;
+
+        case 2:
+          message.number = reader.uint32();
+          break;
+
+        case 3:
+          message.clientId = reader.uint32();
+          break;
+
+        case 4:
+          message.clobPairId = reader.uint32();
+          break;
+
+        case 5:
+          message.orderFlags = reader.uint32();
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<QueryOrderFillAmountRequest>): QueryOrderFillAmountRequest {
+    const message = createBaseQueryOrderFillAmountRequest();
+    message.owner = object.owner ?? "";
+    message.number = object.number ?? 0;
+    message.clientId = object.clientId ?? 0;
+    message.clobPairId = object.clobPairId ?? 0;
+    message.orderFlags = object.orderFlags ?? 0;
+    return message;
+  }
+
+};
+
+function createBaseQueryOrderFillAmountResponse(): QueryOrderFillAmountResponse {
+  return {
+    fillAmount: Long.UZERO
+  };
+}
+
+export const QueryOrderFillAmountResponse = {
+  encode(message: QueryOrderFillAmountResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (!message.fillAmount.isZero()) {
+      writer.uint32(8).uint64(message.fillAmount);
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryOrderFillAmountResponse {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryOrderFillAmountResponse();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.fillAmount = (reader.uint64() as Long);
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<QueryOrderFillAmountResponse>): QueryOrderFillAmountResponse {
+    const message = createBaseQueryOrderFillAmountResponse();
+    message.fillAmount = object.fillAmount !== undefined && object.fillAmount !== null ? Long.fromValue(object.fillAmount) : Long.UZERO;
     return message;
   }
 

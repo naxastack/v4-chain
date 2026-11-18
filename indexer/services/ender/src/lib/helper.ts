@@ -6,6 +6,7 @@ import {
   protocolTranslations,
 } from '@dydxprotocol-indexer/postgres';
 import {
+  decodePublicEvent, isPublicEventSubtype,
   IndexerTendermintEvent,
   IndexerTendermintEvent_BlockEvent,
   OrderFillEventV1,
@@ -41,9 +42,25 @@ import {
   EventProtoWithTypeAndVersion,
 } from './types';
 
+const publicEventTypes = {
+  spot_account: DydxIndexerSubtypes.SPOT_ACCOUNT,
+  spot_balance: DydxIndexerSubtypes.SPOT_BALANCE,
+  spot_transfer: DydxIndexerSubtypes.SPOT_TRANSFER,
+  spot_order: DydxIndexerSubtypes.SPOT_ORDER,
+  spot_fill: DydxIndexerSubtypes.SPOT_FILL,
+  spot_operation_skipped: DydxIndexerSubtypes.SPOT_OPERATION_SKIPPED,
+  spot_asset_policy: DydxIndexerSubtypes.SPOT_ASSET_POLICY,
+  spot_market: DydxIndexerSubtypes.SPOT_MARKET,
+  btc_address: DydxIndexerSubtypes.BTC_ADDRESS,
+  btc_deposit: DydxIndexerSubtypes.BTC_DEPOSIT,
+  btc_withdrawal: DydxIndexerSubtypes.BTC_WITHDRAWAL,
+  btc_bridge_summary: DydxIndexerSubtypes.BTC_BRIDGE_SUMMARY,
+} as const;
+
 export function indexerTendermintEventToTransactionIndex(
   event: IndexerTendermintEvent,
 ): number {
+  if (event.transactionIndex !== undefined && event.blockEvent !== undefined) throw new ParseMessageError('Ambiguous event ordering');
   if (event.transactionIndex !== undefined) {
     return event.transactionIndex;
   } else if (event.blockEvent !== undefined) {
@@ -89,6 +106,15 @@ export function indexerTendermintEventToEventProtoWithType(
   blockEventIndex: number,
   event: IndexerTendermintEvent,
 ): EventProtoWithTypeAndVersion | undefined {
+  if (isPublicEventSubtype(event.subtype)) {
+    return {
+      type: publicEventTypes[event.subtype],
+      eventProto: decodePublicEvent(event.subtype, event.version, event.dataBytes),
+      indexerTendermintEvent: event,
+      version: event.version,
+      blockEventIndex,
+    };
+  }
   const eventDataBinary: Uint8Array = event.dataBytes;
   // set the default version to 1
   const version: number = event.version === 0 ? 1 : event.version;

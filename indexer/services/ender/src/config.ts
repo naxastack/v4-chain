@@ -22,6 +22,9 @@ export const configSchema = {
   ...postgresConfigSchema,
   ...redisConfigSchema,
   ...kafkaConfigSchema,
+  INDEXER_CHAIN_ID: parseString({ default: '' }),
+  INDEXER_RECOVERY_URL: parseString({ default: '' }),
+  INDEXER_RECOVERY_TOKEN_FILE: parseString({ default: '' }),
   SEND_WEBSOCKET_MESSAGES: parseBoolean({
     default: true,
   }),

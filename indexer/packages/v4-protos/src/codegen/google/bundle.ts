@@ -1,16 +1,16 @@
-import * as _134 from "./api/annotations";
-import * as _135 from "./api/http";
-import * as _136 from "./protobuf/descriptor";
-import * as _137 from "./protobuf/duration";
-import * as _138 from "./protobuf/timestamp";
-import * as _139 from "./protobuf/any";
+import * as _142 from "./api/annotations";
+import * as _143 from "./api/http";
+import * as _144 from "./protobuf/descriptor";
+import * as _145 from "./protobuf/duration";
+import * as _146 from "./protobuf/timestamp";
+import * as _147 from "./protobuf/any";
 export namespace google {
-  export const api = { ..._134,
-    ..._135
+  export const api = { ..._142,
+    ..._143
   };
-  export const protobuf = { ..._136,
-    ..._137,
-    ..._138,
-    ..._139
+  export const protobuf = { ..._144,
+    ..._145,
+    ..._146,
+    ..._147
   };
 }

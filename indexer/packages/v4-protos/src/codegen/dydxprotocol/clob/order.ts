@@ -650,6 +650,18 @@ export interface Order {
    */
 
   orderRouterAddress: string;
+  /**
+   * Maximum spot trading fee accepted by the signer, in parts per million.
+   * Must be zero for perpetual orders.
+   */
+
+  maxTradingFeePpm: number;
+  /**
+   * Payment-asset epoch signed by spot short-term orders.
+   * Must be zero for spot long-term and perpetual orders.
+   */
+
+  orderEpoch: Long;
 }
 /**
  * Order represents a single order belonging to a `Subaccount`
@@ -738,6 +750,18 @@ export interface OrderSDKType {
    */
 
   order_router_address: string;
+  /**
+   * Maximum spot trading fee accepted by the signer, in parts per million.
+   * Must be zero for perpetual orders.
+   */
+
+  max_trading_fee_ppm: number;
+  /**
+   * Payment-asset epoch signed by spot short-term orders.
+   * Must be zero for spot long-term and perpetual orders.
+   */
+
+  order_epoch: Long;
 }
 /** TwapParameters represents the necessary configuration for a TWAP order. */
 
@@ -1359,7 +1383,9 @@ function createBaseOrder(): Order {
     conditionalOrderTriggerSubticks: Long.UZERO,
     twapParameters: undefined,
     builderCodeParameters: undefined,
-    orderRouterAddress: ""
+    orderRouterAddress: "",
+    maxTradingFeePpm: 0,
+    orderEpoch: Long.UZERO
   };
 }
 
@@ -1419,6 +1445,14 @@ export const Order = {
 
     if (message.orderRouterAddress !== "") {
       writer.uint32(114).string(message.orderRouterAddress);
+    }
+
+    if (message.maxTradingFeePpm !== 0) {
+      writer.uint32(120).uint32(message.maxTradingFeePpm);
+    }
+
+    if (!message.orderEpoch.isZero()) {
+      writer.uint32(128).uint64(message.orderEpoch);
     }
 
     return writer;
@@ -1489,6 +1523,14 @@ export const Order = {
           message.orderRouterAddress = reader.string();
           break;
 
+        case 15:
+          message.maxTradingFeePpm = reader.uint32();
+          break;
+
+        case 16:
+          message.orderEpoch = (reader.uint64() as Long);
+          break;
+
         default:
           reader.skipType(tag & 7);
           break;
@@ -1514,6 +1556,8 @@ export const Order = {
     message.twapParameters = object.twapParameters !== undefined && object.twapParameters !== null ? TwapParameters.fromPartial(object.twapParameters) : undefined;
     message.builderCodeParameters = object.builderCodeParameters !== undefined && object.builderCodeParameters !== null ? BuilderCodeParameters.fromPartial(object.builderCodeParameters) : undefined;
     message.orderRouterAddress = object.orderRouterAddress ?? "";
+    message.maxTradingFeePpm = object.maxTradingFeePpm ?? 0;
+    message.orderEpoch = object.orderEpoch !== undefined && object.orderEpoch !== null ? Long.fromValue(object.orderEpoch) : Long.UZERO;
     return message;
   }
 

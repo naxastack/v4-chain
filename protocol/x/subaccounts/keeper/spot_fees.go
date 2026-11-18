@@ -18,11 +18,15 @@ func (k Keeper) TransferSpotFees(
 	if quantums == nil || quantums.Sign() <= 0 {
 		return types.ErrAssetTransferQuantumsNotPositive
 	}
-	return k.TransferFees(
+	if err := k.TransferFees(
 		ctx,
 		assetId,
 		types.ModuleAddress,
 		authtypes.NewModuleAddress(authtypes.FeeCollectorName),
 		quantums,
-	)
+	); err != nil {
+		return err
+	}
+	k.emitSpotFeeTransfer(ctx, assetId, quantums)
+	return nil
 }

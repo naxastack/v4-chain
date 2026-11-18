@@ -87,6 +87,11 @@ func NewClobKeepersTestContextWithUninitializedMemStore(
 		indexerEventsTransientStoreKey storetypes.StoreKey,
 	) []GenesisInitializer {
 		// Define necessary keepers here for unit tests
+		if indexerEventManager == nil {
+			sender := &mocks.IndexerMessageSender{}
+			sender.On("Enabled").Return(true)
+			indexerEventManager = indexer_manager.NewIndexerEventManager(sender, indexerEventsTransientStoreKey, true)
+		}
 
 		epochsKeeper, _ := createEpochsKeeper(stateStore, db, cdc)
 		accountsKeeper, _ := createAccountKeeper(

@@ -26,6 +26,7 @@ func (k Keeper) processSpotSingleMatch(
 	*big.Int,
 	error,
 ) {
+	matchWithOrders.SpotFill = nil
 	var takerResult, makerResult satypes.UpdateResult
 	zeroAffiliateShare := new(big.Int)
 
@@ -152,6 +153,7 @@ func (k Keeper) processSpotSingleMatch(
 	k.setOrderFillAmountsAndPruning(cacheCtx, makerOrder, newMakerFill, makerPruneableBlockHeight)
 	k.setOrderFillAmountsAndPruning(cacheCtx, takerOrder, newTakerFill, takerPruneableBlockHeight)
 	write()
+	matchWithOrders.SpotFill = &types.SpotFillFacts{Settlement: settlement, TradingFeePpm: k.feeTiersKeeper.GetSpotFeeParams(ctx).TradingFeePpm}
 	infoSpotOrder(
 		ctx,
 		takerOrder.OrderId,

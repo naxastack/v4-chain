@@ -1,18 +1,6 @@
-import {
-  IsolationLevel,
-  Transaction,
-  assetRefresher,
-  perpetualMarketRefresher,
-} from '@dydxprotocol-indexer/postgres';
+import { initializeAllCaches } from '../caches/block-cache';
 
+// Rollback and ownership changes reload from the primary, never a lagging replica.
 export async function refreshDataCaches(): Promise<void> {
-  const txId: number = await Transaction.start();
-  await Transaction.setIsolationLevel(txId, IsolationLevel.READ_COMMITTED);
-
-  await Promise.all([
-    perpetualMarketRefresher.updatePerpetualMarkets({ txId, readReplica: true }),
-    assetRefresher.updateAssets({ txId, readReplica: true }),
-  ]);
-
-  await Transaction.rollback(txId);
+  await initializeAllCaches();
 }

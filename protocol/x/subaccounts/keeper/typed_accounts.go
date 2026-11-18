@@ -84,6 +84,7 @@ func (k Keeper) AllocateBusinessSubaccount(
 		}
 		k.SetTypedSubaccount(ctx, owner, accountType, id)
 		k.SetNextBusinessSubaccountNumber(ctx, owner, number+1)
+		k.emitBusinessAccount(ctx, id, accountType)
 		return id, nil
 	}
 	return types.SubaccountId{}, types.ErrSubaccountNumberExhausted

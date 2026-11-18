@@ -42,6 +42,7 @@ func (k Keeper) ReserveStatefulSpotQuantums(
 			return err
 		}
 		k.SetSubaccount(ctx, subaccount)
+		k.emitBusinessBalance(ctx, id, assetId)
 		return nil
 	}
 	return errorsmod.Wrap(types.ErrAssetPositionNotSupported, "reservation asset position does not exist")
@@ -72,6 +73,7 @@ func (k Keeper) ReleaseStatefulSpotQuantums(
 		next := new(big.Int).Sub(new(big.Int).Set(reserved), amount)
 		position.StatefulReservedQuantums = dtypes.NewIntFromBigInt(next)
 		k.SetSubaccount(ctx, subaccount)
+		k.emitBusinessBalance(ctx, id, assetId)
 		return nil
 	}
 	return errorsmod.Wrap(types.ErrAssetPositionNotSupported, "release asset position does not exist")

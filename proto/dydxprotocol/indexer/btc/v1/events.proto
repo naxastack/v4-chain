@@ -1,0 +1,68 @@
+syntax = "proto3";
+package dydxprotocol.indexer.btc.v1;
+option go_package = "github.com/dydxprotocol/v4-chain/protocol/indexer/btc/v1";
+
+// BTCAddressEventV1 contains public committed event facts.
+message BTCAddressEventV1 {
+  string owner = 1;
+  string network = 2;
+  string genesis_hash = 3;
+  string root_id = 4;
+  // Initial committee key epoch at address allocation; not a root generation counter.
+  uint64 initial_key_epoch = 5;
+  repeated uint32 derivation_path = 6;
+  bytes script = 7;
+  string address = 8;
+  string transition = 9;
+  string scan_start_hash = 10;
+  uint32 scan_start_height = 11;
+}
+
+// BTCDepositEventV1 contains public committed event facts.
+message BTCDepositEventV1 {
+  string genesis_hash = 1;
+  string txid = 2;
+  uint32 vout = 3;
+  string recipient = 4;
+  string amount_sat = 5;
+  string block_hash = 6;
+  uint32 block_height = 7;
+  uint32 tx_index = 8;
+  string transition = 9;
+  string reason = 10;
+  bool active = 11;
+  bool credit_present = 12;
+  string credited_amount_sat = 13;
+}
+
+// BTCWithdrawalEventV1 contains public committed event facts.
+message BTCWithdrawalEventV1 {
+  string request_id = 1;
+  string plan_id = 2;
+  uint64 revision = 3;
+  string permit_id = 4;
+  uint64 attempt = 5;
+  string owner = 6;
+  string transition = 7;
+  string reason = 8;
+  string destination_amount_sat = 9;
+  string fee_sat = 10;
+  string change_sat = 11;
+  string txid = 12;
+  string block_hash = 13;
+  bool included_only = 14;
+  bool displaced = 15;
+  string burn_delta_sat = 16;
+}
+
+// BTCBridgeSummaryEventV1 contains public committed event facts.
+message BTCBridgeSummaryEventV1 {
+  string reserve_sat = 1;
+  string supply_sat = 2;
+  string unissued_sat = 3;
+  string locked_sat = 4;
+  string deficit_sat = 5;
+  bool paused = 6;
+  string pause_reason = 7;
+  bool reconciling = 8;
+}

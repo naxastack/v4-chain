@@ -109,3 +109,14 @@ func (i *indexerEventManagerImpl) ProduceBlock(
 	}
 	return nil
 }
+
+// SendSpotBatch is an optional nonblocking capability, not a new consensus interface.
+func (i *indexerEventManagerImpl) SendSpotBatch(messages []msgsender.Message) bool {
+	if !i.Enabled() || !i.sendOffchainData {
+		return false
+	}
+	sender, ok := i.indexerMessageSender.(interface {
+		SendSpotBatch([]msgsender.Message) bool
+	})
+	return ok && sender.SendSpotBatch(messages)
+}

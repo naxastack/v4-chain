@@ -18,12 +18,23 @@ CREATE OR REPLACE FUNCTION dydx_transfer_handler(
   (Note that no text should exist before the function declaration to ensure that exception line numbers are correct.)
 */
 DECLARE
+    sender_business boolean := false;
+    recipient_business boolean := false;
+    original_sender jsonb := event_data->'sender';
+    original_recipient jsonb := event_data->'recipient';
     asset_record assets%ROWTYPE;
     recipient_subaccount_record subaccounts%ROWTYPE;
     recipient_wallet_record wallets%ROWTYPE;
     sender_wallet_record wallets%ROWTYPE;
     transfer_record transfers%ROWTYPE;
 BEGIN
+    SELECT EXISTS(SELECT 1 FROM spot_accounts WHERE owner=original_sender->'subaccountId'->>'owner' AND number=(original_sender->'subaccountId'->>'number')::bigint AND "accountType" IN (2,3)) INTO sender_business;
+    SELECT EXISTS(SELECT 1 FROM spot_accounts WHERE owner=original_recipient->'subaccountId'->>'owner' AND number=(original_recipient->'subaccountId'->>'number')::bigint AND "accountType" IN (2,3)) INTO recipient_business;
+    IF sender_business THEN event_data=jsonb_set(event_data,'{sender}',jsonb_build_object('address',original_sender->'subaccountId'->>'owner')); END IF;
+    IF recipient_business THEN event_data=jsonb_set(event_data,'{recipient}',jsonb_build_object('address',original_recipient->'subaccountId'->>'owner')); END IF;
+    IF (sender_business OR recipient_business) AND event_data->'sender'->'subaccountId' IS NULL AND event_data->'recipient'->'subaccountId' IS NULL THEN
+        RETURN jsonb_build_object('businessOnly',true);
+    END IF;
     asset_record."id" = event_data->>'assetId';
     SELECT * INTO asset_record FROM assets WHERE "id" = asset_record."id";
 
@@ -97,6 +108,7 @@ BEGIN
     END;
 
     RETURN jsonb_build_object(
+        'senderBusiness',sender_business, 'recipientBusiness',recipient_business,
         'asset',
         dydx_to_jsonb(asset_record),
         'transfer',

@@ -1,6 +1,7 @@
 package keeper
 
 import (
+	"github.com/dydxprotocol/v4-chain/protocol/indexer/indexer_manager"
 	"math/big"
 	"testing"
 
@@ -27,7 +28,7 @@ func btcAssetFixture(t *testing.T) (sdk.Context, Keeper, types.Asset) {
 	if e := ms.LoadLatestVersion(); e != nil {
 		t.Fatal(e)
 	}
-	k := Keeper{cdc: codec.NewProtoCodec(codectypes.NewInterfaceRegistry()), storeKey: key}
+	k := Keeper{cdc: codec.NewProtoCodec(codectypes.NewInterfaceRegistry()), storeKey: key, indexerEventManager: indexer_manager.NewIndexerEventManagerNoop()}
 	ctx := sdk.NewContext(ms, tmproto.Header{Height: 1}, false, log.NewNopLogger())
 	asset := types.Asset{Id: 2, Symbol: "TBTC", Denom: "naxabtc", DenomExponent: -8, AtomicResolution: -8}
 	k.setAsset(ctx, asset)

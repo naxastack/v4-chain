@@ -234,6 +234,7 @@ import (
 	"github.com/dydxprotocol/v4-chain/protocol/indexer"
 	"github.com/dydxprotocol/v4-chain/protocol/indexer/indexer_manager"
 	"github.com/dydxprotocol/v4-chain/protocol/indexer/msgsender"
+	"github.com/dydxprotocol/v4-chain/protocol/indexer/recovery"
 
 	// Slinky
 	slinkyproposals "github.com/dydxprotocol/slinky/abci/proposals"
@@ -363,6 +364,7 @@ type App struct {
 	// module configurator
 	configurator module.Configurator
 
+	indexerRuntime           *nodeIndexerRuntime
 	IndexerEventManager      indexer_manager.IndexerEventManager
 	FullNodeStreamingManager streamingtypes.FullNodeStreamingManager
 	WebsocketStreamingServer *ws.WebsocketServer
@@ -846,6 +848,9 @@ func New(
 
 	/****  dYdX specific modules/setup ****/
 	msgSender, indexerFlags := getIndexerFromOptions(appOpts, logger)
+	if len(indexerFlags.KafkaAddrs) > 0 {
+		app.indexerRuntime = newNodeIndexerRuntime(homePath, msgSender, logger)
+	}
 	app.IndexerEventManager = indexer_manager.NewIndexerEventManager(
 		msgSender,
 		tkeys[indexer_manager.TransientStoreKey],
@@ -1217,7 +1222,7 @@ func New(
 		},
 	)
 	accountplusModule := accountplusmodule.NewAppModule(appCodec, app.AccountPlusKeeper)
-	app.BtcBridgeKeeper = btcbridgekeeper.NewKeeper(keys[btcbridgetypes.StoreKey]).WithIssuance(app.AssetsKeeper, btcIssuerBank).WithRedemption(btcIssuerBank).WithTSSAuthority(lib.GovModuleAddress.String()).WithTSSTaskVerifier(btcbridgekeeper.VerifyTSSManifest)
+	app.BtcBridgeKeeper = btcbridgekeeper.NewKeeper(keys[btcbridgetypes.StoreKey]).WithIssuance(app.AssetsKeeper, btcIssuerBank).WithRedemption(btcIssuerBank).WithIndexerEvents(app.IndexerEventManager).WithTSSAuthority(lib.GovModuleAddress.String()).WithTSSTaskVerifier(btcbridgekeeper.VerifyTSSManifest)
 	btcbridgeModule := btcbridgemodule.NewAppModule(app.BtcBridgeKeeper)
 
 	clobFlags := clobflags.GetClobFlagValuesFromOptions(appOpts)
@@ -1965,6 +1970,11 @@ func (app *App) EndBlocker(ctx sdk.Context) (sdk.EndBlock, error) {
 	if err != nil {
 		return response, err
 	}
+	if events, e := app.indexerHistoryEvent(ctx); e != nil {
+		app.Logger().Error("INDEXER_HISTORY_BLOCKED", "height", ctx.BlockHeight(), "error", e)
+	} else {
+		response.Events = append(response.Events, events...)
+	}
 	return response, err
 }
 
@@ -1973,8 +1983,12 @@ func (app *App) Precommitter(ctx sdk.Context) {
 	if err := app.ModuleManager.Precommit(ctx); err != nil {
 		panic(err)
 	}
-	block := app.IndexerEventManager.ProduceBlock(ctx)
-	app.IndexerEventManager.SendOnchainData(block)
+	if app.indexerRuntime != nil {
+		app.indexerRuntime.stage()
+	} else {
+		block := app.IndexerEventManager.ProduceBlock(ctx)
+		app.IndexerEventManager.SendOnchainData(block)
+	}
 }
 
 // PrepareCheckStater application updates after commit and before any check state is invoked.
@@ -2003,8 +2017,15 @@ func (app *App) InitChainer(ctx sdk.Context, req *abci.RequestInitChain) (*abci.
 	if err := app.ValidateSpotGenesis(ctx); err != nil {
 		panic(err)
 	}
-	block := app.IndexerEventManager.ProduceBlock(ctx)
-	app.IndexerEventManager.SendOnchainData(block)
+	if app.indexerRuntime != nil {
+		if _, e := app.indexerHistoryEvent(ctx); e != nil {
+			app.Logger().Error("INDEXER_GENESIS_HISTORY_BLOCKED", "error", e)
+		}
+		app.indexerRuntime.stage()
+	} else {
+		block := app.IndexerEventManager.ProduceBlock(ctx)
+		app.IndexerEventManager.SendOnchainData(block)
+	}
 	app.IndexerEventManager.ClearEvents(ctx)
 
 	app.Logger().Info("Initialized chain", "blockHeight", ctx.BlockHeight())
@@ -2058,6 +2079,14 @@ func (app *App) getSubspace(moduleName string) paramstypes.Subspace {
 func (app *App) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIConfig) {
 	apiSvr.Router.HandleFunc("/naxa/btc-withdrawal-broadcast/status", app.serveBitcoinBroadcastStatus).Methods("GET")
 	clientCtx := apiSvr.ClientCtx
+	if app.indexerRuntime != nil {
+		history := app.indexerRuntime.bindHistory(clientCtx)
+		if token, e := app.indexerRuntime.token(); e != nil {
+			app.Logger().Error("INDEXER_RECOVERY_API_BLOCKED", "error", e)
+		} else {
+			apiSvr.Router.Handle("/naxa/indexer/block", recovery.Handler(token, history)).Methods("GET")
+		}
+	}
 
 	// Register new tx routes from grpc-gateway.
 	authtx.RegisterGRPCGatewayRoutes(clientCtx, apiSvr.GRPCGatewayRouter)
@@ -2174,6 +2203,7 @@ func (app *App) setAnteHandler(txConfig client.TxConfig) {
 // Close invokes an ordered shutdown of routines.
 func (app *App) Close() error {
 	app.nodeCloseOnce.Do(func() {
+		indexerErr := app.indexerRuntime.close()
 		if app.paymentBroker != nil {
 			app.paymentBroker.Close()
 		}
@@ -2201,7 +2231,7 @@ func (app *App) Close() error {
 		if app.oraclePrometheusServer != nil {
 			app.oraclePrometheusServer.Close()
 		}
-		app.nodeCloseErr = errors.Join(broadcastErr, tssErr, btcErr, baseErr, app.closeOnce())
+		app.nodeCloseErr = errors.Join(indexerErr, broadcastErr, tssErr, btcErr, baseErr, app.closeOnce())
 	})
 	return app.nodeCloseErr
 }
@@ -2277,15 +2307,7 @@ func getIndexerFromOptions(
 	if len(indexerFlags.KafkaAddrs) == 0 {
 		indexerMessageSender = msgsender.NewIndexerMessageSenderNoop()
 	} else {
-		var err error
-		indexerMessageSender, err = msgsender.NewIndexerMessageSenderKafka(
-			indexerFlags,
-			nil,
-			logger,
-		)
-		if err != nil {
-			panic(err)
-		}
+		indexerMessageSender = msgsender.NewLazyKafkaSender(indexerFlags, logger)
 	}
 	return indexerMessageSender, indexerFlags
 }

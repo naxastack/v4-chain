@@ -4,6 +4,7 @@ import { ClobPair, ClobPairSDKType } from "./clob_pair";
 import { EquityTierLimitConfiguration, EquityTierLimitConfigurationSDKType } from "./equity_tier_limit_config";
 import { BlockRateLimitConfiguration, BlockRateLimitConfigurationSDKType } from "./block_rate_limit_config";
 import { LiquidationsConfig, LiquidationsConfigSDKType } from "./liquidations_config";
+import { SpotResourceParams, SpotResourceParamsSDKType } from "./spot_resource_params";
 import { ClobMatch, ClobMatchSDKType } from "./matches";
 import { OrderRemoval, OrderRemovalSDKType } from "./order_removals";
 import * as _m0 from "protobufjs/minimal";
@@ -382,6 +383,24 @@ export interface MsgUpdateLiquidationsConfigResponse {}
 /** MsgUpdateLiquidationsConfig is the Msg/LiquidationsConfig response type. */
 
 export interface MsgUpdateLiquidationsConfigResponseSDKType {}
+/** MsgUpdateSpotResourceParams updates all spot resource parameters. */
+
+export interface MsgUpdateSpotResourceParams {
+  authority: string;
+  spotResourceParams?: SpotResourceParams;
+}
+/** MsgUpdateSpotResourceParams updates all spot resource parameters. */
+
+export interface MsgUpdateSpotResourceParamsSDKType {
+  authority: string;
+  spot_resource_params?: SpotResourceParamsSDKType;
+}
+/** MsgUpdateSpotResourceParamsResponse is the response type for updating spot resource parameters. */
+
+export interface MsgUpdateSpotResourceParamsResponse {}
+/** MsgUpdateSpotResourceParamsResponse is the response type for updating spot resource parameters. */
+
+export interface MsgUpdateSpotResourceParamsResponseSDKType {}
 /** LeverageEntry represents a single clob pair leverage setting. */
 
 export interface LeverageEntry {
@@ -1380,6 +1399,95 @@ export const MsgUpdateLiquidationsConfigResponse = {
 
   fromPartial(_: DeepPartial<MsgUpdateLiquidationsConfigResponse>): MsgUpdateLiquidationsConfigResponse {
     const message = createBaseMsgUpdateLiquidationsConfigResponse();
+    return message;
+  }
+
+};
+
+function createBaseMsgUpdateSpotResourceParams(): MsgUpdateSpotResourceParams {
+  return {
+    authority: "",
+    spotResourceParams: undefined
+  };
+}
+
+export const MsgUpdateSpotResourceParams = {
+  encode(message: MsgUpdateSpotResourceParams, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.authority !== "") {
+      writer.uint32(10).string(message.authority);
+    }
+
+    if (message.spotResourceParams !== undefined) {
+      SpotResourceParams.encode(message.spotResourceParams, writer.uint32(18).fork()).ldelim();
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgUpdateSpotResourceParams {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgUpdateSpotResourceParams();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.authority = reader.string();
+          break;
+
+        case 2:
+          message.spotResourceParams = SpotResourceParams.decode(reader, reader.uint32());
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<MsgUpdateSpotResourceParams>): MsgUpdateSpotResourceParams {
+    const message = createBaseMsgUpdateSpotResourceParams();
+    message.authority = object.authority ?? "";
+    message.spotResourceParams = object.spotResourceParams !== undefined && object.spotResourceParams !== null ? SpotResourceParams.fromPartial(object.spotResourceParams) : undefined;
+    return message;
+  }
+
+};
+
+function createBaseMsgUpdateSpotResourceParamsResponse(): MsgUpdateSpotResourceParamsResponse {
+  return {};
+}
+
+export const MsgUpdateSpotResourceParamsResponse = {
+  encode(_: MsgUpdateSpotResourceParamsResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgUpdateSpotResourceParamsResponse {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgUpdateSpotResourceParamsResponse();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(_: DeepPartial<MsgUpdateSpotResourceParamsResponse>): MsgUpdateSpotResourceParamsResponse {
+    const message = createBaseMsgUpdateSpotResourceParamsResponse();
     return message;
   }
 

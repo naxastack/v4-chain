@@ -1,3 +1,4 @@
+import { PublicEventMessage } from '@dydxprotocol-indexer/v4-protos';
 import { KafkaTopics } from '@dydxprotocol-indexer/kafka';
 import {
   Liquidity,
@@ -48,6 +49,19 @@ import Long from 'long';
 // https://github.com/dydxprotocol/v4-chain/blob/main/protocol/indexer/events/constants.go
 export enum DydxIndexerSubtypes {
   ORDER_FILL = 'order_fill',
+  SPOT_ACCOUNT = 'spot_account',
+  SPOT_BALANCE = 'spot_balance',
+  SPOT_TRANSFER = 'spot_transfer',
+  SPOT_ORDER = 'spot_order',
+  SPOT_FILL = 'spot_fill',
+  SPOT_OPERATION_SKIPPED = 'spot_operation_skipped',
+  SPOT_ASSET_POLICY = 'spot_asset_policy',
+  SPOT_MARKET = 'spot_market',
+  BTC_ADDRESS = 'btc_address',
+  BTC_DEPOSIT = 'btc_deposit',
+  BTC_WITHDRAWAL = 'btc_withdrawal',
+  BTC_BRIDGE_SUMMARY = 'btc_bridge_summary',
+
   SUBACCOUNT_UPDATE = 'subaccount_update',
   TRANSFER = 'transfer',
   MARKET = 'market',
@@ -77,6 +91,9 @@ export type EventProtoWithTypeAndVersion = {
   version: number,
   blockEventIndex: number,
 } & ({
+  type: DydxIndexerSubtypes.SPOT_ACCOUNT | DydxIndexerSubtypes.SPOT_BALANCE | DydxIndexerSubtypes.SPOT_TRANSFER | DydxIndexerSubtypes.SPOT_ORDER | DydxIndexerSubtypes.SPOT_FILL | DydxIndexerSubtypes.SPOT_OPERATION_SKIPPED | DydxIndexerSubtypes.SPOT_ASSET_POLICY | DydxIndexerSubtypes.SPOT_MARKET | DydxIndexerSubtypes.BTC_ADDRESS | DydxIndexerSubtypes.BTC_DEPOSIT | DydxIndexerSubtypes.BTC_WITHDRAWAL | DydxIndexerSubtypes.BTC_BRIDGE_SUMMARY,
+  eventProto: PublicEventMessage,
+} | {
   type: DydxIndexerSubtypes.ORDER_FILL,
   eventProto: OrderFillEventV1,
   indexerTendermintEvent: IndexerTendermintEvent,

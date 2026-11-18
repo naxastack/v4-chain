@@ -57,6 +57,9 @@ func (k Keeper) CreateSpotClobPair(ctx sdk.Context, clobPair types.ClobPair) (ty
 			return clobPair, err
 		}
 	}
+	if ctx.BlockHeight() > 0 {
+		k.emitSpotMarket(ctx, clobPair)
+	}
 	return clobPair, nil
 }
 
@@ -75,5 +78,8 @@ func (k Keeper) CreateSpotClobPairAndMemStructs(
 	k.SetSpotPairLifecycleState(ctx, clobPair.GetClobPairId(), types.SpotPairLifecycleState{})
 	k.indexSpotPairByAssets(ctx, clobPair)
 	k.MemClob.CreateOrderbook(clobPair)
+	if ctx.BlockHeight() > 0 {
+		k.emitSpotMarket(ctx, clobPair)
+	}
 	return clobPair, nil
 }

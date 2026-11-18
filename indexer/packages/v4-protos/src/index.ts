@@ -18,3 +18,6 @@ export * from './codegen/dydxprotocol/indexer/protocol/v1/subaccount';
 export * from './codegen/dydxprotocol/indexer/shared/removal_reason';
 export * from './codegen/dydxprotocol/vault/vault';
 export * from './utils';
+export * from './codegen/dydxprotocol/indexer/spot/v1/events';
+export * from './codegen/dydxprotocol/indexer/btc/v1/events';
+export * from './public-event-codec';

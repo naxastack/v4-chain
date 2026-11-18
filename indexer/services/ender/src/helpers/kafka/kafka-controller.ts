@@ -4,9 +4,11 @@ import {
 } from '@dydxprotocol-indexer/kafka';
 import { KafkaMessage } from 'kafkajs';
 
-import { onMessage } from '../../lib/on-message';
+import config from '../../config';
+import { acceptIndexerMessage, recoverFromNode, startRecoveryLoop } from '../../lib/reliable-consumer';
 
 export async function connect(): Promise<void> {
+  startRecoveryLoop();
   await Promise.all([
     initConsumer(),
     producer.connect(),
@@ -21,7 +23,9 @@ export async function connect(): Promise<void> {
   });
 
   updateOnMessageFunction(
-    (_topic: string, message: KafkaMessage): Promise<void> => onMessage(message),
+    (topic: string, message: KafkaMessage, partition?: number): Promise<void> => (
+      acceptIndexerMessage(message, config.INDEXER_CHAIN_ID, recoverFromNode, { topic, partition })
+    ),
   );
 
   logger.info({

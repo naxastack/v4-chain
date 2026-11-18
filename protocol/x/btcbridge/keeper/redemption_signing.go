@@ -88,6 +88,14 @@ func (m msgServer) AuthorizeWithdrawal(goctx context.Context, msg *types.MsgAuth
 		return nil, redemption.ErrInvalid
 	}
 	cache, write := ctx.CacheContext()
+	changes, eventErr := m.newBTCEventChanges(cache, false)
+	if eventErr != nil {
+		return nil, eventErr
+	}
+	if eventErr = m.watchBTCWithdrawal(cache, changes, id); eventErr != nil {
+		return nil, eventErr
+	}
+
 	p, e := redemption.Authorize(sdkWriter{sdkReader{cache.KVStore(m.storeKey)}}, id, pid, uint16(committee.RequiredSigners), uint64(ctx.BlockHeight()))
 	if e != nil {
 		return nil, e
@@ -95,6 +103,9 @@ func (m msgServer) AuthorizeWithdrawal(goctx context.Context, msg *types.MsgAuth
 	raw, e := json.Marshal(p)
 	if e != nil {
 		return nil, e
+	}
+	if eventErr = m.flushBTCEvents(cache, changes); eventErr != nil {
+		return nil, eventErr
 	}
 	write()
 	ctx.EventManager().EmitEvent(sdk.NewEvent("btc_withdrawal_authorized", sdk.NewAttribute("permit_id", fmtID(p.ID))))
@@ -142,6 +153,14 @@ func (m msgServer) StartWithdrawalSignAttempt(goctx context.Context, msg *types.
 		return false
 	}
 	cache, write := ctx.CacheContext()
+	changes, eventErr := m.newBTCEventChanges(cache, false)
+	if eventErr != nil {
+		return nil, eventErr
+	}
+	if eventErr = m.watchBTCWithdrawal(cache, changes, p.RequestID); eventErr != nil {
+		return nil, eventErr
+	}
+
 	a, e := redemption.StartSignAttempt(sdkWriter{sdkReader{cache.KVStore(m.storeKey)}}, p.RequestID, signers, uint64(ctx.BlockHeight()), member)
 	if e != nil {
 		return nil, e
@@ -149,6 +168,9 @@ func (m msgServer) StartWithdrawalSignAttempt(goctx context.Context, msg *types.
 	raw, e := json.Marshal(a)
 	if e != nil {
 		return nil, e
+	}
+	if eventErr = m.flushBTCEvents(cache, changes); eventErr != nil {
+		return nil, eventErr
 	}
 	write()
 	return &types.MsgStartWithdrawalSignAttemptResponse{AttemptJson: raw}, nil
@@ -205,6 +227,14 @@ func (m msgServer) SubmitWithdrawalSignature(goctx context.Context, msg *types.M
 	}
 	ctx.GasMeter().ConsumeGas(3000000, "bounded withdrawal full script verification")
 	cache, write := ctx.CacheContext()
+	changes, eventErr := m.newBTCEventChanges(cache, false)
+	if eventErr != nil {
+		return nil, eventErr
+	}
+	if eventErr = m.watchBTCWithdrawal(cache, changes, p.RequestID); eventErr != nil {
+		return nil, eventErr
+	}
+
 	s, e := redemption.SubmitSigned(sdkWriter{sdkReader{cache.KVStore(m.storeKey)}}, p.RequestID, msg.SignedTx, uint64(ctx.BlockHeight()))
 	if e != nil {
 		return nil, e
@@ -212,6 +242,9 @@ func (m msgServer) SubmitWithdrawalSignature(goctx context.Context, msg *types.M
 	raw, e := json.Marshal(s)
 	if e != nil {
 		return nil, e
+	}
+	if eventErr = m.flushBTCEvents(cache, changes); eventErr != nil {
+		return nil, eventErr
 	}
 	write()
 	ctx.EventManager().EmitEvent(sdk.NewEvent("btc_withdrawal_signed", sdk.NewAttribute("permit_id", fmtID(p.ID))))

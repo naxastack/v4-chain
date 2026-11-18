@@ -1,4 +1,4 @@
-import { PerpetualFeeParams, PerpetualFeeParamsSDKType } from "./params";
+import { PerpetualFeeParams, PerpetualFeeParamsSDKType, SpotFeeParams, SpotFeeParamsSDKType } from "./params";
 import { PerMarketFeeDiscountParams, PerMarketFeeDiscountParamsSDKType } from "./per_market_fee_discount";
 import { StakingTier, StakingTierSDKType } from "./staking_tier";
 import * as _m0 from "protobufjs/minimal";
@@ -31,6 +31,24 @@ export interface MsgUpdatePerpetualFeeParamsResponse {}
  */
 
 export interface MsgUpdatePerpetualFeeParamsResponseSDKType {}
+/** MsgUpdateSpotFeeParams is the Msg/UpdateSpotFeeParams request type. */
+
+export interface MsgUpdateSpotFeeParams {
+  authority: string;
+  spotFeeParams?: SpotFeeParams;
+}
+/** MsgUpdateSpotFeeParams is the Msg/UpdateSpotFeeParams request type. */
+
+export interface MsgUpdateSpotFeeParamsSDKType {
+  authority: string;
+  spot_fee_params?: SpotFeeParamsSDKType;
+}
+/** MsgUpdateSpotFeeParamsResponse is the response type for updating spot fee parameters. */
+
+export interface MsgUpdateSpotFeeParamsResponse {}
+/** MsgUpdateSpotFeeParamsResponse is the response type for updating spot fee parameters. */
+
+export interface MsgUpdateSpotFeeParamsResponseSDKType {}
 /**
  * MsgSetMarketFeeDiscountParams is the Msg/SetMarketFeeDiscountParams
  * request type.
@@ -174,6 +192,95 @@ export const MsgUpdatePerpetualFeeParamsResponse = {
 
   fromPartial(_: DeepPartial<MsgUpdatePerpetualFeeParamsResponse>): MsgUpdatePerpetualFeeParamsResponse {
     const message = createBaseMsgUpdatePerpetualFeeParamsResponse();
+    return message;
+  }
+
+};
+
+function createBaseMsgUpdateSpotFeeParams(): MsgUpdateSpotFeeParams {
+  return {
+    authority: "",
+    spotFeeParams: undefined
+  };
+}
+
+export const MsgUpdateSpotFeeParams = {
+  encode(message: MsgUpdateSpotFeeParams, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.authority !== "") {
+      writer.uint32(10).string(message.authority);
+    }
+
+    if (message.spotFeeParams !== undefined) {
+      SpotFeeParams.encode(message.spotFeeParams, writer.uint32(18).fork()).ldelim();
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgUpdateSpotFeeParams {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgUpdateSpotFeeParams();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.authority = reader.string();
+          break;
+
+        case 2:
+          message.spotFeeParams = SpotFeeParams.decode(reader, reader.uint32());
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<MsgUpdateSpotFeeParams>): MsgUpdateSpotFeeParams {
+    const message = createBaseMsgUpdateSpotFeeParams();
+    message.authority = object.authority ?? "";
+    message.spotFeeParams = object.spotFeeParams !== undefined && object.spotFeeParams !== null ? SpotFeeParams.fromPartial(object.spotFeeParams) : undefined;
+    return message;
+  }
+
+};
+
+function createBaseMsgUpdateSpotFeeParamsResponse(): MsgUpdateSpotFeeParamsResponse {
+  return {};
+}
+
+export const MsgUpdateSpotFeeParamsResponse = {
+  encode(_: MsgUpdateSpotFeeParamsResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgUpdateSpotFeeParamsResponse {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgUpdateSpotFeeParamsResponse();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(_: DeepPartial<MsgUpdateSpotFeeParamsResponse>): MsgUpdateSpotFeeParamsResponse {
+    const message = createBaseMsgUpdateSpotFeeParamsResponse();
     return message;
   }
 

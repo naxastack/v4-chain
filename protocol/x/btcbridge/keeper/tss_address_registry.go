@@ -108,6 +108,7 @@ func (k Keeper) requestDerivedAddress(ctx sdk.Context, msg *types.MsgRequestDepo
 		}
 		if requested.Created {
 			emitRegistry(cache, "address_requested", requested)
+			k.emitBTCAddress(cache, view)
 		}
 		write()
 		return &types.MsgRequestDepositAddressResponse{Address: view, Created: requested.Created}, nil
@@ -150,6 +151,7 @@ func (k Keeper) requestDerivedAddress(ctx sdk.Context, msg *types.MsgRequestDepo
 	if e != nil {
 		return nil, e
 	}
+	k.emitBTCAddress(cache, v)
 	cache.EventManager().EmitEvent(sdk.NewEvent("derived_address_requested", sdk.NewAttribute("recipient", owner.String())))
 	write()
 	return &types.MsgRequestDepositAddressResponse{Address: v, Created: true}, nil
@@ -210,6 +212,7 @@ func (s msgServer) FinalizeDerivedDepositAddress(goCtx context.Context, msg *typ
 	if e != nil {
 		return nil, e
 	}
+	s.emitBTCAddress(cache, v)
 	cache.EventManager().EmitEvent(sdk.NewEvent("derived_address_registered", sdk.NewAttribute("recipient", owner.String())))
 	write()
 	return &types.MsgFinalizeDerivedDepositAddressResponse{Address: v, Created: true}, nil

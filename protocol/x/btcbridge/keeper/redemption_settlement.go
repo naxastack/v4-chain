@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
+	manager "github.com/dydxprotocol/v4-chain/protocol/indexer/indexer_manager"
 	"time"
 
 	"github.com/btcsuite/btcd/chaincfg/chainhash"
@@ -45,7 +46,7 @@ func reservedPaymentSpend(w interface{ Get([]byte) ([]byte, error) }, tx *wire.M
 	}
 	return true, nil
 }
-func (k Keeper) displaceRemovedHeaders(ctx sdk.Context, removed []chainhash.Hash) error {
+func (k Keeper) displaceRemovedHeaders(ctx sdk.Context, removed []chainhash.Hash, eventChanges ...*btcEventChanges) error {
 	w := sdkWriter{sdkReader{ctx.KVStore(k.storeKey)}}
 	for _, block := range removed {
 		var ids [][32]byte
@@ -60,7 +61,40 @@ func (k Keeper) displaceRemovedHeaders(ctx sdk.Context, removed []chainhash.Hash
 			return e
 		}
 		for _, id := range ids {
+			permit, found, e := redemption.GetPermitByID(w, id)
+			if e != nil {
+				return e
+			}
+			if found {
+				if e = k.watchBTCWithdrawal(ctx, changeSet(eventChanges), permit.RequestID); e != nil {
+					return e
+				}
+				if changes := changeSet(eventChanges); changes != nil {
+					in, included, err := redemption.GetInclusion(w, id)
+					if err != nil {
+						return err
+					}
+					_, settled, err := redemption.GetSettlement(w, id)
+					if err != nil {
+						return err
+					}
+					if included && !settled && in.Ref.BlockHash == block {
+						before, err := k.btcWithdrawal(ctx, permit.RequestID)
+						if err != nil {
+							return err
+						}
+						before.Transition = "Included"
+						before.IncludedOnly = true
+						before.BlockHash = block.String()
+						before.Txid = btcHash(in.TxID[:])
+						changes.withdrawals[permit.RequestID] = manager.GetBytes(before)
+					}
+				}
+			}
 			if e := redemption.Displace(w, id, block, func(op classification.Outpoint) error {
+				if e := k.watchBTCDeposit(ctx, changeSet(eventChanges), op); e != nil {
+					return e
+				}
 				return issuance.ReleaseControlledChange(w, op, "settlement_displaced")
 			}); e != nil {
 				return e
@@ -124,6 +158,22 @@ func (m msgServer) SettleWithdrawalPayment(goCtx context.Context, msg *types.Msg
 	}
 	ctx.GasMeter().ConsumeGas(30000+uint64(len(msg.RawTx))*10+uint64(len(path))*1000, "Bitcoin withdrawal settlement")
 	cache, commit := ctx.CacheContext()
+	changes, eventErr := m.newBTCEventChanges(cache, false)
+	if eventErr != nil {
+		return nil, eventErr
+	}
+	if changes != nil {
+		eventPermit, ok, err := redemption.GetPermitByID(sdkReader{btcEventContext(cache).KVStore(m.storeKey)}, permit)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			if eventErr = m.watchBTCWithdrawal(cache, changes, eventPermit.RequestID); eventErr != nil {
+				return nil, eventErr
+			}
+		}
+	}
+
 	headers, e := m.evidenceHeaders(cache)
 	if e != nil {
 		return nil, e
@@ -134,9 +184,15 @@ func (m msgServer) SettleWithdrawalPayment(goCtx context.Context, msg *types.Msg
 	writer := sdkWriter{sdkReader{cache.KVStore(m.storeKey)}}
 	result, e := redemption.Settle(writer, headers, redemption.SettleRequest{PermitID: permit, Raw: msg.RawTx, Proof: evidence.Request{BlockHash: block, TxIndex: msg.TxIndex, Siblings: path}, Depth: depth, Height: uint64(cache.BlockHeight())}, redemption.SettleEffects{
 		Spend: func(u redemption.UTXO) error {
+			if err := m.watchBTCDeposit(cache, changes, u.Outpoint); err != nil {
+				return err
+			}
 			return issuance.ApplyAuthorizedInputSpend(writer, u.Outpoint, int64(u.AmountSat))
 		},
 		Change: func(op classification.Outpoint, n uint64) error {
+			if err := m.watchBTCDeposit(cache, changes, op); err != nil {
+				return err
+			}
 			return issuance.RegisterControlledChange(writer, op, int64(n), uint64(cache.BlockHeight()))
 		},
 		Burn: func(n uint64) error {
@@ -146,6 +202,9 @@ func (m msgServer) SettleWithdrawalPayment(goCtx context.Context, msg *types.Msg
 			return m.redemptionBank.BurnLockedWithdrawal(types.ContextWithSettlementBurn(cache, n), n)
 		},
 		Restore: func(op classification.Outpoint, n uint64) (bool, error) {
+			if err := m.watchBTCDeposit(cache, changes, op); err != nil {
+				return false, err
+			}
 			spent, e := classification.FindKnownSpend(writer, headers, types.EvidenceConfig(), op)
 			if e != nil {
 				return false, e
@@ -195,7 +254,7 @@ func (m msgServer) SettleWithdrawalPayment(goCtx context.Context, msg *types.Msg
 				return nil, mapEvidenceError(err)
 			}
 		}
-		if err = m.ApplyEvidenceEffects(cache, candidate, params); err != nil {
+		if err = m.ApplyEvidenceEffects(cache, candidate, params, changes); err != nil {
 			return nil, err
 		}
 	}
@@ -204,6 +263,9 @@ func (m msgServer) SettleWithdrawalPayment(goCtx context.Context, msg *types.Msg
 	}
 	if e = issuance.ReconcileSettlementPause(writer, count); e != nil {
 		return nil, e
+	}
+	if eventErr = m.flushBTCEvents(cache, changes); eventErr != nil {
+		return nil, eventErr
 	}
 	commit()
 	txid := result.Settlement.TxID

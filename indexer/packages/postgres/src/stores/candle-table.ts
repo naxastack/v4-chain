@@ -1,8 +1,7 @@
 import { PartialModelObject, QueryBuilder } from 'objection';
 
 import { BUFFER_ENCODING_UTF_8, DEFAULT_POSTGRES_OPTIONS } from '../constants';
-import { knexReadReplica } from '../helpers/knex';
-import { setupBaseQuery, verifyAllRequiredFields } from '../helpers/stores-helpers';
+import { rawQuery, setupBaseQuery, verifyAllRequiredFields } from '../helpers/stores-helpers';
 import Transaction from '../helpers/transaction';
 import { getUuid } from '../helpers/uuid';
 import CandleModel from '../models/candle-model';
@@ -175,6 +174,7 @@ export async function findLatest(
 export async function findCandlesMap(
   tickers: string[],
   latestBlockTime: IsoString,
+  options: Options = { readReplica: true },
 ): Promise<CandlesMap> {
   if (tickers.length === 0) {
     return {};
@@ -187,7 +187,7 @@ export async function findCandlesMap(
 
   const minuteCandlesResult: {
     rows: CandleFromDatabase[],
-  } = await knexReadReplica.getConnection().raw(
+  } = await rawQuery(
     `
     SELECT DISTINCT ON (
       ticker,
@@ -203,14 +203,14 @@ export async function findCandlesMap(
       resolution,
       "startedAt" DESC;
     `,
-    [latestBlockTime],
+    { ...options, bindings: [latestBlockTime] },
   ) as unknown as {
     rows: CandleFromDatabase[],
   };
 
   const hourDayCandlesResult: {
     rows: CandleFromDatabase[],
-  } = await knexReadReplica.getConnection().raw(
+  } = await rawQuery(
     `
     SELECT DISTINCT ON (
       ticker,
@@ -226,7 +226,7 @@ export async function findCandlesMap(
       resolution,
       "startedAt" DESC;
     `,
-    [latestBlockTime],
+    { ...options, bindings: [latestBlockTime] },
   ) as unknown as {
     rows: CandleFromDatabase[],
   };

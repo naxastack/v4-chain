@@ -118,12 +118,23 @@ func (m msgServer) RequestWithdrawal(c context.Context, msg *types.MsgRequestWit
 		}
 	}
 	cache, commit := ctx.CacheContext()
+	changes, eventErr := m.newBTCEventChanges(cache, false)
+	if eventErr != nil {
+		return nil, eventErr
+	}
+	if eventErr = m.watchBTCWithdrawal(cache, changes, r.ID); eventErr != nil {
+		return nil, eventErr
+	}
+
 	result, duplicate, e := redemption.CreateLocked(sdkWriter{sdkReader{cache.KVStore(m.storeKey)}}, r, func() error { return m.redemptionBank.LockWithdrawal(cache, r.Owner, r.GrossSat) })
 	if e != nil {
 		return nil, e
 	}
 	if e = m.checkEscrow(cache); e != nil {
 		return nil, e
+	}
+	if eventErr = m.flushBTCEvents(cache, changes); eventErr != nil {
+		return nil, eventErr
 	}
 	commit()
 	ctx.EventManager().EmitEvent(sdk.NewEvent("btc_withdrawal_requested", sdk.NewAttribute("request_id", fmtID(result.ID))))
@@ -181,11 +192,22 @@ func (m msgServer) ProposeWithdrawalPlan(c context.Context, msg *types.MsgPropos
 		return nil, e
 	}
 	cache, commit := ctx.CacheContext()
+	changes, eventErr := m.newBTCEventChanges(cache, false)
+	if eventErr != nil {
+		return nil, eventErr
+	}
+	if eventErr = m.watchBTCWithdrawal(cache, changes, id); eventErr != nil {
+		return nil, eventErr
+	}
+
 	if e = redemption.ReservePlan(sdkWriter{sdkReader{cache.KVStore(m.storeKey)}}, id, plan); e != nil {
 		return nil, e
 	}
 	if e = m.checkEscrow(cache); e != nil {
 		return nil, e
+	}
+	if eventErr = m.flushBTCEvents(cache, changes); eventErr != nil {
+		return nil, eventErr
 	}
 	commit()
 	ctx.EventManager().EmitEvent(sdk.NewEvent("btc_withdrawal_planned", sdk.NewAttribute("plan_id", fmtID(plan.ID))))
@@ -201,8 +223,19 @@ func (m msgServer) RevokeWithdrawalPlan(c context.Context, msg *types.MsgRevokeW
 	ctx := sdk.UnwrapSDKContext(c)
 	id, _ := types.WithdrawalID(msg.RequestId)
 	cache, write := ctx.CacheContext()
+	changes, eventErr := m.newBTCEventChanges(cache, false)
+	if eventErr != nil {
+		return nil, eventErr
+	}
+	if eventErr = m.watchBTCWithdrawal(cache, changes, id); eventErr != nil {
+		return nil, eventErr
+	}
+
 	if e := redemption.Revoke(sdkWriter{sdkReader{cache.KVStore(m.storeKey)}}, id, msg.Owner); e != nil {
 		return nil, e
+	}
+	if eventErr = m.flushBTCEvents(cache, changes); eventErr != nil {
+		return nil, eventErr
 	}
 	write()
 	ctx.EventManager().EmitEvent(sdk.NewEvent("btc_withdrawal_plan_revoked", sdk.NewAttribute("request_id", fmtID(id))))
@@ -225,11 +258,22 @@ func (m msgServer) CancelWithdrawal(c context.Context, msg *types.MsgCancelWithd
 		return nil, redemption.ErrInvalid
 	}
 	cache, write := ctx.CacheContext()
+	changes, eventErr := m.newBTCEventChanges(cache, false)
+	if eventErr != nil {
+		return nil, eventErr
+	}
+	if eventErr = m.watchBTCWithdrawal(cache, changes, id); eventErr != nil {
+		return nil, eventErr
+	}
+
 	if e = redemption.Cancel(sdkWriter{sdkReader{cache.KVStore(m.storeKey)}}, id, msg.Owner, func() error { return m.redemptionBank.RefundWithdrawal(cache, msg.Owner, r.GrossSat) }); e != nil {
 		return nil, e
 	}
 	if e = m.checkEscrow(cache); e != nil {
 		return nil, e
+	}
+	if eventErr = m.flushBTCEvents(cache, changes); eventErr != nil {
+		return nil, eventErr
 	}
 	write()
 	if r.State != redemption.Canceled {

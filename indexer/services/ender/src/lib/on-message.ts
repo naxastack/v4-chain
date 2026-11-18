@@ -42,7 +42,12 @@ import { KafkaPublisher } from './kafka-publisher';
  * - Create tendermint events in `tendermint_events`
  * - Create all corresponding objects for each event that occurred in this block
  */
-export async function onMessage(message: KafkaMessage): Promise<void> {
+export type ProjectionHooks = {
+  skipCacheCheck?: boolean,
+  beforeProcess: (txId: number) => Promise<boolean>,
+  beforeCommit: (txId: number) => Promise<void>,
+};
+export async function onMessage(message: KafkaMessage, hooks?: ProjectionHooks): Promise<void> {
   stats.increment(`${config.SERVICE_NAME}.received_kafka_message`, 1);
   const start: number = Date.now();
   const messageTime: number = Number(message.timestamp);
@@ -62,7 +67,7 @@ export async function onMessage(message: KafkaMessage): Promise<void> {
 
   const offset = message.offset;
   const blockHeight: string = indexerTendermintBlock.height.toString();
-  if (await shouldSkipBlock(blockHeight)) {
+  if (!hooks?.skipCacheCheck && await shouldSkipBlock(blockHeight)) {
     return;
   }
   stats.timing(
@@ -88,6 +93,7 @@ export async function onMessage(message: KafkaMessage): Promise<void> {
   await Transaction.setIsolationLevel(txId, IsolationLevel.READ_UNCOMMITTED);
   await rawQuery('SET LOCAL work_mem=\'128MB\';', { txId });
   try {
+    if (hooks && !(await hooks.beforeProcess(txId))) { await Transaction.rollback(txId); return; }
     validateIndexerTendermintBlock(indexerTendermintBlock);
 
     const blockProcessor: BlockProcessor = new BlockProcessor(
@@ -108,6 +114,7 @@ export async function onMessage(message: KafkaMessage): Promise<void> {
 
     // TODO: ideally, use a candles-only kafka publisher to send here
 
+    if (hooks) await hooks.beforeCommit(txId);
     await Transaction.commit(txId);
     stats.gauge(`${config.SERVICE_NAME}.processing_block_height`, indexerTendermintBlock.height);
 
@@ -132,8 +139,8 @@ export async function onMessage(message: KafkaMessage): Promise<void> {
 
   } catch (error) {
 
-    await Transaction.rollback(txId);
-    await refreshDataCaches();
+    await Transaction.rollback(txId).catch(() => logger.error({ at: 'onMessage#rollback', message: 'Rollback failed; retained receipt will be checked on retry' }));
+    await refreshDataCaches().catch(() => logger.error({ at: 'onMessage#refresh', message: 'Primary cache refresh failed; original block failure retained' }));
     stats.increment(`${config.SERVICE_NAME}.update_event_tables.failure`, 1);
     if (error instanceof ParseMessageError) {
       logger.crit({

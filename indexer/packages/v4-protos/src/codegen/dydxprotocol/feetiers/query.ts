@@ -1,4 +1,4 @@
-import { PerpetualFeeParams, PerpetualFeeParamsSDKType, PerpetualFeeTier, PerpetualFeeTierSDKType } from "./params";
+import { PerpetualFeeParams, PerpetualFeeParamsSDKType, SpotFeeParams, SpotFeeParamsSDKType, PerpetualFeeTier, PerpetualFeeTierSDKType } from "./params";
 import { PerMarketFeeDiscountParams, PerMarketFeeDiscountParamsSDKType } from "./per_market_fee_discount";
 import { StakingTier, StakingTierSDKType } from "./staking_tier";
 import * as _m0 from "protobufjs/minimal";
@@ -30,6 +30,22 @@ export interface QueryPerpetualFeeParamsResponse {
 
 export interface QueryPerpetualFeeParamsResponseSDKType {
   params?: PerpetualFeeParamsSDKType;
+}
+/** QuerySpotFeeParamsRequest is the request type for SpotFeeParams. */
+
+export interface QuerySpotFeeParamsRequest {}
+/** QuerySpotFeeParamsRequest is the request type for SpotFeeParams. */
+
+export interface QuerySpotFeeParamsRequestSDKType {}
+/** QuerySpotFeeParamsResponse is the response type for SpotFeeParams. */
+
+export interface QuerySpotFeeParamsResponse {
+  params?: SpotFeeParams;
+}
+/** QuerySpotFeeParamsResponse is the response type for SpotFeeParams. */
+
+export interface QuerySpotFeeParamsResponseSDKType {
+  params?: SpotFeeParamsSDKType;
 }
 /** QueryUserFeeTierRequest is a request type for the UserFeeTier RPC method. */
 
@@ -262,6 +278,85 @@ export const QueryPerpetualFeeParamsResponse = {
   fromPartial(object: DeepPartial<QueryPerpetualFeeParamsResponse>): QueryPerpetualFeeParamsResponse {
     const message = createBaseQueryPerpetualFeeParamsResponse();
     message.params = object.params !== undefined && object.params !== null ? PerpetualFeeParams.fromPartial(object.params) : undefined;
+    return message;
+  }
+
+};
+
+function createBaseQuerySpotFeeParamsRequest(): QuerySpotFeeParamsRequest {
+  return {};
+}
+
+export const QuerySpotFeeParamsRequest = {
+  encode(_: QuerySpotFeeParamsRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QuerySpotFeeParamsRequest {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySpotFeeParamsRequest();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(_: DeepPartial<QuerySpotFeeParamsRequest>): QuerySpotFeeParamsRequest {
+    const message = createBaseQuerySpotFeeParamsRequest();
+    return message;
+  }
+
+};
+
+function createBaseQuerySpotFeeParamsResponse(): QuerySpotFeeParamsResponse {
+  return {
+    params: undefined
+  };
+}
+
+export const QuerySpotFeeParamsResponse = {
+  encode(message: QuerySpotFeeParamsResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.params !== undefined) {
+      SpotFeeParams.encode(message.params, writer.uint32(10).fork()).ldelim();
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QuerySpotFeeParamsResponse {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySpotFeeParamsResponse();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.params = SpotFeeParams.decode(reader, reader.uint32());
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<QuerySpotFeeParamsResponse>): QuerySpotFeeParamsResponse {
+    const message = createBaseQuerySpotFeeParamsResponse();
+    message.params = object.params !== undefined && object.params !== null ? SpotFeeParams.fromPartial(object.params) : undefined;
     return message;
   }
 

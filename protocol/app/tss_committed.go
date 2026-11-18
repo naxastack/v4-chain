@@ -14,6 +14,9 @@ func (app *App) Commit() (*abci.ResponseCommit, error) {
 		return response, err
 	}
 	id := app.CommitMultiStore().LastCommitID()
+	if app.indexerRuntime != nil {
+		app.indexerRuntime.committed(id.Version)
+	}
 	var hash [32]byte
 	if len(id.Hash) != 32 {
 		return response, nil

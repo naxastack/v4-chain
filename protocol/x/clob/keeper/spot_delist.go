@@ -98,11 +98,17 @@ func (k Keeper) AdvanceSpotDelistOrders(ctx sdk.Context) []types.OrderId {
 	}
 
 	removed := make([]types.OrderId, 0)
+	changedPairs := make(map[uint32]bool)
 	advanced := uint32(0)
 	idle := 0
 	idx := start
 	for advanced < limit && idle < len(pairIds) {
+		before, _ := k.GetSpotDelistCursor(ctx, pairIds[idx])
 		orderId, ok := k.cancelNextSpotDelistOrder(ctx, pairIds[idx])
+		after, _ := k.GetSpotDelistCursor(ctx, pairIds[idx])
+		if before != after {
+			changedPairs[pairIds[idx]] = true
+		}
 		if ok {
 			removed = append(removed, orderId)
 			advanced++
@@ -114,6 +120,14 @@ func (k Keeper) AdvanceSpotDelistOrders(ctx sdk.Context) []types.OrderId {
 			idle++
 		}
 		idx = (idx + 1) % len(pairIds)
+	}
+	for _, pairId := range pairIds {
+		if changedPairs[pairId] {
+			pair, found := k.GetClobPair(ctx, types.ClobPairId(pairId))
+			if found {
+				k.emitSpotMarketAt(ctx, pair, true)
+			}
+		}
 	}
 	return removed
 }

@@ -23,6 +23,7 @@
     "@milahu/patch-package": "6.4.14"
   },
   "devDependencies": {
+    "@types/node": "18.0.3",
     "@types/ws": "8.5.10"
   },
   "packageManager": "pnpm@10.12.4+sha1.88a0ccfe72d6345dede50dc9d6158400be2420eb"

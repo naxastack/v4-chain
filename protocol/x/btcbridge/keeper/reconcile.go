@@ -15,7 +15,7 @@ import (
 
 var sourceCursorKey = []byte(issuance.Prefix + "reconcile_cursor")
 
-func (k Keeper) observeControlledSources(ctx sdk.Context, c evidence.Candidate) error {
+func (k Keeper) observeControlledSources(ctx sdk.Context, c evidence.Candidate, eventChanges ...*btcEventChanges) error {
 	tx, e := parseCandidate(c)
 	if e != nil {
 		return e
@@ -56,6 +56,9 @@ func (k Keeper) observeControlledSources(ctx sdk.Context, c evidence.Candidate) 
 			continue
 		}
 		op := classification.Outpoint{Genesis: c.Ref().Genesis, TxID: c.Ref().TxID, Vout: uint32(i)}
+		if e = k.watchBTCDeposit(ctx, changeSet(eventChanges), op); e != nil {
+			return e
+		}
 		old, found, e := issuance.GetSource(w, op)
 		if e != nil {
 			return e
@@ -125,6 +128,21 @@ func (k Keeper) startSourceReconcile(ctx sdk.Context) error {
 // ReconcileSources performs at most 128 source checks per block. A fence remains
 // until every source has been reconciled against deterministic accepted headers.
 func (k Keeper) ReconcileSources(ctx sdk.Context) error {
+	cache, commit := ctx.CacheContext()
+	changes, e := k.newBTCEventChanges(cache, true)
+	if e != nil {
+		return e
+	}
+	if e = k.reconcileSources(cache, changes); e != nil {
+		return e
+	}
+	if e = k.flushBTCEvents(cache, changes); e != nil {
+		return e
+	}
+	commit()
+	return nil
+}
+func (k Keeper) reconcileSources(ctx sdk.Context, changes *btcEventChanges) error {
 	store := ctx.KVStore(k.storeKey)
 	w := sdkWriter{sdkReader{store}}
 	summary, e := issuance.Summary(w)
@@ -169,6 +187,9 @@ func (k Keeper) ReconcileSources(ctx sdk.Context) error {
 	}
 	for _, x := range items {
 		ctx.GasMeter().ConsumeGas(15000, "Bitcoin source reconciliation")
+		if e = k.watchBTCDeposit(ctx, changes, x.source.Outpoint); e != nil {
+			return e
+		}
 		protected, err := protectedWithdrawalSource(w, x.source)
 		if err != nil {
 			return err

@@ -112,6 +112,14 @@ func t07SettlementReorg(t *testing.T, n *validatorNetwork, oldArgs []string, min
 // Queries are retained as comparisons. The verifier reads only the raw export.
 func t07Checkpoint(t *testing.T, n *validatorNetwork, label string, height int64, supply, locked int64) {
 	t.Helper()
+	if os.Getenv("NAXA_D8_T05_MARKET_LIVE") == "1" {
+		d8MarketCheckpoint(t, n, label, height, nil)
+		return
+	}
+	if os.Getenv(t04Live) == "1" && os.Getenv("NAXA_D8_T04_NESTED") != "1" {
+		d8AuditCheckpoint(t, n, label, height, supply, locked)
+		return
+	}
 	if os.Getenv(t07Live) != "1" {
 		return
 	}

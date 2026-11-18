@@ -2,6 +2,67 @@ import { AssetPosition, AssetPositionSDKType } from "./asset_position";
 import { PerpetualPosition, PerpetualPositionSDKType } from "./perpetual_position";
 import * as _m0 from "protobufjs/minimal";
 import { DeepPartial } from "../../helpers";
+/** AccountType identifies the business purpose of a subaccount. */
+
+export enum AccountType {
+  ACCOUNT_TYPE_UNSPECIFIED = 0,
+  ACCOUNT_TYPE_PERPETUAL = 1,
+  ACCOUNT_TYPE_SPOT = 2,
+  ACCOUNT_TYPE_FUNDING = 3,
+  UNRECOGNIZED = -1,
+}
+/** AccountType identifies the business purpose of a subaccount. */
+
+export enum AccountTypeSDKType {
+  ACCOUNT_TYPE_UNSPECIFIED = 0,
+  ACCOUNT_TYPE_PERPETUAL = 1,
+  ACCOUNT_TYPE_SPOT = 2,
+  ACCOUNT_TYPE_FUNDING = 3,
+  UNRECOGNIZED = -1,
+}
+export function accountTypeFromJSON(object: any): AccountType {
+  switch (object) {
+    case 0:
+    case "ACCOUNT_TYPE_UNSPECIFIED":
+      return AccountType.ACCOUNT_TYPE_UNSPECIFIED;
+
+    case 1:
+    case "ACCOUNT_TYPE_PERPETUAL":
+      return AccountType.ACCOUNT_TYPE_PERPETUAL;
+
+    case 2:
+    case "ACCOUNT_TYPE_SPOT":
+      return AccountType.ACCOUNT_TYPE_SPOT;
+
+    case 3:
+    case "ACCOUNT_TYPE_FUNDING":
+      return AccountType.ACCOUNT_TYPE_FUNDING;
+
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return AccountType.UNRECOGNIZED;
+  }
+}
+export function accountTypeToJSON(object: AccountType): string {
+  switch (object) {
+    case AccountType.ACCOUNT_TYPE_UNSPECIFIED:
+      return "ACCOUNT_TYPE_UNSPECIFIED";
+
+    case AccountType.ACCOUNT_TYPE_PERPETUAL:
+      return "ACCOUNT_TYPE_PERPETUAL";
+
+    case AccountType.ACCOUNT_TYPE_SPOT:
+      return "ACCOUNT_TYPE_SPOT";
+
+    case AccountType.ACCOUNT_TYPE_FUNDING:
+      return "ACCOUNT_TYPE_FUNDING";
+
+    case AccountType.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
 /** SubaccountId defines a unique identifier for a Subaccount. */
 
 export interface SubaccountId {
@@ -52,6 +113,9 @@ export interface Subaccount {
    */
 
   marginEnabled: boolean;
+  /** Persistent business type. */
+
+  accountType: AccountType;
 }
 /**
  * Subaccount defines a single sub-account for a given address.
@@ -79,6 +143,9 @@ export interface SubaccountSDKType {
    */
 
   margin_enabled: boolean;
+  /** Persistent business type. */
+
+  account_type: AccountTypeSDKType;
 }
 
 function createBaseSubaccountId(): SubaccountId {
@@ -141,7 +208,8 @@ function createBaseSubaccount(): Subaccount {
     id: undefined,
     assetPositions: [],
     perpetualPositions: [],
-    marginEnabled: false
+    marginEnabled: false,
+    accountType: 0
   };
 }
 
@@ -161,6 +229,10 @@ export const Subaccount = {
 
     if (message.marginEnabled === true) {
       writer.uint32(32).bool(message.marginEnabled);
+    }
+
+    if (message.accountType !== 0) {
+      writer.uint32(40).int32(message.accountType);
     }
 
     return writer;
@@ -191,6 +263,10 @@ export const Subaccount = {
           message.marginEnabled = reader.bool();
           break;
 
+        case 5:
+          message.accountType = (reader.int32() as any);
+          break;
+
         default:
           reader.skipType(tag & 7);
           break;
@@ -206,6 +282,7 @@ export const Subaccount = {
     message.assetPositions = object.assetPositions?.map(e => AssetPosition.fromPartial(e)) || [];
     message.perpetualPositions = object.perpetualPositions?.map(e => PerpetualPosition.fromPartial(e)) || [];
     message.marginEnabled = object.marginEnabled ?? false;
+    message.accountType = object.accountType ?? 0;
     return message;
   }
 

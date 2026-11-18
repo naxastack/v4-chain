@@ -1,7 +1,7 @@
 import { Rpc } from "../../helpers";
 import * as _m0 from "protobufjs/minimal";
 import { QueryClient, createProtobufRpcClient } from "@cosmjs/stargate";
-import { QueryGetClobPairRequest, QueryClobPairResponse, QueryAllClobPairRequest, QueryClobPairAllResponse, MevNodeToNodeCalculationRequest, MevNodeToNodeCalculationResponse, QueryEquityTierLimitConfigurationRequest, QueryEquityTierLimitConfigurationResponse, QueryBlockRateLimitConfigurationRequest, QueryBlockRateLimitConfigurationResponse, QueryLiquidationsConfigurationRequest, QueryLiquidationsConfigurationResponse, QueryStatefulOrderRequest, QueryStatefulOrderResponse, QueryNextClobPairIdRequest, QueryNextClobPairIdResponse, QueryLeverageRequest, QueryLeverageResponse, StreamOrderbookUpdatesRequest, StreamOrderbookUpdatesResponse } from "./query";
+import { QueryGetClobPairRequest, QueryClobPairResponse, QueryAllClobPairRequest, QueryClobPairAllResponse, MevNodeToNodeCalculationRequest, MevNodeToNodeCalculationResponse, QueryEquityTierLimitConfigurationRequest, QueryEquityTierLimitConfigurationResponse, QueryBlockRateLimitConfigurationRequest, QueryBlockRateLimitConfigurationResponse, QueryLiquidationsConfigurationRequest, QueryLiquidationsConfigurationResponse, QuerySpotResourceParamsRequest, QuerySpotResourceParamsResponse, QueryStatefulSpotReservationRequest, QueryStatefulSpotReservationResponse, QuerySpotStatefulOrdersByClobPairRequest, QuerySpotStatefulOrdersByClobPairResponse, QuerySpotPairLifecycleRequest, QuerySpotPairLifecycleResponse, QuerySpotDelistCursorRequest, QuerySpotDelistCursorResponse, QueryOrderFillAmountRequest, QueryOrderFillAmountResponse, QueryStatefulOrderRequest, QueryStatefulOrderResponse, QueryNextClobPairIdRequest, QueryNextClobPairIdResponse, QueryLeverageRequest, QueryLeverageResponse, StreamOrderbookUpdatesRequest, StreamOrderbookUpdatesResponse } from "./query";
 /** Query defines the gRPC querier service. */
 
 export interface Query {
@@ -22,6 +22,24 @@ export interface Query {
   /** Queries LiquidationsConfiguration. */
 
   liquidationsConfiguration(request?: QueryLiquidationsConfigurationRequest): Promise<QueryLiquidationsConfigurationResponse>;
+  /** Queries the spot resource parameters. */
+
+  spotResourceParams(request?: QuerySpotResourceParamsRequest): Promise<QuerySpotResourceParamsResponse>;
+  /** Queries the reservation owned by one spot long-term order. */
+
+  statefulSpotReservation(request: QueryStatefulSpotReservationRequest): Promise<QueryStatefulSpotReservationResponse>;
+  /** Queries active spot long-term order ids for one CLOB pair. */
+
+  spotStatefulOrdersByClobPair(request: QuerySpotStatefulOrdersByClobPairRequest): Promise<QuerySpotStatefulOrdersByClobPairResponse>;
+  /** Queries the pause source and final-settlement flag for one Spot pair. */
+
+  spotPairLifecycle(request: QuerySpotPairLifecycleRequest): Promise<QuerySpotPairLifecycleResponse>;
+  /** Queries the long-term delist cursor for one Spot pair. */
+
+  spotDelistCursor(request: QuerySpotDelistCursorRequest): Promise<QuerySpotDelistCursorResponse>;
+  /** Queries the current filled base quantums for one order. */
+
+  orderFillAmount(request: QueryOrderFillAmountRequest): Promise<QueryOrderFillAmountResponse>;
   /** Queries the stateful order for a given order id. */
 
   statefulOrder(request: QueryStatefulOrderRequest): Promise<QueryStatefulOrderResponse>;
@@ -49,6 +67,12 @@ export class QueryClientImpl implements Query {
     this.equityTierLimitConfiguration = this.equityTierLimitConfiguration.bind(this);
     this.blockRateLimitConfiguration = this.blockRateLimitConfiguration.bind(this);
     this.liquidationsConfiguration = this.liquidationsConfiguration.bind(this);
+    this.spotResourceParams = this.spotResourceParams.bind(this);
+    this.statefulSpotReservation = this.statefulSpotReservation.bind(this);
+    this.spotStatefulOrdersByClobPair = this.spotStatefulOrdersByClobPair.bind(this);
+    this.spotPairLifecycle = this.spotPairLifecycle.bind(this);
+    this.spotDelistCursor = this.spotDelistCursor.bind(this);
+    this.orderFillAmount = this.orderFillAmount.bind(this);
     this.statefulOrder = this.statefulOrder.bind(this);
     this.nextClobPairId = this.nextClobPairId.bind(this);
     this.leverage = this.leverage.bind(this);
@@ -91,6 +115,42 @@ export class QueryClientImpl implements Query {
     const data = QueryLiquidationsConfigurationRequest.encode(request).finish();
     const promise = this.rpc.request("dydxprotocol.clob.Query", "LiquidationsConfiguration", data);
     return promise.then(data => QueryLiquidationsConfigurationResponse.decode(new _m0.Reader(data)));
+  }
+
+  spotResourceParams(request: QuerySpotResourceParamsRequest = {}): Promise<QuerySpotResourceParamsResponse> {
+    const data = QuerySpotResourceParamsRequest.encode(request).finish();
+    const promise = this.rpc.request("dydxprotocol.clob.Query", "SpotResourceParams", data);
+    return promise.then(data => QuerySpotResourceParamsResponse.decode(new _m0.Reader(data)));
+  }
+
+  statefulSpotReservation(request: QueryStatefulSpotReservationRequest): Promise<QueryStatefulSpotReservationResponse> {
+    const data = QueryStatefulSpotReservationRequest.encode(request).finish();
+    const promise = this.rpc.request("dydxprotocol.clob.Query", "StatefulSpotReservation", data);
+    return promise.then(data => QueryStatefulSpotReservationResponse.decode(new _m0.Reader(data)));
+  }
+
+  spotStatefulOrdersByClobPair(request: QuerySpotStatefulOrdersByClobPairRequest): Promise<QuerySpotStatefulOrdersByClobPairResponse> {
+    const data = QuerySpotStatefulOrdersByClobPairRequest.encode(request).finish();
+    const promise = this.rpc.request("dydxprotocol.clob.Query", "SpotStatefulOrdersByClobPair", data);
+    return promise.then(data => QuerySpotStatefulOrdersByClobPairResponse.decode(new _m0.Reader(data)));
+  }
+
+  spotPairLifecycle(request: QuerySpotPairLifecycleRequest): Promise<QuerySpotPairLifecycleResponse> {
+    const data = QuerySpotPairLifecycleRequest.encode(request).finish();
+    const promise = this.rpc.request("dydxprotocol.clob.Query", "SpotPairLifecycle", data);
+    return promise.then(data => QuerySpotPairLifecycleResponse.decode(new _m0.Reader(data)));
+  }
+
+  spotDelistCursor(request: QuerySpotDelistCursorRequest): Promise<QuerySpotDelistCursorResponse> {
+    const data = QuerySpotDelistCursorRequest.encode(request).finish();
+    const promise = this.rpc.request("dydxprotocol.clob.Query", "SpotDelistCursor", data);
+    return promise.then(data => QuerySpotDelistCursorResponse.decode(new _m0.Reader(data)));
+  }
+
+  orderFillAmount(request: QueryOrderFillAmountRequest): Promise<QueryOrderFillAmountResponse> {
+    const data = QueryOrderFillAmountRequest.encode(request).finish();
+    const promise = this.rpc.request("dydxprotocol.clob.Query", "OrderFillAmount", data);
+    return promise.then(data => QueryOrderFillAmountResponse.decode(new _m0.Reader(data)));
   }
 
   statefulOrder(request: QueryStatefulOrderRequest): Promise<QueryStatefulOrderResponse> {
@@ -144,6 +204,30 @@ export const createRpcQueryExtension = (base: QueryClient) => {
 
     liquidationsConfiguration(request?: QueryLiquidationsConfigurationRequest): Promise<QueryLiquidationsConfigurationResponse> {
       return queryService.liquidationsConfiguration(request);
+    },
+
+    spotResourceParams(request?: QuerySpotResourceParamsRequest): Promise<QuerySpotResourceParamsResponse> {
+      return queryService.spotResourceParams(request);
+    },
+
+    statefulSpotReservation(request: QueryStatefulSpotReservationRequest): Promise<QueryStatefulSpotReservationResponse> {
+      return queryService.statefulSpotReservation(request);
+    },
+
+    spotStatefulOrdersByClobPair(request: QuerySpotStatefulOrdersByClobPairRequest): Promise<QuerySpotStatefulOrdersByClobPairResponse> {
+      return queryService.spotStatefulOrdersByClobPair(request);
+    },
+
+    spotPairLifecycle(request: QuerySpotPairLifecycleRequest): Promise<QuerySpotPairLifecycleResponse> {
+      return queryService.spotPairLifecycle(request);
+    },
+
+    spotDelistCursor(request: QuerySpotDelistCursorRequest): Promise<QuerySpotDelistCursorResponse> {
+      return queryService.spotDelistCursor(request);
+    },
+
+    orderFillAmount(request: QueryOrderFillAmountRequest): Promise<QueryOrderFillAmountResponse> {
+      return queryService.orderFillAmount(request);
     },
 
     statefulOrder(request: QueryStatefulOrderRequest): Promise<QueryStatefulOrderResponse> {

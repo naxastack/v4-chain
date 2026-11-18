@@ -118,6 +118,7 @@ func newSpotLifecycleKeeper(t *testing.T) keepertest.ClobKeepersTestContext {
 	t.Helper()
 	indexer := &mocks.IndexerEventManager{}
 	indexer.On("AddTxnEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
+	indexer.On("AddBlockEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
 	ks := keepertest.NewClobKeepersTestContext(
 		t,
 		memclob.NewMemClobPriceTimePriority(false),

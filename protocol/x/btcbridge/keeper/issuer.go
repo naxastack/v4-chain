@@ -86,6 +86,14 @@ func (m msgServer) CreditDeposit(goCtx context.Context, msg *types.MsgCreditDepo
 	}
 	ctx.GasMeter().ConsumeGas(30000+uint64(len(prevs))*15000, "Bitcoin deposit classification and credit")
 	cache, commit := ctx.CacheContext()
+	changes, eventErr := m.newBTCEventChanges(cache, false)
+	if eventErr != nil {
+		return nil, eventErr
+	}
+	if eventErr = m.watchBTCDeposit(cache, changes, op); eventErr != nil {
+		return nil, eventErr
+	}
+
 	result, _, _, e := m.ResolveClassificationFacts(cache, ref, prevs)
 	if e != nil {
 		return nil, e
@@ -139,6 +147,9 @@ func (m msgServer) CreditDeposit(goCtx context.Context, msg *types.MsgCreditDepo
 	if !record.AlreadyCredited {
 		cache.EventManager().EmitEvent(sdk.NewEvent("btc_deposit_credited", sdk.NewAttribute("txid", op.TxID.String()), sdk.NewAttribute("vout", strconv.FormatUint(uint64(op.Vout), 10)), sdk.NewAttribute("recipient", record.Plan.Recipient), sdk.NewAttribute("amount_sat", strconv.FormatInt(record.Plan.AmountSat, 10))))
 	}
+	if eventErr = m.flushBTCEvents(cache, changes); eventErr != nil {
+		return nil, eventErr
+	}
 	commit()
 	return &types.MsgCreditDepositResponse{Credit: creditView(record), AlreadyCredited: record.AlreadyCredited}, nil
 }
@@ -147,7 +158,7 @@ func creditView(c issuance.CreditRecord) *types.CreditView {
 	p := c.Plan.Outpoint
 	return &types.CreditView{BitcoinGenesis: append([]byte(nil), p.Genesis[:]...), Txid: append([]byte(nil), p.TxID[:]...), Vout: p.Vout, Recipient: c.Plan.Recipient, AmountSat: uint64(c.Plan.AmountSat), Height: c.Height, JournalId: c.JournalID, FirstEvidence: &ref}
 }
-func (k Keeper) applyKnownSourceSpends(ctx sdk.Context, c evidence.Candidate) error {
+func (k Keeper) applyKnownSourceSpends(ctx sdk.Context, c evidence.Candidate, eventChanges ...*btcEventChanges) error {
 	tx, e := parseCandidate(c)
 	if e != nil {
 		return e
@@ -162,6 +173,9 @@ func (k Keeper) applyKnownSourceSpends(ctx sdk.Context, c evidence.Candidate) er
 		}
 		for _, in := range tx.TxIn {
 			op := classification.Outpoint{Genesis: c.Ref().Genesis, TxID: in.PreviousOutPoint.Hash, Vout: in.PreviousOutPoint.Index}
+			if e := k.watchBTCDeposit(ctx, changeSet(eventChanges), op); e != nil {
+				return e
+			}
 			source, known, e := issuance.GetSource(w, op)
 			if e != nil {
 				return e

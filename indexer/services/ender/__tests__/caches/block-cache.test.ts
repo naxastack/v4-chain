@@ -56,7 +56,6 @@ describe('block-cache', () => {
       [true, 'block.height == currentBlockHeight', '2', false],
       [false, 'block.height == currentBlockHeight + 1', '3', false],
       [false, 'block.height == currentBlockHeight + 1 with refresh', '4', true],
-      [true, 'block.height >= currentBlockHeight + 1 with refresh', '5', true],
     ])('returns %s when %s', async (
       skip: boolean,
       _condition: string,
@@ -80,6 +79,12 @@ describe('block-cache', () => {
         expect(assetRefresher.getAssetsMap()).not.toEqual({});
       }
     });
+  });
+
+  it('rejects an unresolved gap after refreshing instead of acknowledging a skip', async () => {
+    await refreshBlockCache();
+    await expect(shouldSkipBlock('5')).rejects.toThrow('Indexer block gap');
+    expect(getCurrentBlockHeight()).toEqual('2');
   });
 
   describe('initializeAllCaches', () => {

@@ -107,6 +107,7 @@ func TestAppIsFullyInitialized(t *testing.T) {
 			for _, field := range []string{"paymentBroker", "paymentBroadcast"} {
 				require.True(t, reflect.ValueOf(tApp.App).Elem().FieldByName(field).IsNil(), "default-disabled broadcast must not allocate "+field)
 			}
+			require.True(t, reflect.ValueOf(tApp.App).Elem().FieldByName("indexerRuntime").IsNil(), "disabled indexing must not allocate a recovery runtime")
 			// A fresh application has not started Close and has no close error.
 			// These lifecycle fields must be zero, not artificially initialized.
 			for _, field := range []string{"nodeCloseOnce", "nodeCloseErr"} {
@@ -125,6 +126,7 @@ func TestAppIsFullyInitialized(t *testing.T) {
 				"tssSigningBroker", // Explicitly absent while withdrawal signing is disabled.
 				"paymentBroker",    // Absent while automatic payment broadcast is disabled.
 				"paymentBroadcast",
+				"indexerRuntime", // Absent while durable indexing is disabled.
 				"WebsocketStreamingServer",
 
 				// Any default constructed type can be considered initialized if the default is what is

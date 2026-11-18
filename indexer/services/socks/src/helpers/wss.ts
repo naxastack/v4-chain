@@ -115,7 +115,7 @@ export class Wss {
     this.started = false;
     this.closed = false;
 
-    const serverOptions: WebSocket.ServerOptions = {
+    const serverOptions: WebSocket.ServerOptions & { allowSynchronousEvents: boolean, autoPong: boolean } = {
       port: config.WS_PORT,
       allowSynchronousEvents: true,
       autoPong: true,

@@ -6,6 +6,7 @@ import (
 
 	indexerevents "github.com/dydxprotocol/v4-chain/protocol/indexer/events"
 	indexer_manager "github.com/dydxprotocol/v4-chain/protocol/indexer/indexer_manager"
+	spot "github.com/dydxprotocol/v4-chain/protocol/indexer/spot/v1"
 
 	errorsmod "cosmossdk.io/errors"
 	"github.com/cosmos/cosmos-sdk/telemetry"
@@ -56,6 +57,7 @@ func (k Keeper) ProcessTransfer(
 			k.GenerateTransferEvent(pendingTransfer),
 		),
 	)
+	k.emitBusinessTransfer(ctx, k.businessRef(ctx, pendingTransfer.Sender), k.businessRef(ctx, pendingTransfer.Recipient), pendingTransfer.AssetId, pendingTransfer.GetBigQuantums())
 
 	return nil
 }
@@ -108,6 +110,7 @@ func (k Keeper) ProcessDepositToSubaccount(
 			k.GenerateDepositEvent(msgDepositToSubaccount),
 		),
 	)
+	k.emitBusinessTransfer(cacheCtx, &spot.AccountRef{Owner: msgDepositToSubaccount.Sender, EndpointKind: "bank"}, fundingRef(msgDepositToSubaccount.Recipient), msgDepositToSubaccount.AssetId, new(big.Int).SetUint64(msgDepositToSubaccount.Quantums))
 	write()
 
 	metrics.EmitTelemetryWithLabelsForExecMode(
@@ -166,6 +169,7 @@ func (k Keeper) ProcessWithdrawFromSubaccount(
 			k.GenerateWithdrawEvent(msgWithdrawFromSubaccount),
 		),
 	)
+	k.emitBusinessTransfer(cacheCtx, fundingRef(msgWithdrawFromSubaccount.Sender), &spot.AccountRef{Owner: msgWithdrawFromSubaccount.Recipient, EndpointKind: "bank"}, msgWithdrawFromSubaccount.AssetId, new(big.Int).SetUint64(msgWithdrawFromSubaccount.Quantums))
 	write()
 
 	telemetry.SetGaugeWithLabels(

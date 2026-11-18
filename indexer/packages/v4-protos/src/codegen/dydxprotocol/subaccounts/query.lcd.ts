@@ -1,6 +1,6 @@
 import { setPaginationParams } from "../../helpers";
 import { LCDClient } from "@osmonauts/lcd";
-import { QueryGetSubaccountRequest, QuerySubaccountResponseSDKType, QueryAllSubaccountRequest, QuerySubaccountAllResponseSDKType, QueryGetWithdrawalAndTransfersBlockedInfoRequest, QueryGetWithdrawalAndTransfersBlockedInfoResponseSDKType, QueryCollateralPoolAddressRequest, QueryCollateralPoolAddressResponseSDKType } from "./query";
+import { QueryGetSubaccountRequest, QuerySubaccountResponseSDKType, QueryAllSubaccountRequest, QuerySubaccountAllResponseSDKType, QueryGetWithdrawalAndTransfersBlockedInfoRequest, QueryGetWithdrawalAndTransfersBlockedInfoResponseSDKType, QueryCollateralPoolAddressRequest, QueryCollateralPoolAddressResponseSDKType, QuerySpotOrderEpochRequest, QuerySpotOrderEpochResponseSDKType } from "./query";
 export class LCDQueryClient {
   req: LCDClient;
 
@@ -14,6 +14,7 @@ export class LCDQueryClient {
     this.subaccountAll = this.subaccountAll.bind(this);
     this.getWithdrawalAndTransfersBlockedInfo = this.getWithdrawalAndTransfersBlockedInfo.bind(this);
     this.collateralPoolAddress = this.collateralPoolAddress.bind(this);
+    this.spotOrderEpoch = this.spotOrderEpoch.bind(this);
   }
   /* Queries a Subaccount by id */
 
@@ -53,6 +54,13 @@ export class LCDQueryClient {
   async collateralPoolAddress(params: QueryCollateralPoolAddressRequest): Promise<QueryCollateralPoolAddressResponseSDKType> {
     const endpoint = `dydxprotocol/subaccounts/collateral_pool_address/${params.perpetualId}`;
     return await this.req.get<QueryCollateralPoolAddressResponseSDKType>(endpoint);
+  }
+  /* Queries the current spot short-term order epoch for one asset. */
+
+
+  async spotOrderEpoch(params: QuerySpotOrderEpochRequest): Promise<QuerySpotOrderEpochResponseSDKType> {
+    const endpoint = `dydxprotocol/subaccounts/spot_order_epoch/${params.owner}/${params.number}/${params.assetId}`;
+    return await this.req.get<QuerySpotOrderEpochResponseSDKType>(endpoint);
   }
 
 }

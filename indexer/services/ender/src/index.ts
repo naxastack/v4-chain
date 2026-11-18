@@ -13,6 +13,7 @@ import {
   connect as connectToRedis,
   redisClient,
 } from './helpers/redis/redis-controller';
+import { stopRecoveryLoop } from './lib/reliable-consumer';
 
 async function startKafka(): Promise<void> {
   logger.info({
@@ -48,6 +49,7 @@ process.on('SIGTERM', async () => {
     at: 'index#SIGTERM',
     message: 'Received SIGTERM, shutting down',
   });
+  await stopRecoveryLoop();
   await stopConsumer();
   redisClient.quit();
 });
@@ -62,11 +64,9 @@ async function start(): Promise<void> {
     at: 'index#start',
     message: `Connecting to kafka brokers: ${config.KAFKA_BROKER_URLS}`,
   });
-  await Promise.all([
-    connectToRedis(),
-    startKafka(),
-    createPostgresFunctions(),
-  ]);
+  await Promise.all([connectToRedis(), createPostgresFunctions()]);
+  // Consume only after all SQL entry points exist.
+  await startKafka();
   logger.info({
     at: 'index#start',
     message: `Successfully connected to redis: ${config.REDIS_URL}`,

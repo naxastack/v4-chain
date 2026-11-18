@@ -1,4 +1,6 @@
 import {
+  Transaction,
+  storeHelpers,
   CandleFromDatabase,
   CandlesMap,
   CandleTable,
@@ -32,6 +34,20 @@ describe('candleCache', () => {
     ...testConstants.defaultCandle,
     id: testConstants.defaultCandleId,
   };
+  it('reloads candle state from the same primary transaction during recovery', async () => {
+    await testMocks.seedData();
+    await CandleTable.create(testConstants.defaultCandle);
+    const txId = await Transaction.start();
+    try {
+      await storeHelpers.rawQuery('update candles set close=?', { txId, bindings: ['123'] });
+      await startCandleCache(txId);
+      expect(getCandle(testConstants.defaultCandle.ticker,
+        testConstants.defaultCandle.resolution)?.close).toBe('123');
+    } finally {
+      await Transaction.rollback(txId);
+    }
+  });
+
   it('successfully populates candle cache with no perpetual markets', async () => {
     await startCandleCache();
 

@@ -1,3 +1,4 @@
+import {SpotMarketCatalog, perpetualMarketRefresher} from '@dydxprotocol-indexer/postgres';
 import {
   getInstanceId,
   logger,
@@ -106,6 +107,13 @@ export async function onMessage(message: KafkaMessage): Promise<void> {
   let success: boolean = false;
   try {
     validateOffChainUpdate(update);
+    const spotId = update.orderPlace?.order?.orderId?.clobPairId ?? update.orderUpdate?.orderId?.clobPairId ?? update.orderRemove?.removedOrderId?.clobPairId ?? update.orderReplace?.order?.orderId?.clobPairId;
+    if (process.env.NAXA_SPOT_CHAIN_ID && spotId !== undefined &&
+      !perpetualMarketRefresher.getPerpetualMarketFromClobPairId(spotId.toString()) &&
+      await SpotMarketCatalog.resolveSpotMarket(process.env.NAXA_SPOT_CHAIN_ID, String(spotId))) {
+      stats.increment(`${config.SERVICE_NAME}.spot_message_skipped`, 1); return;
+    }
+
 
     const handler: Handler = new (getHandler(update))!(
       getTransactionHashFromHeaders(message.headers),

@@ -66,6 +66,7 @@ func (k Keeper) AdvanceSpotAssetLifecycle(
 		return types.ErrInvalidClobPairStatusTransition
 	}
 
+	previousState := state
 	updated := clobPair
 	updated.Status = targetStatus
 	if targetStatus == types.ClobPair_STATUS_ACTIVE {
@@ -89,6 +90,9 @@ func (k Keeper) AdvanceSpotAssetLifecycle(
 	}
 	k.SetClobPair(ctx, updated)
 	k.SetSpotPairLifecycleState(ctx, clobPairId, state)
+	if clobPair.Status != updated.Status || previousState != state {
+		k.emitSpotMarketAt(ctx, updated, true)
+	}
 	return nil
 }
 

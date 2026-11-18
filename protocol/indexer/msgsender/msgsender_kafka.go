@@ -1,7 +1,9 @@
 package msgsender
 
 import (
+	"context"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"cosmossdk.io/log"
@@ -22,13 +24,15 @@ var _ IndexerMessageSender = (*IndexerMessageSenderKafka)(nil)
 // mutex and boolean variable is used to ensure `Close` only closes the underlying Kafka producer
 // once.
 type IndexerMessageSenderKafka struct {
-	mutex      sync.Mutex
-	closed     bool
-	inputsDone sync.WaitGroup
-	producer   sarama.AsyncProducer
-	logger     log.Logger
-	successes  int
-	errors     int
+	mutex         sync.Mutex
+	closed        bool
+	inputsDone    sync.WaitGroup
+	offchainBytes atomic.Int64
+	pendingSpool  *atomic.Int64
+	producer      sarama.AsyncProducer
+	logger        log.Logger
+	successes     int
+	errors        int
 }
 
 func NewIndexerMessageSenderKafka(
@@ -117,7 +121,7 @@ func (msgSender *IndexerMessageSenderKafka) SendOffchainData(message Message) {
 	value := sarama.ByteEncoder(message.Value)
 	telemetry.SetGauge(float32(value.Length()), types.ModuleName, metrics.OffchainMessageLength)
 	msgSender.send(&sarama.ProducerMessage{
-		Topic:   OFF_CHAIN_KAFKA_TOPIC,
+		Topic:   OffchainTopic(message),
 		Key:     sarama.ByteEncoder(message.Key),
 		Value:   value,
 		Headers: message.Headers,
@@ -166,10 +170,18 @@ func (msgSender *IndexerMessageSenderKafka) Close() error {
 func (msgSender *IndexerMessageSenderKafka) handleSuccesses() {
 	c := msgSender.producer.Successes()
 	for {
-		_, ok := <-c
+		message, ok := <-c
 		if !ok {
 			msgSender.inputsDone.Done()
 			return
+		}
+		if receipt, ok := message.Metadata.(deliveryReceipt); ok {
+			if receipt.done != nil {
+				receipt.done <- nil
+			}
+			if receipt.release != nil {
+				receipt.release()
+			}
 		}
 		msgSender.successes = msgSender.successes + 1
 		telemetry.IncrCounter(1, types.ModuleName, metrics.MessageSendSuccess)
@@ -193,7 +205,86 @@ func (msgSender *IndexerMessageSenderKafka) handleErrors() {
 			"error",
 			err.Err,
 		)
+		if receipt, ok := err.Msg.Metadata.(deliveryReceipt); ok {
+			if receipt.done != nil {
+				receipt.done <- err.Err
+			}
+			if receipt.release != nil {
+				receipt.release()
+			}
+		}
 		msgSender.errors = msgSender.errors + 1
 		telemetry.IncrCounter(1, types.ModuleName, metrics.MessageSendError)
+	}
+}
+
+// deliveryReceipt is buffered so a late Kafka result cannot block shutdown after
+// the caller timed out. Input acceptance is never treated as delivery success.
+type deliveryReceipt struct {
+	done    chan error
+	release func()
+}
+
+func (msgSender *IndexerMessageSenderKafka) SendOnchainDataWithAck(ctx context.Context, message Message) error {
+	if e := ctx.Err(); e != nil {
+		return e
+	}
+	receipt := deliveryReceipt{done: make(chan error, 1)}
+	msg := &sarama.ProducerMessage{Topic: ON_CHAIN_KAFKA_TOPIC, Key: sarama.ByteEncoder(message.Key), Value: sarama.ByteEncoder(message.Value), Headers: message.Headers, Metadata: receipt}
+	msgSender.mutex.Lock()
+	if msgSender.closed {
+		msgSender.mutex.Unlock()
+		return ErrKafkaAlreadyClosed
+	}
+	select {
+	case msgSender.producer.Input() <- msg:
+		msgSender.mutex.Unlock()
+	case <-ctx.Done():
+		msgSender.mutex.Unlock()
+		return ctx.Err()
+	}
+	select {
+	case e := <-receipt.done:
+		return e
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// TrySendOffchainData never makes ephemeral updates hold up consensus while the
+// Kafka input is saturated. Durable on-chain delivery uses receipts instead.
+func (msgSender *IndexerMessageSenderKafka) TrySendOffchainData(message Message) bool {
+	if !msgSender.mutex.TryLock() {
+		return false
+	}
+	defer msgSender.mutex.Unlock()
+	if msgSender.closed {
+		return false
+	}
+	size := OffchainMessageSize(message)
+	if size > 4<<20 {
+		return false
+	}
+	pending := msgSender.offchainBytes.Add(size)
+	spooled := int64(0)
+	if msgSender.pendingSpool != nil {
+		spooled = msgSender.pendingSpool.Load()
+		if message.spotQueued {
+			spooled -= size
+		}
+	}
+	if spooled < 0 || pending+spooled > offchainPendingLimit {
+		msgSender.offchainBytes.Add(-size)
+		return false
+	}
+	var once sync.Once
+	release := func() { once.Do(func() { msgSender.offchainBytes.Add(-size) }) }
+	msg := &sarama.ProducerMessage{Topic: OffchainTopic(message), Key: sarama.ByteEncoder(message.Key), Value: sarama.ByteEncoder(message.Value), Headers: message.Headers, Metadata: deliveryReceipt{release: release}}
+	select {
+	case msgSender.producer.Input() <- msg:
+		return true
+	default:
+		release()
+		return false
 	}
 }

@@ -452,22 +452,28 @@ func (k Keeper) UpdateSubaccounts(
 		// Below access is safe because for all updated subaccounts' IDs, this map
 		// is populated as GetSettledSubaccountWithPerpetuals() is called in getSettledUpdates().
 		fundingPayments := subaccountIdToFundingPayments[*u.SettledSubaccount.Id]
-		k.GetIndexerEventManager().AddTxnEvent(
-			ctx,
-			indexerevents.SubtypeSubaccountUpdate,
-			indexerevents.SubaccountUpdateEventVersion,
-			indexer_manager.GetBytes(
-				indexerevents.NewSubaccountUpdateEvent(
-					u.SettledSubaccount.Id,
-					salib.GetUpdatedPerpetualPositions(
-						u,
+		if u.SettledSubaccount.AccountType.IsBusinessAccountType() {
+			for _, position := range salib.GetUpdatedAssetPositions(u) {
+				k.emitBusinessBalance(ctx, *u.SettledSubaccount.Id, position.AssetId)
+			}
+		} else {
+			k.GetIndexerEventManager().AddTxnEvent(
+				ctx,
+				indexerevents.SubtypeSubaccountUpdate,
+				indexerevents.SubaccountUpdateEventVersion,
+				indexer_manager.GetBytes(
+					indexerevents.NewSubaccountUpdateEvent(
+						u.SettledSubaccount.Id,
+						salib.GetUpdatedPerpetualPositions(
+							u,
+							fundingPayments,
+						),
+						salib.GetUpdatedAssetPositions(u),
 						fundingPayments,
 					),
-					salib.GetUpdatedAssetPositions(u),
-					fundingPayments,
 				),
-			),
-		)
+			)
+		}
 
 		// If DeliverTx and GRPC streaming is on, emit a generated subaccount update to stream.
 		if lib.IsDeliverTxMode(ctx) && k.GetFullNodeStreamingManager().Enabled() {

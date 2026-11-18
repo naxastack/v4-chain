@@ -70,6 +70,7 @@ type (
 		// Within a block only optimistic fills can change a subaccount's net collateral, so the result
 		// is held until PrepareCheckState clears it.
 		shortTermEquityTierResults map[satypes.SubaccountId]error
+		spotPublisher              *spotOrderbookPublisher
 
 		DaemonLiquidationInfo *liquidationtypes.DaemonLiquidationInfo
 	}
@@ -139,6 +140,7 @@ func NewKeeper(
 		placeCancelOrderRateLimiter: placeCancelOrderRateLimiter,
 		updateLeverageRateLimiter:   updateLeverageRateLimiter,
 		shortTermEquityTierResults:  make(map[satypes.SubaccountId]error),
+		spotPublisher:               newSpotOrderbookPublisher(),
 		DaemonLiquidationInfo:       daemonLiquidationInfo,
 		revshareKeeper:              revshareKeeper,
 		finalizeBlockEventStager: finalizeblock.NewEventStager[*types.ClobStagedFinalizeBlockEvent](

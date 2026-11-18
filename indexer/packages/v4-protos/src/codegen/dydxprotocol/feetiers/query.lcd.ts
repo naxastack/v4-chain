@@ -1,5 +1,5 @@
 import { LCDClient } from "@osmonauts/lcd";
-import { QueryPerpetualFeeParamsRequest, QueryPerpetualFeeParamsResponseSDKType, QueryUserFeeTierRequest, QueryUserFeeTierResponseSDKType, QueryPerMarketFeeDiscountParamsRequest, QueryPerMarketFeeDiscountParamsResponseSDKType, QueryAllMarketFeeDiscountParamsRequest, QueryAllMarketFeeDiscountParamsResponseSDKType, QueryStakingTiersRequest, QueryStakingTiersResponseSDKType, QueryUserStakingTierRequest, QueryUserStakingTierResponseSDKType } from "./query";
+import { QueryPerpetualFeeParamsRequest, QueryPerpetualFeeParamsResponseSDKType, QuerySpotFeeParamsRequest, QuerySpotFeeParamsResponseSDKType, QueryUserFeeTierRequest, QueryUserFeeTierResponseSDKType, QueryPerMarketFeeDiscountParamsRequest, QueryPerMarketFeeDiscountParamsResponseSDKType, QueryAllMarketFeeDiscountParamsRequest, QueryAllMarketFeeDiscountParamsResponseSDKType, QueryStakingTiersRequest, QueryStakingTiersResponseSDKType, QueryUserStakingTierRequest, QueryUserStakingTierResponseSDKType } from "./query";
 export class LCDQueryClient {
   req: LCDClient;
 
@@ -10,6 +10,7 @@ export class LCDQueryClient {
   }) {
     this.req = requestClient;
     this.perpetualFeeParams = this.perpetualFeeParams.bind(this);
+    this.spotFeeParams = this.spotFeeParams.bind(this);
     this.userFeeTier = this.userFeeTier.bind(this);
     this.perMarketFeeDiscountParams = this.perMarketFeeDiscountParams.bind(this);
     this.allMarketFeeDiscountParams = this.allMarketFeeDiscountParams.bind(this);
@@ -22,6 +23,13 @@ export class LCDQueryClient {
   async perpetualFeeParams(_params: QueryPerpetualFeeParamsRequest = {}): Promise<QueryPerpetualFeeParamsResponseSDKType> {
     const endpoint = `dydxprotocol/v4/feetiers/perpetual_fee_params`;
     return await this.req.get<QueryPerpetualFeeParamsResponseSDKType>(endpoint);
+  }
+  /* Queries the SpotFeeParams. */
+
+
+  async spotFeeParams(_params: QuerySpotFeeParamsRequest = {}): Promise<QuerySpotFeeParamsResponseSDKType> {
+    const endpoint = `dydxprotocol/v4/feetiers/spot_fee_params`;
+    return await this.req.get<QuerySpotFeeParamsResponseSDKType>(endpoint);
   }
   /* Queries a user's fee tier */
 

@@ -1,6 +1,6 @@
 import { Rpc } from "../../helpers";
 import * as _m0 from "protobufjs/minimal";
-import { MsgProposedOperations, MsgProposedOperationsResponse, MsgPlaceOrder, MsgPlaceOrderResponse, MsgCancelOrder, MsgCancelOrderResponse, MsgBatchCancel, MsgBatchCancelResponse, MsgCreateClobPair, MsgCreateClobPairResponse, MsgUpdateClobPair, MsgUpdateClobPairResponse, MsgUpdateEquityTierLimitConfiguration, MsgUpdateEquityTierLimitConfigurationResponse, MsgUpdateBlockRateLimitConfiguration, MsgUpdateBlockRateLimitConfigurationResponse, MsgUpdateLiquidationsConfig, MsgUpdateLiquidationsConfigResponse, MsgUpdateLeverage, MsgUpdateLeverageResponse } from "./tx";
+import { MsgProposedOperations, MsgProposedOperationsResponse, MsgPlaceOrder, MsgPlaceOrderResponse, MsgCancelOrder, MsgCancelOrderResponse, MsgBatchCancel, MsgBatchCancelResponse, MsgCreateClobPair, MsgCreateClobPairResponse, MsgUpdateClobPair, MsgUpdateClobPairResponse, MsgUpdateEquityTierLimitConfiguration, MsgUpdateEquityTierLimitConfigurationResponse, MsgUpdateBlockRateLimitConfiguration, MsgUpdateBlockRateLimitConfigurationResponse, MsgUpdateLiquidationsConfig, MsgUpdateLiquidationsConfigResponse, MsgUpdateSpotResourceParams, MsgUpdateSpotResourceParamsResponse, MsgUpdateLeverage, MsgUpdateLeverageResponse } from "./tx";
 /** Msg defines the Msg service. */
 
 export interface Msg {
@@ -44,6 +44,9 @@ export interface Msg {
   /** UpdateLiquidationsConfig updates the liquidations configuration in state. */
 
   updateLiquidationsConfig(request: MsgUpdateLiquidationsConfig): Promise<MsgUpdateLiquidationsConfigResponse>;
+  /** UpdateSpotResourceParams updates spot consensus resource limits. */
+
+  updateSpotResourceParams(request: MsgUpdateSpotResourceParams): Promise<MsgUpdateSpotResourceParamsResponse>;
   /**
    * UpdateLeverage allows accounts to update their desired leverage for
    * clob pairs.
@@ -65,6 +68,7 @@ export class MsgClientImpl implements Msg {
     this.updateEquityTierLimitConfiguration = this.updateEquityTierLimitConfiguration.bind(this);
     this.updateBlockRateLimitConfiguration = this.updateBlockRateLimitConfiguration.bind(this);
     this.updateLiquidationsConfig = this.updateLiquidationsConfig.bind(this);
+    this.updateSpotResourceParams = this.updateSpotResourceParams.bind(this);
     this.updateLeverage = this.updateLeverage.bind(this);
   }
 
@@ -120,6 +124,12 @@ export class MsgClientImpl implements Msg {
     const data = MsgUpdateLiquidationsConfig.encode(request).finish();
     const promise = this.rpc.request("dydxprotocol.clob.Msg", "UpdateLiquidationsConfig", data);
     return promise.then(data => MsgUpdateLiquidationsConfigResponse.decode(new _m0.Reader(data)));
+  }
+
+  updateSpotResourceParams(request: MsgUpdateSpotResourceParams): Promise<MsgUpdateSpotResourceParamsResponse> {
+    const data = MsgUpdateSpotResourceParams.encode(request).finish();
+    const promise = this.rpc.request("dydxprotocol.clob.Msg", "UpdateSpotResourceParams", data);
+    return promise.then(data => MsgUpdateSpotResourceParamsResponse.decode(new _m0.Reader(data)));
   }
 
   updateLeverage(request: MsgUpdateLeverage): Promise<MsgUpdateLeverageResponse> {

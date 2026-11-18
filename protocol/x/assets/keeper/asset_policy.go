@@ -32,6 +32,7 @@ func (k Keeper) CreateAssetPolicy(ctx sdk.Context, policy types.AssetPolicy) err
 		PolicyVersion:    1,
 		LifecycleVersion: 1,
 	})
+	k.emitSpotAssetPolicy(ctx, policy)
 	return nil
 }
 
@@ -76,6 +77,7 @@ func (k Keeper) UpdateAssetPolicy(ctx sdk.Context, policy types.AssetPolicy) err
 		})
 	}
 	k.setAssetPolicyState(ctx, state)
+	k.emitSpotAssetPolicy(ctx, policy)
 	return nil
 }
 

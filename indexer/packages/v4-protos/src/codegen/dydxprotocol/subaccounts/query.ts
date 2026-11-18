@@ -1,7 +1,7 @@
 import { PageRequest, PageRequestSDKType, PageResponse, PageResponseSDKType } from "../../cosmos/base/query/v1beta1/pagination";
 import { Subaccount, SubaccountSDKType } from "./subaccount";
 import * as _m0 from "protobufjs/minimal";
-import { DeepPartial } from "../../helpers";
+import { DeepPartial, Long } from "../../helpers";
 /** QueryGetSubaccountRequest is request type for the Query RPC method. */
 
 export interface QueryGetSubaccountRequest {
@@ -129,6 +129,44 @@ export interface QueryCollateralPoolAddressResponse {
 
 export interface QueryCollateralPoolAddressResponseSDKType {
   collateral_pool_address: string;
+}
+/** QuerySpotOrderEpochRequest identifies one subaccount asset. */
+
+export interface QuerySpotOrderEpochRequest {
+  owner: string;
+  number: number;
+  assetId: number;
+}
+/** QuerySpotOrderEpochRequest identifies one subaccount asset. */
+
+export interface QuerySpotOrderEpochRequestSDKType {
+  owner: string;
+  number: number;
+  asset_id: number;
+}
+/**
+ * QuerySpotOrderEpochResponse contains the current short-term order epoch.
+ * A missing record returns zero. Funding accounts do not store an epoch.
+ */
+
+export interface QuerySpotOrderEpochResponse {
+  /**
+   * QuerySpotOrderEpochResponse contains the current short-term order epoch.
+   * A missing record returns zero. Funding accounts do not store an epoch.
+   */
+  epoch: Long;
+}
+/**
+ * QuerySpotOrderEpochResponse contains the current short-term order epoch.
+ * A missing record returns zero. Funding accounts do not store an epoch.
+ */
+
+export interface QuerySpotOrderEpochResponseSDKType {
+  /**
+   * QuerySpotOrderEpochResponse contains the current short-term order epoch.
+   * A missing record returns zero. Funding accounts do not store an epoch.
+   */
+  epoch: Long;
 }
 
 function createBaseQueryGetSubaccountRequest(): QueryGetSubaccountRequest {
@@ -526,6 +564,116 @@ export const QueryCollateralPoolAddressResponse = {
   fromPartial(object: DeepPartial<QueryCollateralPoolAddressResponse>): QueryCollateralPoolAddressResponse {
     const message = createBaseQueryCollateralPoolAddressResponse();
     message.collateralPoolAddress = object.collateralPoolAddress ?? "";
+    return message;
+  }
+
+};
+
+function createBaseQuerySpotOrderEpochRequest(): QuerySpotOrderEpochRequest {
+  return {
+    owner: "",
+    number: 0,
+    assetId: 0
+  };
+}
+
+export const QuerySpotOrderEpochRequest = {
+  encode(message: QuerySpotOrderEpochRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.owner !== "") {
+      writer.uint32(10).string(message.owner);
+    }
+
+    if (message.number !== 0) {
+      writer.uint32(16).uint32(message.number);
+    }
+
+    if (message.assetId !== 0) {
+      writer.uint32(24).uint32(message.assetId);
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QuerySpotOrderEpochRequest {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySpotOrderEpochRequest();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.owner = reader.string();
+          break;
+
+        case 2:
+          message.number = reader.uint32();
+          break;
+
+        case 3:
+          message.assetId = reader.uint32();
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<QuerySpotOrderEpochRequest>): QuerySpotOrderEpochRequest {
+    const message = createBaseQuerySpotOrderEpochRequest();
+    message.owner = object.owner ?? "";
+    message.number = object.number ?? 0;
+    message.assetId = object.assetId ?? 0;
+    return message;
+  }
+
+};
+
+function createBaseQuerySpotOrderEpochResponse(): QuerySpotOrderEpochResponse {
+  return {
+    epoch: Long.UZERO
+  };
+}
+
+export const QuerySpotOrderEpochResponse = {
+  encode(message: QuerySpotOrderEpochResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (!message.epoch.isZero()) {
+      writer.uint32(8).uint64(message.epoch);
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QuerySpotOrderEpochResponse {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySpotOrderEpochResponse();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.epoch = (reader.uint64() as Long);
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<QuerySpotOrderEpochResponse>): QuerySpotOrderEpochResponse {
+    const message = createBaseQuerySpotOrderEpochResponse();
+    message.epoch = object.epoch !== undefined && object.epoch !== null ? Long.fromValue(object.epoch) : Long.UZERO;
     return message;
   }
 

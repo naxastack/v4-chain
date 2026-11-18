@@ -6,6 +6,7 @@ import {
   Transaction,
   assetRefresher,
   perpetualMarketRefresher,
+  liquidityTierRefresher,
 } from '@dydxprotocol-indexer/postgres';
 import Big from 'big.js';
 
@@ -89,7 +90,7 @@ export async function shouldSkipBlock(
     currentlyProcessingBlockHeight: blockHeight,
     alreadyProcessedBlockHeight: getCurrentBlockHeight(),
   });
-  return true;
+  throw new Error('Indexer block gap: projection stopped until missing blocks are restored');
 }
 
 function blockAlreadyProcessed(blockHeight: string): boolean {
@@ -106,21 +107,21 @@ function isNextBlock(blockHeight: string): boolean {
  * circular dependency between block-cache.ts, index.ts, and the file that holds this function.
  * All caches must be initialized in a Transaction to ensure consistency
  */
-export async function initializeAllCaches(): Promise<void> {
+export async function initializeAllCaches(existingTxId?: number): Promise<void> {
   const start: number = Date.now();
-  const txId: number = await Transaction.start();
-  await Transaction.setIsolationLevel(txId, IsolationLevel.READ_COMMITTED);
-
-  await Promise.all([
-    refreshBlockCache(txId),
-    // Must be run after perpetualMarketRefresher.start(), because Candle Cache
-    // uses the perpetualMarketRefresher cache.
-    startCandleCache(txId),
-    perpetualMarketRefresher.updatePerpetualMarkets({ txId }),
-    assetRefresher.updateAssets({ txId }),
-  ]);
-
-  await Transaction.rollback(txId);
+  const owned = existingTxId === undefined;
+  const txId: number = existingTxId ?? await Transaction.start();
+  if (owned) await Transaction.setIsolationLevel(txId, IsolationLevel.READ_COMMITTED);
+  try {
+    await Promise.all([
+      refreshBlockCache(txId),
+      perpetualMarketRefresher.updatePerpetualMarkets({ txId }),
+      assetRefresher.updateAssets({ txId }),
+      liquidityTierRefresher.updateLiquidityTiers({ txId }),
+    ]);
+    // Candle initialization must observe the refreshed perpetual catalog.
+    await startCandleCache(txId);
+  } finally { if (owned) await Transaction.rollback(txId); }
   stats.timing(
     `${config.SERVICE_NAME}.initialize_caches`,
     Date.now() - start,

@@ -18,6 +18,9 @@ export interface AssetPosition {
    */
 
   index: Long;
+  /** Aggregate quantums reserved by persistent stateful orders. */
+
+  statefulReservedQuantums: Uint8Array;
 }
 /**
  * AssetPositions define an account’s positions of an `Asset`.
@@ -37,13 +40,17 @@ export interface AssetPositionSDKType {
    */
 
   index: Long;
+  /** Aggregate quantums reserved by persistent stateful orders. */
+
+  stateful_reserved_quantums: Uint8Array;
 }
 
 function createBaseAssetPosition(): AssetPosition {
   return {
     assetId: 0,
     quantums: new Uint8Array(),
-    index: Long.UZERO
+    index: Long.UZERO,
+    statefulReservedQuantums: new Uint8Array()
   };
 }
 
@@ -59,6 +66,10 @@ export const AssetPosition = {
 
     if (!message.index.isZero()) {
       writer.uint32(24).uint64(message.index);
+    }
+
+    if (message.statefulReservedQuantums.length !== 0) {
+      writer.uint32(34).bytes(message.statefulReservedQuantums);
     }
 
     return writer;
@@ -85,6 +96,10 @@ export const AssetPosition = {
           message.index = (reader.uint64() as Long);
           break;
 
+        case 4:
+          message.statefulReservedQuantums = reader.bytes();
+          break;
+
         default:
           reader.skipType(tag & 7);
           break;
@@ -99,6 +114,7 @@ export const AssetPosition = {
     message.assetId = object.assetId ?? 0;
     message.quantums = object.quantums ?? new Uint8Array();
     message.index = object.index !== undefined && object.index !== null ? Long.fromValue(object.index) : Long.UZERO;
+    message.statefulReservedQuantums = object.statefulReservedQuantums ?? new Uint8Array();
     return message;
   }
 

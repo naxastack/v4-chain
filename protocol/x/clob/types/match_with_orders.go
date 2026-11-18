@@ -7,7 +7,14 @@ import (
 )
 
 // MatchWithOrders represents a match which occurred between two orders and the amount that was matched.
+// SpotFillFacts retains exact settlement facts for the final event producer.
+type SpotFillFacts struct {
+	Settlement    SpotMatchSettlement
+	TradingFeePpm uint32
+}
+
 type MatchWithOrders struct {
+	SpotFill            *SpotFillFacts
 	MakerOrder          MatchableOrder
 	TakerOrder          MatchableOrder
 	FillAmount          satypes.BaseQuantums

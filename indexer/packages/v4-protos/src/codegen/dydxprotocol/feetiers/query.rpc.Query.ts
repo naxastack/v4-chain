@@ -1,12 +1,15 @@
 import { Rpc } from "../../helpers";
 import * as _m0 from "protobufjs/minimal";
 import { QueryClient, createProtobufRpcClient } from "@cosmjs/stargate";
-import { QueryPerpetualFeeParamsRequest, QueryPerpetualFeeParamsResponse, QueryUserFeeTierRequest, QueryUserFeeTierResponse, QueryPerMarketFeeDiscountParamsRequest, QueryPerMarketFeeDiscountParamsResponse, QueryAllMarketFeeDiscountParamsRequest, QueryAllMarketFeeDiscountParamsResponse, QueryStakingTiersRequest, QueryStakingTiersResponse, QueryUserStakingTierRequest, QueryUserStakingTierResponse } from "./query";
+import { QueryPerpetualFeeParamsRequest, QueryPerpetualFeeParamsResponse, QuerySpotFeeParamsRequest, QuerySpotFeeParamsResponse, QueryUserFeeTierRequest, QueryUserFeeTierResponse, QueryPerMarketFeeDiscountParamsRequest, QueryPerMarketFeeDiscountParamsResponse, QueryAllMarketFeeDiscountParamsRequest, QueryAllMarketFeeDiscountParamsResponse, QueryStakingTiersRequest, QueryStakingTiersResponse, QueryUserStakingTierRequest, QueryUserStakingTierResponse } from "./query";
 /** Query defines the gRPC querier service. */
 
 export interface Query {
   /** Queries the PerpetualFeeParams. */
   perpetualFeeParams(request?: QueryPerpetualFeeParamsRequest): Promise<QueryPerpetualFeeParamsResponse>;
+  /** Queries the SpotFeeParams. */
+
+  spotFeeParams(request?: QuerySpotFeeParamsRequest): Promise<QuerySpotFeeParamsResponse>;
   /** Queries a user's fee tier */
 
   userFeeTier(request: QueryUserFeeTierRequest): Promise<QueryUserFeeTierResponse>;
@@ -32,6 +35,7 @@ export class QueryClientImpl implements Query {
   constructor(rpc: Rpc) {
     this.rpc = rpc;
     this.perpetualFeeParams = this.perpetualFeeParams.bind(this);
+    this.spotFeeParams = this.spotFeeParams.bind(this);
     this.userFeeTier = this.userFeeTier.bind(this);
     this.perMarketFeeDiscountParams = this.perMarketFeeDiscountParams.bind(this);
     this.allMarketFeeDiscountParams = this.allMarketFeeDiscountParams.bind(this);
@@ -43,6 +47,12 @@ export class QueryClientImpl implements Query {
     const data = QueryPerpetualFeeParamsRequest.encode(request).finish();
     const promise = this.rpc.request("dydxprotocol.feetiers.Query", "PerpetualFeeParams", data);
     return promise.then(data => QueryPerpetualFeeParamsResponse.decode(new _m0.Reader(data)));
+  }
+
+  spotFeeParams(request: QuerySpotFeeParamsRequest = {}): Promise<QuerySpotFeeParamsResponse> {
+    const data = QuerySpotFeeParamsRequest.encode(request).finish();
+    const promise = this.rpc.request("dydxprotocol.feetiers.Query", "SpotFeeParams", data);
+    return promise.then(data => QuerySpotFeeParamsResponse.decode(new _m0.Reader(data)));
   }
 
   userFeeTier(request: QueryUserFeeTierRequest): Promise<QueryUserFeeTierResponse> {
@@ -82,6 +92,10 @@ export const createRpcQueryExtension = (base: QueryClient) => {
   return {
     perpetualFeeParams(request?: QueryPerpetualFeeParamsRequest): Promise<QueryPerpetualFeeParamsResponse> {
       return queryService.perpetualFeeParams(request);
+    },
+
+    spotFeeParams(request?: QuerySpotFeeParamsRequest): Promise<QuerySpotFeeParamsResponse> {
+      return queryService.spotFeeParams(request);
     },
 
     userFeeTier(request: QueryUserFeeTierRequest): Promise<QueryUserFeeTierResponse> {

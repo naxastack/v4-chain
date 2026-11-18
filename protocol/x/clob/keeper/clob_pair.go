@@ -729,21 +729,26 @@ func (k Keeper) UpdateClobPair(
 		k.MemClob.SyncOrderbookState(clobPair)
 	}
 
+	if clobPair.GetSpotClobMetadata() != nil {
+		k.emitSpotMarket(ctx, clobPair)
+	}
 	// Send UpdateClobPair to indexer.
-	k.GetIndexerEventManager().AddTxnEvent(
-		ctx,
-		indexerevents.SubtypeUpdateClobPair,
-		indexerevents.UpdateClobPairEventVersion,
-		indexer_manager.GetBytes(
-			indexerevents.NewUpdateClobPairEvent(
-				clobPair.GetClobPairId(),
-				clobPair.Status,
-				clobPair.QuantumConversionExponent,
-				types.SubticksPerTick(clobPair.GetSubticksPerTick()),
-				satypes.BaseQuantums(clobPair.GetStepBaseQuantums()),
+	if clobPair.GetSpotClobMetadata() == nil {
+		k.GetIndexerEventManager().AddTxnEvent(
+			ctx,
+			indexerevents.SubtypeUpdateClobPair,
+			indexerevents.UpdateClobPairEventVersion,
+			indexer_manager.GetBytes(
+				indexerevents.NewUpdateClobPairEvent(
+					clobPair.GetClobPairId(),
+					clobPair.Status,
+					clobPair.QuantumConversionExponent,
+					types.SubticksPerTick(clobPair.GetSubticksPerTick()),
+					satypes.BaseQuantums(clobPair.GetStepBaseQuantums()),
+				),
 			),
-		),
-	)
+		)
+	}
 
 	return nil
 }
@@ -817,8 +822,12 @@ func (k Keeper) validateInternalOperationAgainstClobPairStatus(
 		)
 	}
 
-	// Verify ClobPair fetched from state has a supported status.
-	if !types.IsSupportedClobPairStatus(clobPair.Status) {
+	// Use the product-specific status set, as ClobPair.Validate does.
+	supported := types.IsSupportedClobPairStatus(clobPair.Status)
+	if clobPair.GetSpotClobMetadata() != nil {
+		supported = types.IsSupportedSpotClobPairStatus(clobPair.Status)
+	}
+	if !supported {
 		panic(
 			"validateInternalOperationAgainstClobPairStatus: ClobPair's status is not supported",
 		)

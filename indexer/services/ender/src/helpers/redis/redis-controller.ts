@@ -1,7 +1,6 @@
 import { redis as redisLib } from '@dydxprotocol-indexer/redis';
-import {
-  RedisClient,
-} from 'redis';
+// Use the type of the existing Redis package's factory, not an undeclared dependency.
+type RedisClient = ReturnType<typeof redisLib.createRedisClient>['client'];
 
 import config from '../../config';
 

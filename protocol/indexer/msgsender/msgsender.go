@@ -9,9 +9,12 @@ var TransactionHashHeaderKey = []byte("TransactionHash")
 // Message is a key/value pair of byte slices that can be sent via the send functions in the
 // IndexerMessageSender.
 type Message struct {
-	Key     []byte
-	Value   []byte
-	Headers []sarama.RecordHeader
+	// SpotOffchain selects the isolated spot orderbook topic; zero preserves the legacy route.
+	SpotOffchain bool
+	spotQueued   bool
+	Key          []byte
+	Value        []byte
+	Headers      []sarama.RecordHeader
 }
 
 // Message header is a key/value pair of byte slices that can be added to a Message to be sent
@@ -37,8 +40,10 @@ type IndexerMessageSender interface {
 // `Message`, the new header will be appended to the slice of existing headers.
 func (msg Message) AddHeader(header MessageHeader) Message {
 	return Message{
-		Key:   msg.Key,
-		Value: msg.Value,
+		SpotOffchain: msg.SpotOffchain,
+		spotQueued:   msg.spotQueued,
+		Key:          msg.Key,
+		Value:        msg.Value,
 		Headers: append(
 			msg.Headers,
 			sarama.RecordHeader{
@@ -47,4 +52,12 @@ func (msg Message) AddHeader(header MessageHeader) Message {
 			},
 		),
 	}
+}
+
+// OffchainTopic deliberately permits only the two audited destinations.
+func OffchainTopic(message Message) string {
+	if message.SpotOffchain {
+		return "to-spot-orderbook"
+	}
+	return OFF_CHAIN_KAFKA_TOPIC
 }

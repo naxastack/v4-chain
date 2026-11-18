@@ -160,6 +160,7 @@ func (k Keeper) CancelShortTermOrder(
 	}
 
 	k.sendOffchainMessagesWithTxHash(
+		ctx,
 		offchainUpdates,
 		tmhash.Sum(ctx.TxBytes()),
 		metrics.SendCancelOrderOffchainUpdates,
@@ -242,6 +243,7 @@ func (k Keeper) PlaceShortTermOrder(
 	// Off-chain update messages should be only be returned if the `IndexerMessageSender`
 	// is enabled (`msgSender.Enabled()` returns true).
 	k.sendOffchainMessagesWithTxHash(
+		ctx,
 		offchainUpdates,
 		tmhash.Sum(ctx.TxBytes()),
 		metrics.SendPlaceOrderOffchainUpdates,
@@ -1386,7 +1388,7 @@ func (k Keeper) InitStatefulOrders(
 		// the messages to be sent in a channel and should be non-blocking.
 		// Off-chain update messages should be only be returned if the `IndexerMessageSender`
 		// is enabled (`msgSender.Enabled()` returns true).
-		k.SendOffchainMessages(offchainUpdates, nil, metrics.SendPlaceOrderOffchainUpdates)
+		k.SendOffchainMessages(ctx, offchainUpdates, nil, metrics.SendPlaceOrderOffchainUpdates)
 
 		if orderSizeOptimisticallyFilledFromMatchingQuantums > 0 {
 			telemetry.IncrCounter(1, types.ModuleName, metrics.PlaceOrder, metrics.Hydrate, metrics.Matched)
@@ -1397,11 +1399,13 @@ func (k Keeper) InitStatefulOrders(
 // sendOffchainMessagesWithTxHash sends all the `Message` in the offchainUpdates passed in along with
 // an additional header for the transaction hash passed in.
 func (k Keeper) sendOffchainMessagesWithTxHash(
+	ctx sdk.Context,
 	offchainUpdates *types.OffchainUpdates,
 	txHash []byte,
 	metric string,
 ) {
 	k.SendOffchainMessages(
+		ctx,
 		offchainUpdates,
 		[]msgsender.MessageHeader{
 			{
@@ -1417,6 +1421,7 @@ func (k Keeper) sendOffchainMessagesWithTxHash(
 // any additional headers passed in. No headers will be added if a `nil` or empty list of additional
 // headers is passed in.
 func (k Keeper) SendOffchainMessages(
+	ctx sdk.Context,
 	offchainUpdates *types.OffchainUpdates,
 	additionalHeaders []msgsender.MessageHeader,
 	metric string,
@@ -1427,10 +1432,17 @@ func (k Keeper) SendOffchainMessages(
 		metric,
 		metrics.Latency,
 	)
-	for _, update := range offchainUpdates.GetMessages() {
+	for _, record := range offchainUpdates.Messages {
+		update := record.Message
+		market, found := k.GetClobPair(ctx, types.ClobPairId(record.OrderId.ClobPairId))
+		update.SpotOffchain = found && market.GetSpotClobMetadata() != nil
 		for _, header := range additionalHeaders {
 			update = update.AddHeader(header)
 		}
-		k.GetIndexerEventManager().SendOffchainData(update)
+		if update.SpotOffchain {
+			k.PublishSpotDelta(ctx, record.OrderId.ClobPairId, update)
+		} else {
+			k.GetIndexerEventManager().SendOffchainData(update)
+		}
 	}
 }

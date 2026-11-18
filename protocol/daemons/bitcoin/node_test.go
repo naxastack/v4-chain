@@ -37,7 +37,11 @@ func freePort(t *testing.T) string {
 }
 func cli(t *testing.T, bin string, args ...string) []byte {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	timeout := 30 * time.Second
+	if os.Getenv("NAXA_D8_INDEXER_LIVE") == "1" {
+		timeout = 90 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	out, e := exec.CommandContext(ctx, bin, args...).CombinedOutput()
 	if e != nil {

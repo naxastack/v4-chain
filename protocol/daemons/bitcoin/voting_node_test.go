@@ -57,6 +57,7 @@ type validatorNetwork struct {
 	capture                *voteCapture
 	credits                []expectedCredit
 	stateAudit             uint32
+	d8Indexer              *d8IndexerFixture
 }
 type expectedCredit struct {
 	ID   string
@@ -94,7 +95,18 @@ func (n *validatorNetwork) start(v *voteNode, bitcoin bool) {
 	n.t.Helper()
 	args := append([]string(nil), v.args...)
 	args = append(args, fmt.Sprintf("--btc-observer-enabled=%t", bitcoin))
+	if os.Getenv("NAXA_D8_INDEXER_LIVE") == "1" {
+		offchain := os.Getenv("NAXA_D8_T05_MARKET_LIVE") == "1" && v == n.nodes[0]
+		args = append(args, "--indexer-kafka-conn-str=127.0.0.1:9092", fmt.Sprintf("--indexer-send-offchain-data=%t", offchain))
+	}
 	v.process = exec.Command(n.bin, args...)
+	if os.Getenv("NAXA_D8_T05_MARKET_LIVE") == "1" {
+		enabled := "0"
+		if v == n.nodes[0] {
+			enabled = "1"
+		}
+		v.process.Env = append(os.Environ(), "NAXA_SPOT_ORDERBOOK_ENABLED="+enabled)
+	}
 	v.process.Stdout = v.log
 	v.process.Stderr = v.log
 	if e := v.process.Start(); e != nil {
@@ -332,6 +344,10 @@ func startValidatorNetworkWithSpec(t *testing.T, spec validatorNetworkSpec) *val
 		if os.Getenv("NAXA_D19_WITHDRAWAL_SIGNING_LIVE") == "1" {
 			params["voting_period"] = json.RawMessage(`"90s"`)
 		}
+		if os.Getenv("NAXA_D8_INDEXER_LIVE") == "1" {
+			params["voting_period"] = json.RawMessage(`"300s"`)
+ if os.Getenv("NAXA_D8_T05_MARKET_LIVE")=="1"{params["voting_period"]=json.RawMessage(`"90s"`)}
+		}
 		params["max_deposit_period"] = json.RawMessage(`"60s"`)
 		params["min_deposit"] = json.RawMessage(`[{"denom":"adv4tnt","amount":"1"}]`)
 		gov["params"], _ = json.Marshal(params)
@@ -512,6 +528,9 @@ func startValidatorNetworkWithSpec(t *testing.T, spec validatorNetworkSpec) *val
 			state.Nodes = append(state.Nodes, nodeState{Home: node.home, Owner: node.owner, RPC: node.rpc, GRPC: node.grpc, P2P: node.p2p, LogPath: node.logPath, Args: node.args})
 		}
 		fixtureJSON(t, filepath.Join(n.work, "network-public.json"), state)
+	}
+	if os.Getenv("NAXA_D8_INDEXER_LIVE") == "1" {
+		n.d8Indexer = startD8Indexer(t, n)
 	}
 	return n
 }

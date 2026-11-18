@@ -6,6 +6,24 @@ import { knexPrimary, knexReadReplica } from './knex';
 import { rawQuery } from './stores-helpers';
 
 const layer2Tables = [
+  'indexer_block_inbox',
+  'indexer_sync_state',
+  'spot_accounts',
+  'spot_asset_positions',
+  'spot_transfers',
+  'spot_orders',
+  'spot_fills',
+  'spot_operation_skips',
+  'spot_asset_policies',
+  'spot_markets',
+  'btc_addresses',
+  'btc_deposits',
+  'btc_withdrawals',
+  'btc_withdrawal_events',
+  'btc_deposit_events',
+  'btc_bridge_summaries',
+  'btc_bridge_summary_current',
+
   'perpetual_positions',
   'fills',
   'leaderboard_pnl',

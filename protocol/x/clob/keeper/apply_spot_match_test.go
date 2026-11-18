@@ -2,6 +2,8 @@ package keeper_test
 
 import (
 	"errors"
+	"github.com/dydxprotocol/v4-chain/protocol/indexer/indexer_manager"
+	"reflect"
 	"testing"
 	"time"
 
@@ -89,7 +91,10 @@ func TestProcessSpotSingleMatchAtomicSettlement(t *testing.T) {
 				nil,
 				affiliatetypes.AffiliateParameters{},
 			)
+			facts := reflect.ValueOf(match).Elem().FieldByName("SpotFill")
+			require.True(t, facts.IsValid(), "successful spot match facts must be available to the final event producer")
 			if !tc.wantOK {
+				require.True(t, facts.IsNil(), "failed settlement must not expose fill facts")
 				require.ErrorIs(t, err, tc.bankError)
 				require.False(t, success)
 				require.Equal(t, int64(100), requireAssetPosition(t, ks.SubaccountsKeeper.GetSubaccount(ctx, buyerId), 0).GetBigQuantums().Int64())
@@ -104,6 +109,7 @@ func TestProcessSpotSingleMatchAtomicSettlement(t *testing.T) {
 			}
 
 			require.NoError(t, err)
+			require.False(t, facts.IsNil(), "successful settlement must preserve exact fill facts")
 			require.True(t, success)
 			require.Zero(t, affiliateShare.Sign())
 			require.Equal(t, int64(1), match.MakerFee)
@@ -155,13 +161,17 @@ type spotSettlementFixture struct {
 	sellerOrder types.Order
 }
 
-func newSpotSettlementFixture(t *testing.T, orderQuantums uint64, buyerBalance int64, sellerBalance int64) spotSettlementFixture {
+func newSpotSettlementFixture(t *testing.T, orderQuantums uint64, buyerBalance int64, sellerBalance int64, realEvents ...bool) spotSettlementFixture {
 	t.Helper()
 	bankKeeper := &mocks.BankKeeper{}
 	bankKeeper.On("SendCoins", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil)
 	indexer := &mocks.IndexerEventManager{}
 	indexer.On("AddTxnEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
-	ks := keepertest.NewClobKeepersTestContext(t, memclob.NewMemClobPriceTimePriority(false), bankKeeper, indexer)
+	var eventManager indexer_manager.IndexerEventManager = indexer
+	if len(realEvents) > 0 && realEvents[0] {
+		eventManager = nil
+	}
+	ks := keepertest.NewClobKeepersTestContext(t, memclob.NewMemClobPriceTimePriority(false), bankKeeper, eventManager)
 	require.NoError(t, ks.ClobKeeper.SetSpotResourceParams(ks.Ctx, types.DefaultSpotResourceParams()))
 	require.NoError(t, keepertest.CreateUsdcAsset(ks.Ctx, ks.AssetsKeeper))
 	_, err := ks.AssetsKeeper.CreateAsset(ks.Ctx, 1, "BASE", "ubase", 0, false, 0, 0)

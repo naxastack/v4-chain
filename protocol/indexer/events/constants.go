@@ -44,6 +44,19 @@ const (
 )
 
 var OnChainEventSubtypes = []string{
+	SubtypeSpotAccount,
+	SubtypeSpotBalance,
+	SubtypeSpotTransfer,
+	SubtypeSpotOrder,
+	SubtypeSpotFill,
+	SubtypeSpotOperationSkipped,
+	SubtypeSpotAssetPolicy,
+	SubtypeSpotMarket,
+	SubtypeBTCAddress,
+	SubtypeBTCDeposit,
+	SubtypeBTCWithdrawal,
+	SubtypeBTCBridgeSummary,
+
 	SubtypeOrderFill,
 	SubtypeSubaccountUpdate,
 	SubtypeTransfer,
@@ -60,3 +73,20 @@ var OnChainEventSubtypes = []string{
 	SubtypeRegisterAffiliate,
 	SubtypeUpsertVault,
 }
+
+const (
+	SubtypeSpotAccount                 = "spot_account"
+	SubtypeSpotBalance                 = "spot_balance"
+	SubtypeSpotTransfer                = "spot_transfer"
+	SubtypeSpotOrder                   = "spot_order"
+	SubtypeSpotFill                    = "spot_fill"
+	SubtypeSpotOperationSkipped        = "spot_operation_skipped"
+	SubtypeSpotAssetPolicy             = "spot_asset_policy"
+	SubtypeSpotMarket                  = "spot_market"
+	SubtypeBTCAddress                  = "btc_address"
+	SubtypeBTCDeposit                  = "btc_deposit"
+	SubtypeBTCWithdrawal               = "btc_withdrawal"
+	SubtypeBTCBridgeSummary            = "btc_bridge_summary"
+	SpotEventVersion            uint32 = 1
+	BTCEventVersion             uint32 = 1
+)

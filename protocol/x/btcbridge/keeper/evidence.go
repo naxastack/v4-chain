@@ -160,6 +160,11 @@ func (m msgServer) SubmitTxEvidence(goCtx context.Context, msg *types.MsgSubmitT
 	}
 	ctx.GasMeter().ConsumeGas(25000+uint64(len(req.RawTx))*10+uint64(len(req.Siblings))*1000, "Bitcoin inclusion validation")
 	cache, commit := ctx.CacheContext()
+	changes, eventErr := m.newBTCEventChanges(cache, false)
+	if eventErr != nil {
+		return nil, eventErr
+	}
+
 	h, e := m.evidenceHeaders(cache)
 	if e != nil {
 		return nil, mapEvidenceError(e)
@@ -194,13 +199,13 @@ func (m msgServer) SubmitTxEvidence(goCtx context.Context, msg *types.MsgSubmitT
 		return nil, mapEvidenceError(e)
 	}
 	if p.EffectiveIssuanceParams().Enabled {
-		if e = m.ApplyEvidenceEffects(cache, stored, p); e != nil {
+		if e = m.ApplyEvidenceEffects(cache, stored, p, changes); e != nil {
 			return nil, e
 		}
-		if e = m.applyKnownSourceSpends(cache, stored); e != nil {
+		if e = m.applyKnownSourceSpends(cache, stored, changes); e != nil {
 			return nil, e
 		}
-		if e = m.observeControlledSources(cache, stored); e != nil {
+		if e = m.observeControlledSources(cache, stored, changes); e != nil {
 			return nil, e
 		}
 	}
@@ -210,6 +215,9 @@ func (m msgServer) SubmitTxEvidence(goCtx context.Context, msg *types.MsgSubmitT
 	if !result.Duplicate {
 		ref := candidate.Ref()
 		cache.EventManager().EmitEvent(sdk.NewEvent("btc_tx_evidence_stored", sdk.NewAttribute("block_hash", ref.BlockHash.String()), sdk.NewAttribute("txid", ref.TxID.String()), sdk.NewAttribute("tx_index", strconv.FormatUint(uint64(ref.TxIndex), 10)), sdk.NewAttribute("issuance_ready", "false")))
+	}
+	if eventErr = m.flushBTCEvents(cache, changes); eventErr != nil {
+		return nil, eventErr
 	}
 	commit()
 	return &types.MsgSubmitTxEvidenceResponse{Evidence: view, Duplicate: result.Duplicate}, nil

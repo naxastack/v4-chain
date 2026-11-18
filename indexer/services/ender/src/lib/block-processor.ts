@@ -1,10 +1,15 @@
+import {SpotMarketProjectionStore} from '@dydxprotocol-indexer/postgres';
 /* eslint-disable max-len */
-import { logger, stats, STATS_NO_SAMPLING } from '@dydxprotocol-indexer/base';
+import {
+  logger, ParseMessageError, stats, STATS_NO_SAMPLING,
+} from '@dydxprotocol-indexer/base';
 import { BLOCK_HEIGHT_WEBSOCKET_MESSAGE_VERSION, KafkaTopics } from '@dydxprotocol-indexer/kafka';
 import {
   storeHelpers,
 } from '@dydxprotocol-indexer/postgres';
 import {
+  PUBLIC_EVENT_SUBTYPES,
+  isPublicEventSubtype,
   BlockHeightMessage,
   IndexerTendermintBlock,
   IndexerTendermintEvent,
@@ -22,6 +27,7 @@ import { LiquidityTierValidatorV2, LiquidityTierValidator } from '../validators/
 import { MarketValidator } from '../validators/market-validator';
 import { OrderFillValidator } from '../validators/order-fill-validator';
 import { PerpetualMarketValidator } from '../validators/perpetual-market-validator';
+import { PublicEventValidator } from '../validators/public-event-validator';
 import { RegisterAffiliateValidator } from '../validators/register-affiliate-validator';
 import { StatefulOrderValidator } from '../validators/stateful-order-validator';
 import { SubaccountUpdateValidator } from '../validators/subaccount-update-validator';
@@ -40,7 +46,10 @@ import {
   DydxIndexerSubtypes, EventMessage, EventProtoWithTypeAndVersion, GroupedEvents, SKIPPED_EVENT_SUBTYPE,
 } from './types';
 
+const PUBLIC_VALIDATORS: Record<string, ValidatorInitializer> = Object.fromEntries(PUBLIC_EVENT_SUBTYPES.map((s) => [`${s}-1`, PublicEventValidator]));
+
 const TXN_EVENT_SUBTYPE_VERSION_TO_VALIDATOR_MAPPING: Record<string, ValidatorInitializer> = {
+  ...PUBLIC_VALIDATORS,
   [serializeSubtypeAndVersion(DydxIndexerSubtypes.ORDER_FILL.toString(), 1)]: OrderFillValidator,
   [serializeSubtypeAndVersion(DydxIndexerSubtypes.SUBACCOUNT_UPDATE.toString(), 1)]: SubaccountUpdateValidator,
   [serializeSubtypeAndVersion(DydxIndexerSubtypes.TRANSFER.toString(), 1)]: TransferValidator,
@@ -62,6 +71,7 @@ const TXN_EVENT_SUBTYPE_VERSION_TO_VALIDATOR_MAPPING: Record<string, ValidatorIn
 };
 
 const BLOCK_EVENT_SUBTYPE_VERSION_TO_VALIDATOR_MAPPING: Record<string, ValidatorInitializer> = {
+  ...PUBLIC_VALIDATORS,
   [serializeSubtypeAndVersion(DydxIndexerSubtypes.FUNDING.toString(), 1)]: FundingValidator,
   [serializeSubtypeAndVersion(DydxIndexerSubtypes.TRADING_REWARD.toString(), 1)]: TradingRewardsValidator,
   [serializeSubtypeAndVersion(DydxIndexerSubtypes.STATEFUL_ORDER.toString(), 1)]: StatefulOrderValidator,
@@ -154,13 +164,14 @@ export class BlockProcessor {
         event,
       );
       if (eventProtoWithType === undefined) {
-        continue;
+        throw new ParseMessageError(`Unsupported event subtype/version: ${event.subtype}-${event.version}`);
       }
-      if (transactionIndex === -1) {
+      if (transactionIndex < 0) {
         groupedEvents.blockEvents.push(eventProtoWithType);
         continue;
       }
 
+      if (!groupedEvents.transactionEvents[transactionIndex]) throw new ParseMessageError(`Transaction index outside block: ${transactionIndex}`);
       groupedEvents.transactionEvents[transactionIndex].push(eventProtoWithType);
     }
     return groupedEvents;
@@ -203,13 +214,16 @@ export class BlockProcessor {
     ];
 
     if (Initializer === undefined) {
+      if (isPublicEventSubtype(eventProto.type)) {
+        throw new ParseMessageError(`Public event ${eventProto.type}-${eventProto.version} requires a registered T02 validator/handler; refusing to skip`);
+      }
       const message: string = `cannot process subtype ${eventProto.type} and version ${eventProto.version}`;
       logger.error({
         at: 'onMessage#saveTendermintEventData',
         message,
         eventProto,
       });
-      return;
+      throw new ParseMessageError(message);
     }
 
     const validator: Validator<EventMessage> = new Initializer(
@@ -306,6 +320,10 @@ export class BlockProcessor {
         throw error;
       });
       resultRow = result.rows[0].result;
+      if (process.env.NAXA_SPOT_MARKET_ENABLED === '1') {
+        await SpotMarketProjectionStore.projectSpotMarketBlock(this.txId, String(this.block.height));
+      }
+
       success = true;
     } finally {
       stats.timing(

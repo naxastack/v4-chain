@@ -209,6 +209,9 @@ func runD19T06TradeAndWithdrawal(t *testing.T, n *validatorNetwork, deposit chai
 		t06Query(t, n, 0, &q, "subaccounts", "spot-order-epoch", user.owner, "2", asset)
 		return q.Epoch
 	}
+	if os.Getenv("NAXA_D8_T05_MARKET_LIVE") == "1" {
+		d8MarketShortProbes(t, n, buyer, epoch(buyer, "0"))
+	}
 	var latest struct {
 		Result struct {
 			Block struct{ Header struct{ Time time.Time } }
@@ -464,6 +467,9 @@ func runD19T06TradeAndWithdrawal(t *testing.T, n *validatorNetwork, deposit chai
 	assertD19SharedProcesses(t, n)
 	if os.Getenv(t07Joint) == "1" {
 		t07MaintainAndSoak(t, n, p, permit)
+	}
+	if n.d8Indexer != nil {
+		finishD8Indexer(t, n)
 	}
 	t.Log("D19_T06_AUTOMATIC_TRADE_WITHDRAWAL_PASS same_process=true initial_buyer_btc=0 gross_burn=3000 final_supply=14000")
 }

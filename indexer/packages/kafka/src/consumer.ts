@@ -20,7 +20,7 @@ const groupId: string = `${groupIdPrefix}${groupIdSuffix}`;
 export let consumer: Consumer | undefined;
 
 // List of functions to run per message consumed.
-let onMessageFunction: (topic: string, message: KafkaMessage) => Promise<void>;
+let onMessageFunction: (topic: string, message: KafkaMessage, partition?: number) => Promise<void>;
 
 // List of function to be run per batch consumed.
 let onBatchFunction: (payload: EachBatchPayload) => Promise<void>;
@@ -30,7 +30,7 @@ let onBatchFunction: (payload: EachBatchPayload) => Promise<void>;
  * @param onMessage
  */
 export function updateOnMessageFunction(
-  onMessage: (topic: string, message: KafkaMessage) => Promise<void>,
+  onMessage: (topic: string, message: KafkaMessage, partition?: number) => Promise<void>,
 ): void {
   onMessageFunction = onMessage;
 }
@@ -59,6 +59,7 @@ export async function stopConsumer(): Promise<void> {
 }
 
 export async function initConsumer(): Promise<void> {
+  stopped = false;
   consumer = kafka.consumer({
     groupId,
     sessionTimeout: config.KAFKA_SESSION_TIMEOUT_MS,
@@ -108,8 +109,9 @@ export async function startConsumer(batchProcessing: boolean = false): Promise<v
   if (batchProcessing) {
     consumerRunConfig.eachBatch = onBatchFunction;
   } else {
-    consumerRunConfig.eachMessage = async ({ topic, message }) => {
-      await onMessageFunction(topic, message);
+    consumerRunConfig.eachMessage = async ({ topic, message, partition }) => {
+      if (partition === undefined) await onMessageFunction(topic, message);
+      else await onMessageFunction(topic, message, partition);
     };
   }
 

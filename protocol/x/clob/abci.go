@@ -96,18 +96,20 @@ func EndBlocker(
 		}
 
 		// Emit an on-chain indexer event for Stateful Order Expiration.
-		keeper.GetIndexerEventManager().AddBlockEvent(
-			ctx,
-			indexerevents.SubtypeStatefulOrder,
-			indexer_manager.IndexerTendermintEvent_BLOCK_EVENT_END_BLOCK,
-			indexerevents.StatefulOrderEventVersion,
-			indexer_manager.GetBytes(
-				indexerevents.NewStatefulOrderRemovalEvent(
-					orderId,
-					indexershared.OrderRemovalReason_ORDER_REMOVAL_REASON_EXPIRED,
+		if !keeper.EmitSpotOrderRemoval(ctx, orderId, "expired", true) {
+			keeper.GetIndexerEventManager().AddBlockEvent(
+				ctx,
+				indexerevents.SubtypeStatefulOrder,
+				indexer_manager.IndexerTendermintEvent_BLOCK_EVENT_END_BLOCK,
+				indexerevents.StatefulOrderEventVersion,
+				indexer_manager.GetBytes(
+					indexerevents.NewStatefulOrderRemovalEvent(
+						orderId,
+						indexershared.OrderRemovalReason_ORDER_REMOVAL_REASON_EXPIRED,
+					),
 				),
-			),
-		)
+			)
+		}
 		metrics.IncrCounterWithLabels(
 			metrics.ClobExpiredStatefulOrders,
 			1,
@@ -130,18 +132,20 @@ func EndBlocker(
 		if _, alreadyExpired := expiredOrderIds[orderId]; alreadyExpired {
 			continue
 		}
-		keeper.GetIndexerEventManager().AddBlockEvent(
-			ctx,
-			indexerevents.SubtypeStatefulOrder,
-			indexer_manager.IndexerTendermintEvent_BLOCK_EVENT_END_BLOCK,
-			indexerevents.StatefulOrderEventVersion,
-			indexer_manager.GetBytes(
-				indexerevents.NewStatefulOrderRemovalEvent(
-					orderId,
-					indexershared.OrderRemovalReason_ORDER_REMOVAL_REASON_FINAL_SETTLEMENT,
+		if !keeper.EmitSpotOrderRemoval(ctx, orderId, "final_settlement", true) {
+			keeper.GetIndexerEventManager().AddBlockEvent(
+				ctx,
+				indexerevents.SubtypeStatefulOrder,
+				indexer_manager.IndexerTendermintEvent_BLOCK_EVENT_END_BLOCK,
+				indexerevents.StatefulOrderEventVersion,
+				indexer_manager.GetBytes(
+					indexerevents.NewStatefulOrderRemovalEvent(
+						orderId,
+						indexershared.OrderRemovalReason_ORDER_REMOVAL_REASON_FINAL_SETTLEMENT,
+					),
 				),
-			),
-		)
+			)
+		}
 		processProposerMatchesEvents.RemovedStatefulOrderIds = append(
 			processProposerMatchesEvents.RemovedStatefulOrderIds,
 			orderId,
@@ -324,7 +328,8 @@ func PrepareCheckState(
 	}
 
 	// Send all off-chain Indexer events
-	keeper.SendOffchainMessages(offchainUpdates, nil, metrics.SendPrepareCheckStateOffchainUpdates)
+	keeper.SendOffchainMessages(ctx, offchainUpdates, nil, metrics.SendPrepareCheckStateOffchainUpdates)
+	keeper.PublishSpotOrderbookCheckpoint(ctx)
 
 	newLocalValidatorOperationsQueue, _ := keeper.MemClob.GetOperationsToReplay(ctx)
 

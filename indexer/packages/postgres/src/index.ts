@@ -80,3 +80,20 @@ export * as testConversionHelpers from '../__tests__/helpers/conversion-helpers'
 
 export * as helpers from './db/helpers';
 export * as loopHelpers from './loops/loopHelper';
+
+export * from './models/public-projection-model';
+export * as PublicProjectionTable from './stores/public-projection-table';
+
+export * as IndexerInboxTable from './stores/indexer-inbox-table';
+
+export * as PublicReadStore from './stores/public-read-store';
+
+export * as SpotMarketCatalog from './stores/spot-market-catalog';
+export * as SpotMarketProjectionStore from './stores/spot-market-projection-store';
+export * as SpotMarketMath from './lib/spot-market-math';
+export * as SpotOrderbook from './lib/spot-orderbook';
+
+export * as SpotMarketReadStore from './stores/spot-market-read-store';
+export * as SpotMarketNotificationStore from './stores/spot-market-notification-store';
+
+export * as SpotMarketConnections from './stores/spot-market-connections';

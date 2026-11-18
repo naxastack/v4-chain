@@ -616,6 +616,9 @@ func (k Keeper) TransferFundsFromSubaccountToSubaccount(
 			if _, err := k.IncrementSpotOrderEpoch(cacheCtx, senderSubaccountId, assetId); err != nil {
 				return err
 			}
+			// The balance update above precedes the epoch increment. Publish its final
+			// snapshot in the same cache, including when the position becomes zero.
+			k.emitBusinessBalance(cacheCtx, senderSubaccountId, assetId)
 		}
 	}
 	write()

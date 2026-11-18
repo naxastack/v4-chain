@@ -1,3 +1,4 @@
+import Long from 'long';
 import { randomUUID } from 'crypto';
 
 import {

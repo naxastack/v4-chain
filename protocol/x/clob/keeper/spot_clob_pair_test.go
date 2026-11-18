@@ -38,6 +38,7 @@ func TestCreateSpotClobPairValidatesAssetPolicies(t *testing.T) {
 	newContext := func(t *testing.T) keepertest.ClobKeepersTestContext {
 		indexer := &mocks.IndexerEventManager{}
 		indexer.On("AddTxnEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
+		indexer.On("AddBlockEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
 		ks := keepertest.NewClobKeepersTestContext(
 			t,
 			memclob.NewMemClobPriceTimePriority(false),
@@ -157,6 +158,7 @@ func TestValidateSpotMarketActivation(t *testing.T) {
 func TestUpdateSpotClobPairLifecycleTransitions(t *testing.T) {
 	indexer := &mocks.IndexerEventManager{}
 	indexer.On("AddTxnEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
+	indexer.On("AddBlockEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
 	ks := keepertest.NewClobKeepersTestContext(
 		t,
 		memclob.NewMemClobPriceTimePriority(false),
@@ -217,6 +219,7 @@ func TestUpdateSpotClobPairLifecycleTransitions(t *testing.T) {
 func TestAdvanceSpotAssetLifecyclePreservesManualPause(t *testing.T) {
 	indexer := &mocks.IndexerEventManager{}
 	indexer.On("AddTxnEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
+	indexer.On("AddBlockEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
 	ks := keepertest.NewClobKeepersTestContext(t, memclob.NewMemClobPriceTimePriority(false), &mocks.BankKeeper{}, indexer)
 	configureSpotActivationParams(t, ks)
 	require.NoError(t, keepertest.CreateUsdcAsset(ks.Ctx, ks.AssetsKeeper))
@@ -263,6 +266,7 @@ func TestAdvanceSpotAssetLifecyclePreservesManualPause(t *testing.T) {
 func TestAdvanceSpotAssetLifecycleRunsFullActivationGate(t *testing.T) {
 	indexer := &mocks.IndexerEventManager{}
 	indexer.On("AddTxnEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
+	indexer.On("AddBlockEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
 	ks := keepertest.NewClobKeepersTestContext(
 		t,
 		memclob.NewMemClobPriceTimePriority(false),
@@ -318,6 +322,7 @@ func TestSpotMarketLifecycleDoesNotBlockExitToFunding(t *testing.T) {
 		t.Run(status.String(), func(t *testing.T) {
 			indexer := &mocks.IndexerEventManager{}
 			indexer.On("AddTxnEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
+			indexer.On("AddBlockEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
 			ks := keepertest.NewClobKeepersTestContext(
 				t,
 				memclob.NewMemClobPriceTimePriority(false),
@@ -391,6 +396,7 @@ func TestReplaySpotShortTermOrderDoesNotReenterInactiveMarket(t *testing.T) {
 		t.Run(status.String(), func(t *testing.T) {
 			indexer := &mocks.IndexerEventManager{}
 			indexer.On("AddTxnEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
+			indexer.On("AddBlockEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
 			memoryClob := memclob.NewMemClobPriceTimePriority(false)
 			ks := keepertest.NewClobKeepersTestContext(t, memoryClob, &mocks.BankKeeper{}, indexer)
 			configureSpotActivationParams(t, ks)
@@ -458,6 +464,7 @@ func TestReplaySpotShortTermOrderDoesNotReenterInactiveMarket(t *testing.T) {
 func TestUpdateSpotClobPairCanPauseWithDisabledAssetButCannotReactivate(t *testing.T) {
 	indexer := &mocks.IndexerEventManager{}
 	indexer.On("AddTxnEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
+	indexer.On("AddBlockEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return()
 	ks := keepertest.NewClobKeepersTestContext(t, memclob.NewMemClobPriceTimePriority(false), &mocks.BankKeeper{}, indexer)
 	configureSpotActivationParams(t, ks)
 	require.NoError(t, keepertest.CreateUsdcAsset(ks.Ctx, ks.AssetsKeeper))

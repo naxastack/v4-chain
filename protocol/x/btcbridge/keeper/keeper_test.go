@@ -20,6 +20,8 @@ import (
 	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/kv"
 )
 
+var testBTCIndexerKey = storetypes.NewTransientStoreKey("btc_indexer_events")
+
 func fixture(t *testing.T) (sdk.Context, Keeper) {
 	t.Helper()
 	db := dbm.NewMemDB()
@@ -27,6 +29,7 @@ func fixture(t *testing.T) (sdk.Context, Keeper) {
 	ms := store.NewCommitMultiStore(db, log.NewNopLogger(), metrics.NewNoOpMetrics())
 	key := storetypes.NewKVStoreKey("btcbridge")
 	ms.MountStoreWithDB(key, storetypes.StoreTypeIAVL, db)
+	ms.MountStoreWithDB(testBTCIndexerKey, storetypes.StoreTypeTransient, nil)
 	if e := ms.LoadLatestVersion(); e != nil {
 		t.Fatal(e)
 	}

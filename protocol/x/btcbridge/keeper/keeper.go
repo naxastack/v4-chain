@@ -40,6 +40,7 @@ type SubmitResult struct {
 	RecoveryRequired bool
 }
 type Keeper struct {
+	indexerEvents   BTCIndexerEvents
 	redemptionBank  RedemptionBank
 	tssTaskVerifier func(string, types.TSSCeremony) error
 	tssAuthority    string
@@ -183,6 +184,10 @@ func (k Keeper) SubmitHeaders(ctx sdk.Context, batch [][]byte) (SubmitResult, er
 	}
 	ctx.GasMeter().ConsumeGas(uint64(len(batch))*5000, "Bitcoin header validation budget")
 	cache, write := ctx.CacheContext()
+	changes, eventErr := k.newBTCEventChanges(cache, false)
+	if eventErr != nil {
+		return SubmitResult{}, eventErr
+	}
 	c, e := k.chain(cache, false)
 	if e != nil {
 		return SubmitResult{}, e
@@ -197,7 +202,7 @@ func (k Keeper) SubmitHeaders(ctx sdk.Context, batch [][]byte) (SubmitResult, er
 	}
 	result := SubmitResult{Tip: c.Tip(), Transition: transition, RecoveryRequired: recovery}
 	if len(transition.Removed) > 0 {
-		if e := k.displaceRemovedHeaders(cache, transition.Removed); e != nil {
+		if e := k.displaceRemovedHeaders(cache, transition.Removed, changes); e != nil {
 			return SubmitResult{}, e
 		}
 		if e := k.startSourceReconcile(cache); e != nil {
@@ -216,6 +221,9 @@ func (k Keeper) SubmitHeaders(ctx sdk.Context, batch [][]byte) (SubmitResult, er
 	}
 	if e := k.markBTCPhase(cache, lastHeaderSubmissionHeight); e != nil {
 		return SubmitResult{}, e
+	}
+	if eventErr = k.flushBTCEvents(cache, changes); eventErr != nil {
+		return SubmitResult{}, eventErr
 	}
 	write()
 	return result, nil

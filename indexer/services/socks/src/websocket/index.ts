@@ -1,3 +1,4 @@
+import {SpotMarketSubscriptions} from '../lib/spot-market-subscription';
 import { randomUUID } from 'node:crypto';
 
 import {
@@ -11,6 +12,7 @@ import { createConnectedMessage, createErrorMessage, createUnsubscribedMessage }
 import { sendMessage, Wss } from '../helpers/wss';
 import { ERR_INVALID_WEBSOCKET_FRAME, WS_CLOSE_CODE_SERVICE_RESTART, WS_CLOSE_HEARTBEAT_TIMEOUT } from '../lib/constants';
 import { InvalidMessageHandler } from '../lib/invalid-message';
+import { PublicProjectionSubscriptions } from '../lib/public-projection-subscription';
 import { reconnectPenalty } from '../lib/reconnect-penalty';
 import { Subscriptions } from '../lib/subscription';
 import {
@@ -30,6 +32,8 @@ const HEARTBEAT_TIMEOUT_MS: number = config.WS_HEARTBEAT_TIMEOUT_MS;
 export class Index {
   public connections: { [connectionId: string]: Connection };
 
+  private publicProjection = new PublicProjectionSubscriptions();
+  private spotMarket = new SpotMarketSubscriptions();
   private wss: Wss;
   private subscriptions: Subscriptions;
   private invalidMessageHandler: InvalidMessageHandler;
@@ -275,6 +279,15 @@ export class Index {
       return;
     }
 
+    const publicCount = this.publicProjection.count(connection.ws) + this.spotMarket.count(connection.ws);
+    const publicChannel = String((parsed as SubscribeMessage).channel || '').startsWith('naxa_');
+    if (parsed.type === 'subscribe' && (publicCount > 0 || publicChannel) &&
+      publicCount + (this.subscriptions.subscriptionLists[connection.id]?.length || 0) >= 4) {
+      connection.ws.send(JSON.stringify({ type: 'error', error: 'SUBSCRIPTION_LIMIT' })); return;
+    }
+    if (this.spotMarket.handle(connection.ws, parsed as SubscribeMessage)) return;
+    if (this.publicProjection.handle(connection.ws, parsed as SubscribeMessage)) return;
+
     if (!parsed.type) {
       this.invalidMessageHandler.handleInvalidMessage(
         'Invalid message: type is required',
@@ -439,6 +452,8 @@ export class Index {
    * @returns
    */
   public disconnect(connection: Connection): void {
+    this.publicProjection.remove(connection.ws);
+    this.spotMarket.remove(connection.ws);
     const connectionId: string = connection.id;
     if (!connection) {
       return;

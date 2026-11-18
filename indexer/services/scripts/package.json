@@ -15,7 +15,11 @@
     "lint": "eslint --ext .ts,.js .",
     "lint:fix": "eslint --ext .ts,.js . --fix",
     "test": "NODE_ENV=test jest --runInBand --forceExit",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package",
+    "spot-workflow": "node build/src/spot-client-workflow.js",
+    "spot:reconcile": "node build/src/spot-reconciliation.js",
+    "spot-market:backfill": "node build/src/backfill-spot-market.js",
+    "spot-market:verify": "node build/src/spot-market-verify.js"
   },
   "author": "",
   "license": "AGPL-3.0",
@@ -31,7 +35,8 @@
     "big.js": "^6.0.2",
     "lodash": "^4.17.21",
     "yargs": "^13.3.0",
-    "kafkajs": "^2.2.4"
+    "kafkajs": "^2.2.4",
+    "luxon": "^3.0.1"
   },
   "devDependencies": {
     "@dydxprotocol-indexer/dev": "workspace:^0.0.1",
@@ -41,7 +46,10 @@
     "ts-node": "^10.8.2",
     "tsconfig-paths": "^4.0.0",
     "typescript": "4.7.4",
-    "@types/yargs": "^16.0.0"
+    "@types/yargs": "^16.0.0",
+    "@types/big.js": "^6.1.5",
+    "@types/lodash": "^4.14.182",
+    "@types/luxon": "^3.0.0"
   },
   "repository": {
     "type": "git",

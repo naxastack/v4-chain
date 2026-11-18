@@ -29,8 +29,11 @@ export default class Transaction {
     if (!Transaction.transactions[id]) {
       throw new Error('No transaction to rollback');
     }
-    await Transaction.transactions[id].rollback();
-    delete Transaction.transactions[id];
+    try {
+      await Transaction.transactions[id].rollback();
+    } finally {
+      delete Transaction.transactions[id];
+    }
   }
 
   public static get(txId: number | undefined): ObjectionTx | undefined {

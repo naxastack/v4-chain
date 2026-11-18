@@ -38,6 +38,7 @@ export async function startCandleCache(txId?: number): Promise<void> {
   candlesMap = await CandleTable.findCandlesMap(
     tickers,
     latestBlockTime,
+    { txId, readReplica: false },
   );
 }
 

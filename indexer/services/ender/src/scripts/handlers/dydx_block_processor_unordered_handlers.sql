@@ -18,6 +18,7 @@ CREATE OR REPLACE FUNCTION dydx_block_processor_unordered_handlers(block jsonb) 
 DECLARE
     USDC_ASSET_ID constant text = '0';
 
+    i int;
     block_height int = (block->'height')::int;
     block_time timestamp = (block->>'time')::timestamp;
     event_ jsonb;
@@ -33,12 +34,18 @@ BEGIN
     rval = array_fill(NULL::jsonb, ARRAY[coalesce(jsonb_array_length(block->'events'), 0)]::integer[]);
 
     /** Note that arrays are 1-indexed in PostgreSQL and empty arrays return NULL for array_length. */
-    FOR i in 1..coalesce(array_length(rval, 1), 0) LOOP
+    FOR i IN
+        SELECT ord::int FROM jsonb_array_elements(block->'events') WITH ORDINALITY AS e(value,ord)
+        ORDER BY CASE WHEN (value->>'blockEvent')::int=1 THEN -2 WHEN jsonb_exists(value,'transactionIndex') THEN (value->>'transactionIndex')::int ELSE 2147483647 END, (value->>'eventIndex')::int
+    LOOP
         event_start_time := clock_timestamp();
         event_ = jsonb_array_element(block->'events', i-1);
         transaction_index = dydx_tendermint_event_to_transaction_index(event_);
         event_index = (event_->'eventIndex')::int;
         event_data = event_->'dataBytes';
+        IF event_->>'subtype' IN ('spot_account','spot_balance','spot_transfer','spot_order','spot_fill','spot_operation_skipped','spot_asset_policy','spot_market','btc_address','btc_deposit','btc_withdrawal','btc_bridge_summary') THEN
+            rval[i] = dydx_public_event_handler(event_->>'subtype', block_height, transaction_index, event_index, event_data);
+        ELSE
         CASE event_->'subtype'
             WHEN '"order_fill"'::jsonb THEN
                 /** If event_data.order is populated then this means it is not a liquidation order. */
@@ -72,6 +79,7 @@ BEGIN
             ELSE
                 NULL;
             END CASE;
+        END IF;
 
             event_end_time := clock_timestamp();
             event_latency := event_end_time - event_start_time;

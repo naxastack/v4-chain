@@ -9,7 +9,7 @@
     "build": "pnpm run build:verify-proto && rm -rf build/ && tsc",
     "build:prod": "rm -rf build/ && tsc",
     "build:watch": "pnpm run build -- --watch",
-    "test": "echo \"Error: no test specified\"",
+    "test": "node test/public-event-codec.test.js",
     "build:proto": "(cd ../../../proto && rm -rf .proto-export && cd ../ && rm -rf .proto-export && make proto-export) && rm -rf src/codegen && telescope transpile --protoDirs ../../../.proto-export --outPath ./src/codegen --no-includeAminos --includeLCDClients --includeRPCClients",
     "build:verify-proto": "pnpm run build:proto && git diff --exit-code src/codegen",
     "postinstall": "patch-package"

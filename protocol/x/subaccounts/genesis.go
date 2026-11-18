@@ -16,6 +16,23 @@ func InitGenesis(ctx sdk.Context, k keeper.Keeper, genState types.GenesisState) 
 	// Set all the subaccounts
 	for _, elem := range genState.Subaccounts {
 		k.SetSubaccount(ctx, elem)
+
+	}
+	for _, mapping := range genState.TypedSubaccounts {
+		k.SetTypedSubaccount(ctx, mapping.Owner, mapping.AccountType, *mapping.SubaccountId)
+	}
+	for _, cursor := range genState.BusinessNumberCursors {
+		k.SetNextBusinessSubaccountNumber(ctx, cursor.Owner, cursor.NextNumber)
+	}
+	for _, epoch := range genState.SpotOrderEpochs {
+		k.SetSpotOrderEpoch(ctx, *epoch.SubaccountId, epoch.AssetId, epoch.Epoch)
+	}
+	emitted := make(map[string]bool)
+	for _, elem := range genState.Subaccounts {
+		emitted[string(elem.Id.ToStateKey())] = true
+		if k.EmitBusinessGenesisSnapshot(ctx, *elem.Id) {
+			continue
+		}
 		k.GetIndexerEventManager().AddTxnEvent(
 			ctx,
 			indexerevents.SubtypeSubaccountUpdate,
@@ -31,14 +48,12 @@ func InitGenesis(ctx sdk.Context, k keeper.Keeper, genState types.GenesisState) 
 		)
 	}
 	for _, mapping := range genState.TypedSubaccounts {
-		k.SetTypedSubaccount(ctx, mapping.Owner, mapping.AccountType, *mapping.SubaccountId)
+		if !emitted[string(mapping.SubaccountId.ToStateKey())] {
+			k.EmitBusinessGenesisSnapshot(ctx, *mapping.SubaccountId)
+			emitted[string(mapping.SubaccountId.ToStateKey())] = true
+		}
 	}
-	for _, cursor := range genState.BusinessNumberCursors {
-		k.SetNextBusinessSubaccountNumber(ctx, cursor.Owner, cursor.NextNumber)
-	}
-	for _, epoch := range genState.SpotOrderEpochs {
-		k.SetSpotOrderEpoch(ctx, *epoch.SubaccountId, epoch.AssetId, epoch.Epoch)
-	}
+
 }
 
 // ExportGenesis returns the subaccounts module's exported genesis.

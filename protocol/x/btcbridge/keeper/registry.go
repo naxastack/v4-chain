@@ -161,6 +161,7 @@ func (m msgServer) RequestDepositAddress(goCtx context.Context, msg *types.MsgRe
 	}
 	if r.Created {
 		emitRegistry(cache, "address_requested", r)
+		m.emitBTCAddress(cache, v)
 	}
 	write()
 	return &types.MsgRequestDepositAddressResponse{Address: v, Created: r.Created}, nil
@@ -211,6 +212,7 @@ func (m msgServer) FinalizeDepositAddress(goCtx context.Context, msg *types.MsgF
 	}
 	if r.Created {
 		emitRegistry(cache, "address_registered", r)
+		m.emitBTCAddress(cache, v)
 	}
 	write()
 	return &types.MsgFinalizeDepositAddressResponse{Address: v, Created: r.Created}, nil

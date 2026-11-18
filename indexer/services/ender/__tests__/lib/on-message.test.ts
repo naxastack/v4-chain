@@ -417,7 +417,7 @@ describe('on-message', () => {
     );
   });
 
-  it('skips over unknown events while processing', async () => {
+  it('rejects unknown events and rolls back the whole block', async () => {
     await Promise.all([
       MarketTable.create(testConstants.defaultMarket),
       AssetTable.create(testConstants.defaultAsset),
@@ -449,12 +449,10 @@ describe('on-message', () => {
     const binaryBlock: Uint8Array = Uint8Array.from(IndexerTendermintBlock.encode(block).finish());
     const kafkaMessage: KafkaMessage = createKafkaMessage(Buffer.from(binaryBlock));
 
-    await onMessage(kafkaMessage);
-    await Promise.all([
-      expectTendermintEvent(defaultHeight.toString(), transactionIndex, eventIndex),
-      expectTransactionWithHash([defaultTxHash]),
-      expectBlock(defaultHeight.toString(), defaultDateTime.toISO()),
-    ]);
+    await expect(onMessage(kafkaMessage)).rejects.toThrow('Unsupported event subtype/version');
+    expect(await BlockTable.findAll({}, [])).toHaveLength(0);
+    expect(await TransactionTable.findAll({}, [])).toHaveLength(0);
+    expect(await TendermintEventTable.findAll({}, [])).toHaveLength(0);
 
     expect(loggerError).toHaveBeenCalledWith(expect.objectContaining({
       at: 'helpers#indexerTendermintEventToEventWithType',

@@ -161,7 +161,7 @@ func (k Keeper) ProcessInternalOperationsWithResults(
 
 	var affiliateOverrides map[string]bool
 	var affiliateParameters affiliatetypes.AffiliateParameters
-	for _, operation := range operations {
+	for operationIndex, operation := range operations {
 		spotMatch := k.isSpotMatchOperation(ctx, operation)
 		operationCtx := ctx
 		var write func()
@@ -232,6 +232,7 @@ func (k Keeper) ProcessInternalOperationsWithResults(
 					})
 					orderId := castedSpotMatchOrderId(operation)
 					ctx.EventManager().EmitEvent(types.NewSpotOperationSkippedEvent(orderId, reason))
+					k.emitSpotOperationSkipped(ctx, orderId, uint32(operationIndex), string(reason))
 					continue
 				}
 			}
@@ -517,19 +518,21 @@ func (k Keeper) PersistOrderRemovalToState(
 	k.MustRemoveStatefulOrder(ctx, orderIdToRemove)
 
 	// Emit an on-chain indexer event for Stateful Order Removal.
-	k.GetIndexerEventManager().AddTxnEvent(
-		ctx,
-		indexerevents.SubtypeStatefulOrder,
-		indexerevents.StatefulOrderEventVersion,
-		indexer_manager.GetBytes(
-			indexerevents.NewStatefulOrderRemovalEvent(
-				orderIdToRemove,
-				indexershared.ConvertOrderRemovalReasonToIndexerOrderRemovalReason(
-					orderRemoval.RemovalReason,
+	if !k.EmitSpotOrderRemoval(ctx, orderIdToRemove, orderRemoval.GetRemovalReason().String(), false) {
+		k.GetIndexerEventManager().AddTxnEvent(
+			ctx,
+			indexerevents.SubtypeStatefulOrder,
+			indexerevents.StatefulOrderEventVersion,
+			indexer_manager.GetBytes(
+				indexerevents.NewStatefulOrderRemovalEvent(
+					orderIdToRemove,
+					indexershared.ConvertOrderRemovalReasonToIndexerOrderRemovalReason(
+						orderRemoval.RemovalReason,
+					),
 				),
 			),
-		),
-	)
+		)
+	}
 
 	telemetry.IncrCounterWithLabels(
 		[]string{types.ModuleName, metrics.ProcessOperations, metrics.StatefulOrderRemoved, metrics.Count},
@@ -624,27 +627,31 @@ func (k Keeper) PersistMatchOrdersToState(
 			)
 		}
 		// TODO: (anmol) update fill event to include builder codes [CT-1363]
-		k.GetIndexerEventManager().AddTxnEvent(
-			ctx,
-			indexerevents.SubtypeOrderFill,
-			indexerevents.OrderFillEventVersion,
-			indexer_manager.GetBytes(
-				indexerevents.NewOrderFillEvent(
-					matchWithOrders.MakerOrder.MustGetOrder(),
-					matchWithOrders.TakerOrder.MustGetOrder(),
-					matchWithOrders.FillAmount,
-					matchWithOrders.MakerFee,
-					matchWithOrders.TakerFee,
-					matchWithOrders.MakerBuilderFee,
-					matchWithOrders.TakerBuilderFee,
-					totalFilledMaker,
-					totalFilledTaker,
-					affiliateRevSharesQuoteQuantums,
-					matchWithOrders.MakerOrderRouterFee,
-					matchWithOrders.TakerOrderRouterFee,
+		if matchWithOrders.SpotFill != nil {
+			k.emitSpotFill(ctx, &matchWithOrders, totalFilledMaker, totalFilledTaker)
+		} else {
+			k.GetIndexerEventManager().AddTxnEvent(
+				ctx,
+				indexerevents.SubtypeOrderFill,
+				indexerevents.OrderFillEventVersion,
+				indexer_manager.GetBytes(
+					indexerevents.NewOrderFillEvent(
+						matchWithOrders.MakerOrder.MustGetOrder(),
+						matchWithOrders.TakerOrder.MustGetOrder(),
+						matchWithOrders.FillAmount,
+						matchWithOrders.MakerFee,
+						matchWithOrders.TakerFee,
+						matchWithOrders.MakerBuilderFee,
+						matchWithOrders.TakerBuilderFee,
+						totalFilledMaker,
+						totalFilledTaker,
+						affiliateRevSharesQuoteQuantums,
+						matchWithOrders.MakerOrderRouterFee,
+						matchWithOrders.TakerOrderRouterFee,
+					),
 				),
-			),
-		)
+			)
+		}
 	}
 
 	// if GRPC streaming is on, emit a generated clob match to stream.

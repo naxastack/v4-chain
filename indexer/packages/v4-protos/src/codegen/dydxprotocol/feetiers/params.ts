@@ -54,6 +54,18 @@ export interface PerpetualFeeTierSDKType {
 
   taker_fee_ppm: number;
 }
+/** SpotFeeParams defines the fixed positive fee for spot fills. */
+
+export interface SpotFeeParams {
+  /** Trading fee charged to both maker and taker, in parts per million. */
+  tradingFeePpm: number;
+}
+/** SpotFeeParams defines the fixed positive fee for spot fills. */
+
+export interface SpotFeeParamsSDKType {
+  /** Trading fee charged to both maker and taker, in parts per million. */
+  trading_fee_ppm: number;
+}
 
 function createBasePerpetualFeeParams(): PerpetualFeeParams {
   return {
@@ -190,6 +202,51 @@ export const PerpetualFeeTier = {
     message.makerVolumeShareRequirementPpm = object.makerVolumeShareRequirementPpm ?? 0;
     message.makerFeePpm = object.makerFeePpm ?? 0;
     message.takerFeePpm = object.takerFeePpm ?? 0;
+    return message;
+  }
+
+};
+
+function createBaseSpotFeeParams(): SpotFeeParams {
+  return {
+    tradingFeePpm: 0
+  };
+}
+
+export const SpotFeeParams = {
+  encode(message: SpotFeeParams, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.tradingFeePpm !== 0) {
+      writer.uint32(8).uint32(message.tradingFeePpm);
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): SpotFeeParams {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseSpotFeeParams();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.tradingFeePpm = reader.uint32();
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<SpotFeeParams>): SpotFeeParams {
+    const message = createBaseSpotFeeParams();
+    message.tradingFeePpm = object.tradingFeePpm ?? 0;
     return message;
   }
 

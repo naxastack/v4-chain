@@ -1,3 +1,4 @@
+import SpotMarketController from './v4/spot-market-controller';
 import '../../helpers/polyfill/polyfill';
 import express from 'express';
 
@@ -22,6 +23,7 @@ import PnlController from './v4/pnl-controller';
 import BridgeController from './v4/skip-bridge-controller';
 import SocialTradingController from './v4/social-trading-controller';
 import SparklinesController from './v4/sparklines-controller';
+import SpotController from './v4/spot-controller';
 import TimeController from './v4/time-controller';
 import TradeHistoryController from './v4/trade-history-controller';
 import TradesController from './v4/trades-controller';
@@ -31,6 +33,8 @@ import VaultController from './v4/vault-controller';
 // Keep routers in alphabetical order
 
 const router: express.Router = express.Router();
+router.use('/spot', SpotMarketController);
+router.use('/spot', SpotController);
 router.use('/addresses', AddressesController);
 router.use('/affiliates', AffiliatesController);
 router.use('/assetPositions', AssetPositionsController);

@@ -140,16 +140,21 @@ func (k Keeper) HandleMsgPlaceOrder(
 			),
 		)
 	} else {
-		k.GetIndexerEventManager().AddTxnEvent(
-			ctx,
-			indexerevents.SubtypeStatefulOrder,
-			indexerevents.StatefulOrderEventVersion,
-			indexer_manager.GetBytes(
-				indexerevents.NewLongTermOrderPlacementEvent(
-					order,
+		pair, _ := k.GetClobPair(ctx, types.ClobPairId(order.OrderId.ClobPairId))
+		if pair.GetSpotClobMetadata() != nil {
+			k.EmitSpotOrderPlacement(ctx, order)
+		} else {
+			k.GetIndexerEventManager().AddTxnEvent(
+				ctx,
+				indexerevents.SubtypeStatefulOrder,
+				indexerevents.StatefulOrderEventVersion,
+				indexer_manager.GetBytes(
+					indexerevents.NewLongTermOrderPlacementEvent(
+						order,
+					),
 				),
-			),
-		)
+			)
+		}
 		k.AddDeliveredLongTermOrderId(
 			ctx,
 			order.OrderId,

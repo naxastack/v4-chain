@@ -24,6 +24,7 @@ export class TransferHandler extends Handler<TransferEventV1> {
 
   // eslint-disable-next-line @typescript-eslint/require-await
   public async internalHandle(resultRow: pg.QueryResultRow): Promise<ConsolidatedKafkaEvent[]> {
+    if (resultRow.businessOnly) return [];
     // Handle latency from resultRow
     stats.timing(
       `${config.SERVICE_NAME}.handle_transfer_event.sql_latency`,
@@ -37,6 +38,8 @@ export class TransferHandler extends Handler<TransferEventV1> {
     return this.generateKafkaEvents(
       transfer,
       asset,
+      resultRow.senderBusiness === true,
+      resultRow.recipientBusiness === true,
     );
   }
 
@@ -55,10 +58,12 @@ export class TransferHandler extends Handler<TransferEventV1> {
   protected generateKafkaEvents(
     transfer: TransferFromDatabase,
     asset: AssetFromDatabase,
+    senderBusiness = false,
+    recipientBusiness = false,
   ): ConsolidatedKafkaEvent[] {
     const kafkaEvents: ConsolidatedKafkaEvent[] = [];
 
-    if (this.event.sender!.subaccountId) {
+    if (this.event.sender!.subaccountId && !senderBusiness) {
       const senderContents: SubaccountMessageContents = generateTransferContents(
         transfer,
         asset,
@@ -76,7 +81,7 @@ export class TransferHandler extends Handler<TransferEventV1> {
       );
     }
 
-    if (this.event.recipient!.subaccountId) {
+    if (this.event.recipient!.subaccountId && !recipientBusiness) {
       const recipientContents: SubaccountMessageContents = generateTransferContents(
         transfer,
         asset,

@@ -338,7 +338,7 @@ func (k Keeper) PlacePerpetualLiquidation(
 		)
 	}
 
-	k.SendOffchainMessages(offchainUpdates, nil, metrics.SendPlacePerpetualLiquidationOffchainUpdates)
+	k.SendOffchainMessages(ctx, offchainUpdates, nil, metrics.SendPlacePerpetualLiquidationOffchainUpdates)
 	return orderSizeOptimisticallyFilledFromMatchingQuantums, orderStatus, err
 }
 

@@ -1,7 +1,7 @@
 import { Rpc } from "../../helpers";
 import * as _m0 from "protobufjs/minimal";
 import { QueryClient, createProtobufRpcClient } from "@cosmjs/stargate";
-import { QueryGetSubaccountRequest, QuerySubaccountResponse, QueryAllSubaccountRequest, QuerySubaccountAllResponse, QueryGetWithdrawalAndTransfersBlockedInfoRequest, QueryGetWithdrawalAndTransfersBlockedInfoResponse, QueryCollateralPoolAddressRequest, QueryCollateralPoolAddressResponse } from "./query";
+import { QueryGetSubaccountRequest, QuerySubaccountResponse, QueryAllSubaccountRequest, QuerySubaccountAllResponse, QueryGetWithdrawalAndTransfersBlockedInfoRequest, QueryGetWithdrawalAndTransfersBlockedInfoResponse, QueryCollateralPoolAddressRequest, QueryCollateralPoolAddressResponse, QuerySpotOrderEpochRequest, QuerySpotOrderEpochResponse } from "./query";
 /** Query defines the gRPC querier service. */
 
 export interface Query {
@@ -19,6 +19,9 @@ export interface Query {
   /** Queries the collateral pool account address for a perpetual id. */
 
   collateralPoolAddress(request: QueryCollateralPoolAddressRequest): Promise<QueryCollateralPoolAddressResponse>;
+  /** Queries the current spot short-term order epoch for one asset. */
+
+  spotOrderEpoch(request: QuerySpotOrderEpochRequest): Promise<QuerySpotOrderEpochResponse>;
 }
 export class QueryClientImpl implements Query {
   private readonly rpc: Rpc;
@@ -29,6 +32,7 @@ export class QueryClientImpl implements Query {
     this.subaccountAll = this.subaccountAll.bind(this);
     this.getWithdrawalAndTransfersBlockedInfo = this.getWithdrawalAndTransfersBlockedInfo.bind(this);
     this.collateralPoolAddress = this.collateralPoolAddress.bind(this);
+    this.spotOrderEpoch = this.spotOrderEpoch.bind(this);
   }
 
   subaccount(request: QueryGetSubaccountRequest): Promise<QuerySubaccountResponse> {
@@ -57,6 +61,12 @@ export class QueryClientImpl implements Query {
     return promise.then(data => QueryCollateralPoolAddressResponse.decode(new _m0.Reader(data)));
   }
 
+  spotOrderEpoch(request: QuerySpotOrderEpochRequest): Promise<QuerySpotOrderEpochResponse> {
+    const data = QuerySpotOrderEpochRequest.encode(request).finish();
+    const promise = this.rpc.request("dydxprotocol.subaccounts.Query", "SpotOrderEpoch", data);
+    return promise.then(data => QuerySpotOrderEpochResponse.decode(new _m0.Reader(data)));
+  }
+
 }
 export const createRpcQueryExtension = (base: QueryClient) => {
   const rpc = createProtobufRpcClient(base);
@@ -76,6 +86,10 @@ export const createRpcQueryExtension = (base: QueryClient) => {
 
     collateralPoolAddress(request: QueryCollateralPoolAddressRequest): Promise<QueryCollateralPoolAddressResponse> {
       return queryService.collateralPoolAddress(request);
+    },
+
+    spotOrderEpoch(request: QuerySpotOrderEpochRequest): Promise<QuerySpotOrderEpochResponse> {
+      return queryService.spotOrderEpoch(request);
     }
 
   };

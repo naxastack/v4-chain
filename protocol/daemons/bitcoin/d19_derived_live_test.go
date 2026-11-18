@@ -264,6 +264,9 @@ func TestLiveD19DerivedAddressRegistration(t *testing.T) {
 	if before.Supply != 0 {
 		t.Fatal("K-1 deposit minted", before)
 	}
+	if os.Getenv(t04Live) == "1" {
+		d8AuditCheckpoint(t, n, "deposit-shallow", before.Height, 0, 0)
+	}
 	n.coreCall("generatetoaddress", "1", miner)
 	evidence = exportD15ScanEvidence(t, n, n.nodes[0], id, nil, paymentHeight+2+shift)
 	submitD15Headers(t, n, evidence)
@@ -290,6 +293,9 @@ func TestLiveD19DerivedAddressRegistration(t *testing.T) {
 			t.Fatal("derived recipient balance mismatch", after)
 		}
 	}
+	if os.Getenv(t04Live) == "1" {
+		d8AuditCheckpoint(t, n, "deposit-credited", credited.Height, 17000, 0)
+	}
 	duplicate := submitD15(t, n, n.nodes[1], "deposit-btc", file)
 	final := queryD15Snapshot(t, n, duplicate.Height, id, []uint32{0, 1, 2})
 	if final.Supply != after.Supply {
@@ -299,6 +305,9 @@ func TestLiveD19DerivedAddressRegistration(t *testing.T) {
 		if final.Balances[owner] != value {
 			t.Fatal("duplicate credit changed balance", final)
 		}
+	}
+	if os.Getenv(t04Live) == "1" {
+		d8AuditCheckpoint(t, n, "deposit-duplicate", duplicate.Height, 17000, 0)
 	}
 	for label, value := range map[string]any{"before": before, "credited": after, "duplicate": final} {
 		raw, err := json.Marshal(value)
@@ -339,6 +348,9 @@ func TestLiveD19DerivedAddressRegistration(t *testing.T) {
 		t.Fatal(err)
 	}
 	n.retain("derived-bank-kplus.json.txt", raw)
+	if os.Getenv(t04Live) == "1" {
+		d8AuditCheckpoint(t, n, "deposit-kplus", kplus.Height, 17000, 0)
+	}
 	if os.Getenv(t06Live) == "1" {
 		runD19T06TradeAndWithdrawal(t, n, id)
 	}
@@ -668,6 +680,9 @@ func TestLiveD19AddressAuditCLI(t *testing.T) {
 // Explicit metadata queries add real CLI round trips under constrained CPU.
 // T04 gets a wider isolated voting window, not different production governance.
 func d19SigningGovernanceWait() time.Duration {
+	if os.Getenv("NAXA_D8_INDEXER_LIVE") == "1" {
+		return 8 * time.Minute
+	}
 	if os.Getenv("NAXA_D19_WITHDRAWAL_SIGNING_LIVE") == "1" {
 		return 3 * time.Minute
 	}

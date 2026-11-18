@@ -163,7 +163,7 @@ func (k Keeper) ResolveClassificationFacts(ctx sdk.Context, ref evidence.Ref, pr
 	out, e = classification.ClassifyWithRegistry(tx, facts, reader)
 	return out, facts, deps, e
 }
-func (k Keeper) ApplyEvidenceEffects(ctx sdk.Context, c evidence.Candidate, p types.Params) error {
+func (k Keeper) ApplyEvidenceEffects(ctx sdk.Context, c evidence.Candidate, p types.Params, eventChanges ...*btcEventChanges) error {
 	tx, e := parseCandidate(c)
 	if e != nil {
 		return e
@@ -177,6 +177,11 @@ func (k Keeper) ApplyEvidenceEffects(ctx sdk.Context, c evidence.Candidate, p ty
 	}
 	if e != nil {
 		return e
+	}
+	for _, out := range effects.Outputs {
+		if e = k.watchBTCDeposit(ctx, changeSet(eventChanges), out.Outpoint); e != nil {
+			return e
+		}
 	}
 	return newSDKStore(ctx, k.storeKey, false).Update(func(w kv.Writer) error { return classification.ApplyEffects(w, effects, ip.FactLimits()) })
 }
