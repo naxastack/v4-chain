@@ -441,23 +441,30 @@ func TestWithdrawalGating_NegativeTncSubaccount_BlocksThenUnblocks(t *testing.T)
 			// Verify withdrawals are blocked by trying to create a transfer message that withdraws funds.
 			var msg proto.Message
 			if tc.isWithdrawal {
-				fundingId := satypes.SubaccountId{
+				drainId := satypes.SubaccountId{
 					Owner:  tc.transferOrWithdrawSubaccount.Owner,
 					Number: 127,
 				}
 				tApp.App.SubaccountsKeeper.SetSubaccount(ctx, satypes.Subaccount{
-					Id:          &fundingId,
-					AccountType: satypes.AccountType_ACCOUNT_TYPE_FUNDING,
+					Id:          &drainId,
+					AccountType: satypes.AccountType_ACCOUNT_TYPE_PERPETUAL,
+					AssetPositions: []*satypes.AssetPosition{
+						{
+							AssetId:                  constants.Usdc.Id,
+							Quantums:                 dtypes.NewInt(1),
+							StatefulReservedQuantums: dtypes.ZeroInt(),
+						},
+					},
 				})
-				transferToFunding := sendingtypes.MsgCreateTransfer{
+				transferToDrain := sendingtypes.MsgCreateTransfer{
 					Transfer: &sendingtypes.Transfer{
 						Sender:    tc.transferOrWithdrawSubaccount,
-						Recipient: fundingId,
+						Recipient: drainId,
 						AssetId:   constants.Usdc.Id,
 						Amount:    1,
 					},
 				}
-				msg = &transferToFunding
+				msg = &transferToDrain
 			} else {
 				transferMsg := sendingtypes.MsgCreateTransfer{
 					Transfer: &sendingtypes.Transfer{

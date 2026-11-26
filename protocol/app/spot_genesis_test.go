@@ -74,9 +74,13 @@ func TestValidateSpotGenesisRejectsEpochForNonSpotAccount(t *testing.T) {
 	id := satypes.SubaccountId{Owner: sample.AccAddress(), Number: 1}
 	tApp.App.SubaccountsKeeper.SetSubaccount(ctx, satypes.Subaccount{
 		Id:          &id,
-		AccountType: satypes.AccountType_ACCOUNT_TYPE_FUNDING,
+		AccountType: satypes.AccountType_ACCOUNT_TYPE_PERPETUAL,
+		AssetPositions: []*satypes.AssetPosition{{
+			AssetId:                  0,
+			Quantums:                 dtypes.NewInt(1),
+			StatefulReservedQuantums: dtypes.ZeroInt(),
+		}},
 	})
-	tApp.App.SubaccountsKeeper.SetTypedSubaccount(ctx, id.Owner, satypes.AccountType_ACCOUNT_TYPE_FUNDING, id)
 	tApp.App.SubaccountsKeeper.SetSpotOrderEpoch(ctx, id, 0, 1)
 
 	require.ErrorContains(t, tApp.App.ValidateSpotGenesis(ctx), "epoch references non-spot subaccount")
@@ -97,14 +101,14 @@ func TestValidateSpotGenesisRejectsCollateralPoolMismatch(t *testing.T) {
 	id := satypes.SubaccountId{Owner: sample.AccAddress(), Number: 1}
 	tApp.App.SubaccountsKeeper.SetSubaccount(ctx, satypes.Subaccount{
 		Id:          &id,
-		AccountType: satypes.AccountType_ACCOUNT_TYPE_FUNDING,
+		AccountType: satypes.AccountType_ACCOUNT_TYPE_SPOT,
 		AssetPositions: []*satypes.AssetPosition{{
 			AssetId:                  0,
 			Quantums:                 dtypes.NewInt(100),
 			StatefulReservedQuantums: dtypes.ZeroInt(),
 		}},
 	})
-	tApp.App.SubaccountsKeeper.SetTypedSubaccount(ctx, id.Owner, satypes.AccountType_ACCOUNT_TYPE_FUNDING, id)
+	tApp.App.SubaccountsKeeper.SetTypedSubaccount(ctx, id.Owner, satypes.AccountType_ACCOUNT_TYPE_SPOT, id)
 
 	require.ErrorContains(t, tApp.App.ValidateSpotGenesis(ctx), "collateral pool balance")
 }

@@ -12,9 +12,8 @@ func TestParseBusinessAccountType(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, types.AccountType_ACCOUNT_TYPE_SPOT, spot)
 
-	funding, err := parseBusinessAccountType("FUNDING")
-	require.NoError(t, err)
-	require.Equal(t, types.AccountType_ACCOUNT_TYPE_FUNDING, funding)
+	_, err = parseBusinessAccountType("FUNDING")
+	require.Error(t, err)
 
 	_, err = parseBusinessAccountType("perpetual")
 	require.Error(t, err)

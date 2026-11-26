@@ -24,6 +24,7 @@ func GetQueryCmd(queryRoute string) *cobra.Command {
 	cmd.AddCommand(CmdListSubaccount())
 	cmd.AddCommand(CmdShowSubaccount())
 	cmd.AddCommand(CmdQuerySpotOrderEpoch())
+	cmd.AddCommand(CmdQueryBusinessAccounts())
 
 	return cmd
 }

@@ -30,21 +30,19 @@ const (
 	AccountType_ACCOUNT_TYPE_UNSPECIFIED AccountType = 0
 	AccountType_ACCOUNT_TYPE_PERPETUAL   AccountType = 1
 	AccountType_ACCOUNT_TYPE_SPOT        AccountType = 2
-	AccountType_ACCOUNT_TYPE_FUNDING     AccountType = 3
+	// 3 reserved: former ACCOUNT_TYPE_FUNDING
 )
 
 var AccountType_name = map[int32]string{
 	0: "ACCOUNT_TYPE_UNSPECIFIED",
 	1: "ACCOUNT_TYPE_PERPETUAL",
 	2: "ACCOUNT_TYPE_SPOT",
-	3: "ACCOUNT_TYPE_FUNDING",
 }
 
 var AccountType_value = map[string]int32{
 	"ACCOUNT_TYPE_UNSPECIFIED": 0,
 	"ACCOUNT_TYPE_PERPETUAL":   1,
 	"ACCOUNT_TYPE_SPOT":        2,
-	"ACCOUNT_TYPE_FUNDING":     3,
 }
 
 func (x AccountType) String() string {

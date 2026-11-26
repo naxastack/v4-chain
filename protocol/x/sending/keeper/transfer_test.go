@@ -348,7 +348,7 @@ func TestProcessDepositToSubaccount(t *testing.T) {
 			// Set up mock calls.
 			if tc.setUpMocks != nil {
 				mockCall := mockSubaccountsKeeper.On(
-					"DepositFundsToFundingAccount",
+					"DepositFundsFromBankToSubaccount",
 					mock.Anything,
 					sdk.MustAccAddressFromBech32(msg.Sender),
 					msg.Recipient,
@@ -356,6 +356,8 @@ func TestProcessDepositToSubaccount(t *testing.T) {
 					new(big.Int).SetUint64(msg.Quantums),
 				)
 				tc.setUpMocks(mockCall)
+				// Success path emits business transfer via BusinessAccountRef.
+				mockSubaccountsKeeper.On("BusinessAccountRef", mock.Anything, mock.Anything).Return(nil).Maybe()
 			}
 
 			if tc.shouldPanic {
@@ -433,7 +435,7 @@ func TestProcessWithdrawFromSubaccount(t *testing.T) {
 			// Set up mock calls.
 			if tc.setUpMocks != nil {
 				mockCall := mockSubaccountsKeeper.On(
-					"WithdrawFundsFromFundingAccount",
+					"WithdrawFundsFromSubaccountToBank",
 					mock.Anything,
 					msg.Sender,
 					sdk.MustAccAddressFromBech32(msg.Recipient),
@@ -441,6 +443,8 @@ func TestProcessWithdrawFromSubaccount(t *testing.T) {
 					new(big.Int).SetUint64(msg.Quantums),
 				)
 				tc.setUpMocks(mockCall)
+				// Success path emits business transfer via BusinessAccountRef.
+				mockSubaccountsKeeper.On("BusinessAccountRef", mock.Anything, mock.Anything).Return(nil).Maybe()
 			}
 
 			if tc.shouldPanic {

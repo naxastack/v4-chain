@@ -45,7 +45,7 @@ type SubaccountsKeeper interface {
 		assetId uint32,
 		amount *big.Int,
 	) (err error)
-	DepositFundsToFundingAccount(
+	DepositFundsFromBankToSubaccount(
 		ctx sdk.Context,
 		fromAccount sdk.AccAddress,
 		toSubaccountId satypes.SubaccountId,
@@ -59,7 +59,7 @@ type SubaccountsKeeper interface {
 		assetId uint32,
 		amount *big.Int,
 	) (err error)
-	WithdrawFundsFromFundingAccount(
+	WithdrawFundsFromSubaccountToBank(
 		ctx sdk.Context,
 		fromSubaccountId satypes.SubaccountId,
 		toAccount sdk.AccAddress,

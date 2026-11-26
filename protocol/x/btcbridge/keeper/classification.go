@@ -18,6 +18,9 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+// minimumDepositSat is the existing rule-1 classification minimum.
+const minimumDepositSat int64 = 1000
+
 func parseCandidate(c evidence.Candidate) (*wire.MsgTx, error) {
 	var tx wire.MsgTx
 	r := bytes.NewReader(c.NonWitnessTx())
@@ -102,7 +105,7 @@ func (k Keeper) ResolveClassificationFacts(ctx sdk.Context, ref evidence.Ref, pr
 			return e
 		}
 		ip := p.EffectiveIssuanceParams()
-		facts = classification.Context{Genesis: ref.Genesis, RuleVersion: 1, Position: evidence.Position{BlockHash: ref.BlockHash, Height: c.Height(), TxIndex: ref.TxIndex}, TipHeight: tip.Height, MinConfirmations: p.EffectiveEvidenceParams().ConfirmationDepth, MinimumSat: 1000, Limits: ip.ClassificationLimits()}
+		facts = classification.Context{Genesis: ref.Genesis, RuleVersion: 1, Position: evidence.Position{BlockHash: ref.BlockHash, Height: c.Height(), TxIndex: ref.TxIndex}, TipHeight: tip.Height, MinConfirmations: p.EffectiveEvidenceParams().ConfirmationDepth, MinimumSat: minimumDepositSat, Limits: ip.ClassificationLimits()}
 		deps = append(deps, ref)
 		if len(prevs) != 0 && len(prevs) != len(tx.TxIn) {
 			return types.ErrInvalidCredit

@@ -344,8 +344,8 @@ func TestMsgDepositToSubaccount(t *testing.T) {
 		// Asset to transfer.
 		asset assetstypes.Asset
 
-		// Whether the recipient is configured as the owner's canonical FUNDING subaccount.
-		fundingSubaccountExists bool
+		// Whether the recipient is configured as the owner's canonical SPOT subaccount.
+		spotSubaccountExists bool
 
 		/* Expectations */
 		// A string that CheckTx response should contain, if any.
@@ -361,22 +361,22 @@ func TestMsgDepositToSubaccount(t *testing.T) {
 		deliverTxIsError bool
 	}{
 		"Deposit from Alice account to Alice subaccount": {
-			accountAccAddress:       constants.AliceAccAddress,
-			subaccountId:            constants.Alice_Num0,
-			quantums:                big.NewInt(500_000_000),
-			asset:                   *constants.Usdc,
-			fundingSubaccountExists: true,
+			accountAccAddress:    constants.AliceAccAddress,
+			subaccountId:         constants.Alice_Num0,
+			quantums:             big.NewInt(500_000_000),
+			asset:                *constants.Usdc,
+			spotSubaccountExists: true,
 		},
 		"Deposit from Bob account to Carl subaccount": {
 			accountAccAddress:         constants.BobAccAddress,
 			subaccountId:              constants.Carl_Num0,
 			quantums:                  big.NewInt(7_000_000),
 			asset:                     *constants.Usdc,
-			fundingSubaccountExists:   true,
-			deliverTxResponseContains: "deposit sender must match the funding subaccount owner",
+			spotSubaccountExists:      true,
+			deliverTxResponseContains: "deposit sender must match the subaccount owner",
 			deliverTxIsError:          true,
 		},
-		// Deposits must not create a FUNDING subaccount implicitly.
+		// Deposits must not create a SPOT subaccount implicitly.
 		"Deposit from Bob account to non-existent subaccount": {
 			accountAccAddress: constants.BobAccAddress,
 			subaccountId: satypes.SubaccountId{
@@ -385,7 +385,7 @@ func TestMsgDepositToSubaccount(t *testing.T) {
 			},
 			quantums:                  big.NewInt(7_000_000),
 			asset:                     *constants.Usdc,
-			deliverTxResponseContains: "funding subaccount does not exist",
+			deliverTxResponseContains: "bank transfer subaccount does not exist",
 			deliverTxIsError:          true,
 		},
 		"Deposit an unregistered non-USDC asset": {
@@ -394,7 +394,7 @@ func TestMsgDepositToSubaccount(t *testing.T) {
 			quantums:                  big.NewInt(7_000_000),
 			asset:                     *constants.BtcUsd, // non-USDC asset
 			deliverTxResponseContains: "Asset does not exist",
-			fundingSubaccountExists:   true,
+			spotSubaccountExists:      true,
 			deliverTxIsError:          true,
 		},
 		"Deposit zero amount": {
@@ -404,7 +404,7 @@ func TestMsgDepositToSubaccount(t *testing.T) {
 			asset:                   *constants.Usdc,
 			checkTxResponseContains: "Invalid transfer amount",
 			checkTxIsError:          true,
-			fundingSubaccountExists: true,
+			spotSubaccountExists:    true,
 		},
 	}
 
@@ -416,8 +416,8 @@ func TestMsgDepositToSubaccount(t *testing.T) {
 				indexer.MsgSenderInstanceForTest: msgSender,
 			}
 			appBuilder := testapp.NewTestAppBuilder(t).WithNonDeterminismChecksEnabled(false)
-			if tc.fundingSubaccountExists {
-				appBuilder = withCanonicalFundingSubaccount(t, appBuilder, tc.subaccountId)
+			if tc.spotSubaccountExists {
+				appBuilder = withCanonicalSpotSubaccount(t, appBuilder, tc.subaccountId)
 			}
 			tApp := appBuilder.WithAppOptions(appOpts).Build()
 			ctx := tApp.AdvanceToBlock(2, testapp.AdvanceToBlockOptions{})
@@ -640,7 +640,7 @@ func TestMsgWithdrawFromSubaccount(t *testing.T) {
 			appOpts := map[string]interface{}{
 				indexer.MsgSenderInstanceForTest: msgSender,
 			}
-			appBuilder := withCanonicalFundingSubaccount(
+			appBuilder := withCanonicalSpotSubaccount(
 				t,
 				testapp.NewTestAppBuilder(t),
 				tc.subaccountId,
@@ -850,7 +850,7 @@ func getSubaccountAssetQuantums(
 	return big.NewInt(0) // by default, subaccount has 0 of this `asset`.
 }
 
-func withCanonicalFundingSubaccount(
+func withCanonicalSpotSubaccount(
 	t *testing.T,
 	appBuilder testapp.TestAppBuilder,
 	id satypes.SubaccountId,
@@ -864,17 +864,17 @@ func withCanonicalFundingSubaccount(
 				for i := range genesisState.Subaccounts {
 					subaccount := &genesisState.Subaccounts[i]
 					if subaccount.Id != nil && *subaccount.Id == id {
-						subaccount.AccountType = satypes.AccountType_ACCOUNT_TYPE_FUNDING
+						subaccount.AccountType = satypes.AccountType_ACCOUNT_TYPE_SPOT
 						found = true
 						break
 					}
 				}
-				require.True(t, found, "funding subaccount fixture must exist")
+				require.True(t, found, "spot subaccount fixture must exist")
 				genesisState.TypedSubaccounts = append(
 					genesisState.TypedSubaccounts,
 					satypes.TypedSubaccount{
 						Owner:        id.Owner,
-						AccountType:  satypes.AccountType_ACCOUNT_TYPE_FUNDING,
+						AccountType:  satypes.AccountType_ACCOUNT_TYPE_SPOT,
 						SubaccountId: &id,
 					},
 				)
@@ -975,11 +975,11 @@ func TestWithdrawalGating_ChainOutage(t *testing.T) {
 					func(genesisState *satypes.GenesisState) {
 						subaccount := tc.subaccount
 						if tc.isWithdrawal {
-							subaccount.AccountType = satypes.AccountType_ACCOUNT_TYPE_FUNDING
+							subaccount.AccountType = satypes.AccountType_ACCOUNT_TYPE_SPOT
 							genesisState.TypedSubaccounts = []satypes.TypedSubaccount{
 								{
 									Owner:        subaccount.Id.Owner,
-									AccountType:  satypes.AccountType_ACCOUNT_TYPE_FUNDING,
+									AccountType:  satypes.AccountType_ACCOUNT_TYPE_SPOT,
 									SubaccountId: subaccount.Id,
 								},
 							}

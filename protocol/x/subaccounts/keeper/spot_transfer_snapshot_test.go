@@ -5,34 +5,44 @@ import (
 	"math/big"
 	"testing"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/gogoproto/proto"
 	spot "github.com/dydxprotocol/v4-chain/protocol/indexer/spot/v1"
+	banktest "github.com/dydxprotocol/v4-chain/protocol/testutil/bank"
 	keepertest "github.com/dydxprotocol/v4-chain/protocol/testutil/keeper"
 	sampletest "github.com/dydxprotocol/v4-chain/protocol/testutil/sample"
 	assettypes "github.com/dydxprotocol/v4-chain/protocol/x/assets/types"
 	"github.com/dydxprotocol/v4-chain/protocol/x/subaccounts/types"
 	"github.com/stretchr/testify/require"
+
+	sdkmath "cosmossdk.io/math"
+	"github.com/dydxprotocol/v4-chain/protocol/testutil/constants"
 )
 
-func TestSpotTransferBalanceSnapshotMatchesFinalEpoch(t *testing.T) {
+func TestSpotWithdrawBalanceSnapshotMatchesFinalEpoch(t *testing.T) {
 	for _, amount := range []int64{25, 100} {
 		t.Run(big.NewInt(amount).String(), func(t *testing.T) {
-			ctx, k, _, _, _, _, assets, _, _, _, _ := keepertest.SubaccountsKeepers(t, true)
+			ctx, k, _, _, _, bankKeeper, assets, _, _, _, _ := keepertest.SubaccountsKeepers(t, true)
 			require.NoError(t, keepertest.CreateUsdcAsset(ctx, assets))
 			require.NoError(t, assets.CreateAssetPolicy(ctx, assettypes.AssetPolicyUsdc))
 			owner := sampletest.AccAddress()
+			ownerAddress := sdk.MustAccAddressFromBech32(owner)
 			sender := types.SubaccountId{Owner: owner, Number: 1}
-			receiver := types.SubaccountId{Owner: owner, Number: 2}
 			setTransferTestSubaccount(k, ctx, sender, types.AccountType_ACCOUNT_TYPE_SPOT, 100)
-			setTransferTestSubaccount(k, ctx, receiver, types.AccountType_ACCOUNT_TYPE_FUNDING, 0)
+			k.SetTypedSubaccount(ctx, owner, types.AccountType_ACCOUNT_TYPE_SPOT, sender)
 			k.SetSpotOrderEpoch(ctx, sender, 0, 1)
+			require.NoError(t, banktest.FundAccount(
+				ctx,
+				types.ModuleAddress,
+				sdk.NewCoins(sdk.NewCoin(constants.Usdc.Denom, sdkmath.NewInt(100))),
+				*bankKeeper,
+			))
 			manager := k.GetIndexerEventManager()
 			manager.ClearEvents(ctx)
 			child, commit := ctx.CacheContext()
-			require.NoError(t, k.TransferFundsFromSubaccountToSubaccount(child, sender, receiver, 0, big.NewInt(amount)))
+			require.NoError(t, k.WithdrawFundsFromSubaccountToBank(child, sender, ownerAddress, 0, big.NewInt(amount)))
 			require.Equal(t, uint64(2), k.GetSpotOrderEpoch(child, sender, 0))
 			require.Equal(t, int64(100)-amount, getTransferTestUsdcBalance(k, child, sender))
-			require.Equal(t, amount, getTransferTestUsdcBalance(k, child, receiver))
 			require.Empty(t, manager.ProduceBlock(ctx).Events, "uncommitted transfer must not publish events")
 			require.Equal(t, int64(100), getTransferTestUsdcBalance(k, ctx, sender))
 			require.Equal(t, uint64(1), k.GetSpotOrderEpoch(ctx, sender, 0))
@@ -58,7 +68,7 @@ func TestSpotTransferBalanceSnapshotMatchesFinalEpoch(t *testing.T) {
 	}
 }
 
-func TestSpotTransferBalanceSnapshotFailureIsAtomic(t *testing.T) {
+func TestSpotWithdrawBalanceSnapshotFailureIsAtomic(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		epoch  uint64
@@ -67,21 +77,26 @@ func TestSpotTransferBalanceSnapshotFailureIsAtomic(t *testing.T) {
 		{"insufficient", 1, 101}, {"epoch_overflow", math.MaxUint64, 25},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx, k, _, _, _, _, assets, _, _, _, _ := keepertest.SubaccountsKeepers(t, true)
+			ctx, k, _, _, _, bankKeeper, assets, _, _, _, _ := keepertest.SubaccountsKeepers(t, true)
 			require.NoError(t, keepertest.CreateUsdcAsset(ctx, assets))
 			require.NoError(t, assets.CreateAssetPolicy(ctx, assettypes.AssetPolicyUsdc))
 			owner := sampletest.AccAddress()
+			ownerAddress := sdk.MustAccAddressFromBech32(owner)
 			sender := types.SubaccountId{Owner: owner, Number: 1}
-			receiver := types.SubaccountId{Owner: owner, Number: 2}
 			setTransferTestSubaccount(k, ctx, sender, types.AccountType_ACCOUNT_TYPE_SPOT, 100)
-			setTransferTestSubaccount(k, ctx, receiver, types.AccountType_ACCOUNT_TYPE_FUNDING, 0)
+			k.SetTypedSubaccount(ctx, owner, types.AccountType_ACCOUNT_TYPE_SPOT, sender)
 			k.SetSpotOrderEpoch(ctx, sender, 0, tc.epoch)
+			require.NoError(t, banktest.FundAccount(
+				ctx,
+				types.ModuleAddress,
+				sdk.NewCoins(sdk.NewCoin(constants.Usdc.Denom, sdkmath.NewInt(100))),
+				*bankKeeper,
+			))
 			manager := k.GetIndexerEventManager()
 			manager.ClearEvents(ctx)
-			require.Error(t, k.TransferFundsFromSubaccountToSubaccount(ctx, sender, receiver, 0, big.NewInt(tc.amount)))
+			require.Error(t, k.WithdrawFundsFromSubaccountToBank(ctx, sender, ownerAddress, 0, big.NewInt(tc.amount)))
 			require.Equal(t, tc.epoch, k.GetSpotOrderEpoch(ctx, sender, 0))
 			require.Equal(t, int64(100), getTransferTestUsdcBalance(k, ctx, sender))
-			require.Zero(t, getTransferTestUsdcBalance(k, ctx, receiver))
 			require.Empty(t, manager.ProduceBlock(ctx).Events)
 		})
 	}

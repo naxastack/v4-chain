@@ -5,6 +5,10 @@ import (
 	"math/big"
 	"testing"
 
+	sdkmath "cosmossdk.io/math"
+	sdk "github.com/cosmos/cosmos-sdk/types"
+	banktest "github.com/dydxprotocol/v4-chain/protocol/testutil/bank"
+	"github.com/dydxprotocol/v4-chain/protocol/testutil/constants"
 	keepertest "github.com/dydxprotocol/v4-chain/protocol/testutil/keeper"
 	sampletest "github.com/dydxprotocol/v4-chain/protocol/testutil/sample"
 	assettypes "github.com/dydxprotocol/v4-chain/protocol/x/assets/types"
@@ -28,39 +32,45 @@ func TestSpotOrderEpochPersistenceAndOverflow(t *testing.T) {
 	require.Equal(t, uint64(math.MaxUint64), k.GetSpotOrderEpoch(ctx, id, 0))
 }
 
-func TestSpotTransferOutIncrementsOrderEpochAtomically(t *testing.T) {
-	ctx, k, _, _, _, _, assetsKeeper, _, _, _, _ := keepertest.SubaccountsKeepers(t, true)
+func TestSpotWithdrawIncrementsOrderEpochAtomically(t *testing.T) {
+	ctx, k, _, _, _, bankKeeper, assetsKeeper, _, _, _, _ := keepertest.SubaccountsKeepers(t, true)
 	require.NoError(t, keepertest.CreateUsdcAsset(ctx, assetsKeeper))
 	require.NoError(t, assetsKeeper.CreateAssetPolicy(ctx, assettypes.AssetPolicyUsdc))
 
 	owner := sampletest.AccAddress()
+	ownerAddress := sdk.MustAccAddressFromBech32(owner)
 	spotID := types.SubaccountId{Owner: owner, Number: 1}
-	fundingID := types.SubaccountId{Owner: owner, Number: 2}
 	setTransferTestSubaccount(k, ctx, spotID, types.AccountType_ACCOUNT_TYPE_SPOT, 100)
-	setTransferTestSubaccount(k, ctx, fundingID, types.AccountType_ACCOUNT_TYPE_FUNDING, 0)
+	k.SetTypedSubaccount(ctx, owner, types.AccountType_ACCOUNT_TYPE_SPOT, spotID)
+	require.NoError(t, banktest.FundAccount(
+		ctx,
+		types.ModuleAddress,
+		sdk.NewCoins(sdk.NewCoin(constants.Usdc.Denom, sdkmath.NewInt(100))),
+		*bankKeeper,
+	))
 
-	require.NoError(t, k.TransferFundsFromSubaccountToSubaccount(
+	require.NoError(t, k.WithdrawFundsFromSubaccountToBank(
 		ctx,
 		spotID,
-		fundingID,
+		ownerAddress,
 		assettypes.AssetUsdc.Id,
 		big.NewInt(25),
 	))
 	require.Equal(t, uint64(1), k.GetSpotOrderEpoch(ctx, spotID, assettypes.AssetUsdc.Id))
 
-	err := k.TransferFundsFromSubaccountToSubaccount(
+	err := k.WithdrawFundsFromSubaccountToBank(
 		ctx,
 		spotID,
-		fundingID,
+		ownerAddress,
 		assettypes.AssetUsdc.Id,
 		big.NewInt(1_000),
 	)
 	require.Error(t, err)
 	require.Equal(t, uint64(1), k.GetSpotOrderEpoch(ctx, spotID, assettypes.AssetUsdc.Id))
 
-	require.NoError(t, k.TransferFundsFromSubaccountToSubaccount(
+	require.NoError(t, k.DepositFundsFromBankToSubaccount(
 		ctx,
-		fundingID,
+		ownerAddress,
 		spotID,
 		assettypes.AssetUsdc.Id,
 		big.NewInt(10),

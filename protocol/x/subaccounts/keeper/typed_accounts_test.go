@@ -22,10 +22,6 @@ func TestAllocateBusinessSubaccount(t *testing.T) {
 	require.ErrorIs(t, err, types.ErrAccountTypeAlreadyExists)
 	require.Equal(t, uint32(2), k.GetNextBusinessSubaccountNumber(ctx, owner))
 
-	fundingID, err := k.AllocateBusinessSubaccount(ctx, owner, types.AccountType_ACCOUNT_TYPE_FUNDING)
-	require.NoError(t, err)
-	require.Equal(t, uint32(2), fundingID.Number)
-
 	collisionOwner := owner + "1"
 	k.SetSubaccount(ctx, types.Subaccount{
 		Id: &types.SubaccountId{Owner: collisionOwner, Number: 1},

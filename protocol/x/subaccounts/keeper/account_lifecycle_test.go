@@ -16,7 +16,6 @@ func TestSetSubaccountLifecycleByAccountType(t *testing.T) {
 	}{
 		{name: "perpetual empty accounts are deleted", accountType: types.AccountType_ACCOUNT_TYPE_PERPETUAL, wantExists: false},
 		{name: "spot empty accounts persist", accountType: types.AccountType_ACCOUNT_TYPE_SPOT, wantExists: true},
-		{name: "funding empty accounts persist", accountType: types.AccountType_ACCOUNT_TYPE_FUNDING, wantExists: true},
 	}
 
 	for _, tt := range tests {

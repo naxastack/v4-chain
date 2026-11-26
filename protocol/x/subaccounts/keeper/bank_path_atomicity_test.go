@@ -31,11 +31,9 @@ func TestCollateralPoolAssetQuantumsMatchesBankBalances(t *testing.T) {
 	authtest.CreateTestModuleAccount(ctx, accountKeeper, types.ModuleName, []string{})
 
 	owner := sampletest.AccAddress()
-	fundingID := types.SubaccountId{Owner: owner, Number: 1}
 	spotID := types.SubaccountId{Owner: owner, Number: 2}
 	isolatedID := types.SubaccountId{Owner: owner, Number: 3}
-	setTransferTestSubaccount(k, ctx, fundingID, types.AccountType_ACCOUNT_TYPE_FUNDING, 300)
-	setTransferTestSubaccount(k, ctx, spotID, types.AccountType_ACCOUNT_TYPE_SPOT, 200)
+	setTransferTestSubaccount(k, ctx, spotID, types.AccountType_ACCOUNT_TYPE_SPOT, 500)
 	k.SetSubaccount(ctx, types.Subaccount{
 		Id:                 &isolatedID,
 		AccountType:        types.AccountType_ACCOUNT_TYPE_PERPETUAL,
@@ -75,7 +73,7 @@ func TestCollateralPoolAssetQuantumsMatchesBankBalances(t *testing.T) {
 	)
 }
 
-func TestFundingPathBankFailureLeavesPoolsAndLedgerUnchanged(t *testing.T) {
+func TestBankToPerpetualInsufficientFundsLeavesStateUnchanged(t *testing.T) {
 	ctx, k, pricesKeeper, perpetualsKeeper, accountKeeper, bankKeeper, assetsKeeper, _, _, _, _ :=
 		keepertest.SubaccountsKeepers(t, true)
 	require.NoError(t, keepertest.CreateUsdcAsset(ctx, assetsKeeper))
@@ -86,10 +84,8 @@ func TestFundingPathBankFailureLeavesPoolsAndLedgerUnchanged(t *testing.T) {
 	authtest.CreateTestModuleAccount(ctx, accountKeeper, types.ModuleName, []string{})
 
 	owner := sampletest.AccAddress()
-	fundingID := types.SubaccountId{Owner: owner, Number: 1}
+	ownerAddress := sdk.MustAccAddressFromBech32(owner)
 	perpetualID := types.SubaccountId{Owner: owner, Number: 2}
-	setTransferTestSubaccount(k, ctx, fundingID, types.AccountType_ACCOUNT_TYPE_FUNDING, 500)
-	k.SetTypedSubaccount(ctx, owner, types.AccountType_ACCOUNT_TYPE_FUNDING, fundingID)
 	k.SetSubaccount(ctx, types.Subaccount{
 		Id:                 &perpetualID,
 		AccountType:        types.AccountType_ACCOUNT_TYPE_PERPETUAL,
@@ -102,7 +98,7 @@ func TestFundingPathBankFailureLeavesPoolsAndLedgerUnchanged(t *testing.T) {
 	)
 	require.NoError(t, banktest.FundAccount(
 		ctx,
-		types.ModuleAddress,
+		ownerAddress,
 		sdk.NewCoins(sdk.NewCoin(constants.Usdc.Denom, sdkmath.NewInt(100))),
 		*bankKeeper,
 	))
@@ -114,45 +110,32 @@ func TestFundingPathBankFailureLeavesPoolsAndLedgerUnchanged(t *testing.T) {
 	))
 	eventsBefore := len(ctx.EventManager().Events())
 
-	err := k.TransferFundsFromSubaccountToSubaccount(
+	err := k.DepositFundsFromBankToSubaccount(
 		ctx,
-		fundingID,
+		ownerAddress,
 		perpetualID,
 		assettypes.AssetUsdc.Id,
 		big.NewInt(500),
 	)
 	require.ErrorIs(t, err, sdkerrors.ErrInsufficientFunds)
-	require.Equal(t, int64(500), getTransferTestUsdcBalance(k, ctx, fundingID))
 	require.Equal(t, int64(600), getTransferTestUsdcBalance(k, ctx, perpetualID))
-	require.Equal(
-		t,
-		int64(100),
-		bankKeeper.GetBalance(ctx, types.ModuleAddress, constants.Usdc.Denom).Amount.Int64(),
-	)
-	require.Equal(
-		t,
-		int64(600),
-		bankKeeper.GetBalance(ctx, isolatedPool, constants.Usdc.Denom).Amount.Int64(),
-	)
+	require.Equal(t, int64(100), bankKeeper.GetBalance(ctx, ownerAddress, constants.Usdc.Denom).Amount.Int64())
+	require.Equal(t, int64(600), bankKeeper.GetBalance(ctx, isolatedPool, constants.Usdc.Denom).Amount.Int64())
 	require.Len(t, ctx.EventManager().Events(), eventsBefore)
 	require.Empty(t, keepertest.GetSubaccountUpdateEventsFromIndexerBlock(ctx, k))
-	require.Equal(t, types.AccountType_ACCOUNT_TYPE_FUNDING, k.GetSubaccount(ctx, fundingID).AccountType)
-	require.Equal(t, types.AccountType_ACCOUNT_TYPE_PERPETUAL, k.GetSubaccount(ctx, perpetualID).AccountType)
 }
 
-func TestFundingPathPostLedgerFailureRollsBackStateAndEvents(t *testing.T) {
+func TestSpotWithdrawEpochOverflowRollsBackStateAndEvents(t *testing.T) {
 	ctx, k, _, _, _, bankKeeper, assetsKeeper, _, _, _, _ :=
 		keepertest.SubaccountsKeepers(t, true)
 	require.NoError(t, keepertest.CreateUsdcAsset(ctx, assetsKeeper))
 	require.NoError(t, assetsKeeper.CreateAssetPolicy(ctx, assettypes.AssetPolicyUsdc))
 
 	owner := sampletest.AccAddress()
+	ownerAddress := sdk.MustAccAddressFromBech32(owner)
 	spotID := types.SubaccountId{Owner: owner, Number: 1}
-	fundingID := types.SubaccountId{Owner: owner, Number: 2}
 	setTransferTestSubaccount(k, ctx, spotID, types.AccountType_ACCOUNT_TYPE_SPOT, 100)
-	setTransferTestSubaccount(k, ctx, fundingID, types.AccountType_ACCOUNT_TYPE_FUNDING, 0)
 	k.SetTypedSubaccount(ctx, owner, types.AccountType_ACCOUNT_TYPE_SPOT, spotID)
-	k.SetTypedSubaccount(ctx, owner, types.AccountType_ACCOUNT_TYPE_FUNDING, fundingID)
 	k.SetSpotOrderEpoch(ctx, spotID, assettypes.AssetUsdc.Id, math.MaxUint64)
 	require.NoError(t, banktest.FundAccount(
 		ctx,
@@ -162,16 +145,15 @@ func TestFundingPathPostLedgerFailureRollsBackStateAndEvents(t *testing.T) {
 	))
 	eventsBefore := len(ctx.EventManager().Events())
 
-	err := k.TransferFundsFromSubaccountToSubaccount(
+	err := k.WithdrawFundsFromSubaccountToBank(
 		ctx,
 		spotID,
-		fundingID,
+		ownerAddress,
 		assettypes.AssetUsdc.Id,
 		big.NewInt(40),
 	)
 	require.ErrorIs(t, err, types.ErrSpotOrderEpochOverflow)
 	require.Equal(t, int64(100), getTransferTestUsdcBalance(k, ctx, spotID))
-	require.Zero(t, getTransferTestUsdcBalance(k, ctx, fundingID))
 	require.Equal(
 		t,
 		int64(100),
@@ -180,11 +162,9 @@ func TestFundingPathPostLedgerFailureRollsBackStateAndEvents(t *testing.T) {
 	require.Equal(t, uint64(math.MaxUint64), k.GetSpotOrderEpoch(ctx, spotID, assettypes.AssetUsdc.Id))
 	require.Len(t, ctx.EventManager().Events(), eventsBefore)
 	require.Empty(t, keepertest.GetSubaccountUpdateEventsFromIndexerBlock(ctx, k))
-	require.Equal(t, types.AccountType_ACCOUNT_TYPE_SPOT, k.GetSubaccount(ctx, spotID).AccountType)
-	require.Equal(t, types.AccountType_ACCOUNT_TYPE_FUNDING, k.GetSubaccount(ctx, fundingID).AccountType)
 }
 
-func TestFundingDepositAuthorizationFailureDoesNotMutateState(t *testing.T) {
+func TestBankDepositAuthorizationFailureDoesNotMutateState(t *testing.T) {
 	ctx, k, _, _, _, bankKeeper, assetsKeeper, _, _, _, _ :=
 		keepertest.SubaccountsKeepers(t, true)
 	require.NoError(t, keepertest.CreateUsdcAsset(ctx, assetsKeeper))
@@ -192,9 +172,9 @@ func TestFundingDepositAuthorizationFailureDoesNotMutateState(t *testing.T) {
 
 	owner := sampletest.AccAddress()
 	otherAddress := sdk.MustAccAddressFromBech32(sampletest.AccAddress())
-	fundingID := types.SubaccountId{Owner: owner, Number: 1}
-	setTransferTestSubaccount(k, ctx, fundingID, types.AccountType_ACCOUNT_TYPE_FUNDING, 0)
-	k.SetTypedSubaccount(ctx, owner, types.AccountType_ACCOUNT_TYPE_FUNDING, fundingID)
+	spotID := types.SubaccountId{Owner: owner, Number: 1}
+	setTransferTestSubaccount(k, ctx, spotID, types.AccountType_ACCOUNT_TYPE_SPOT, 0)
+	k.SetTypedSubaccount(ctx, owner, types.AccountType_ACCOUNT_TYPE_SPOT, spotID)
 	require.NoError(t, banktest.FundAccount(
 		ctx,
 		otherAddress,
@@ -203,15 +183,15 @@ func TestFundingDepositAuthorizationFailureDoesNotMutateState(t *testing.T) {
 	))
 	eventsBefore := len(ctx.EventManager().Events())
 
-	err := k.DepositFundsToFundingAccount(
+	err := k.DepositFundsFromBankToSubaccount(
 		ctx,
 		otherAddress,
-		fundingID,
+		spotID,
 		assettypes.AssetUsdc.Id,
 		big.NewInt(50),
 	)
-	require.ErrorIs(t, err, types.ErrFundingDepositOwnerMismatch)
-	require.Zero(t, getTransferTestUsdcBalance(k, ctx, fundingID))
+	require.ErrorIs(t, err, types.ErrDepositOwnerMismatch)
+	require.Zero(t, getTransferTestUsdcBalance(k, ctx, spotID))
 	require.Equal(
 		t,
 		int64(100),
@@ -220,5 +200,4 @@ func TestFundingDepositAuthorizationFailureDoesNotMutateState(t *testing.T) {
 	require.Zero(t, bankKeeper.GetBalance(ctx, types.ModuleAddress, constants.Usdc.Denom).Amount.Int64())
 	require.Len(t, ctx.EventManager().Events(), eventsBefore)
 	require.Empty(t, keepertest.GetSubaccountUpdateEventsFromIndexerBlock(ctx, k))
-	require.Equal(t, types.AccountType_ACCOUNT_TYPE_FUNDING, k.GetSubaccount(ctx, fundingID).AccountType)
 }

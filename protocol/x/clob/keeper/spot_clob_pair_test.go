@@ -314,7 +314,7 @@ func TestAdvanceSpotAssetLifecycleRunsFullActivationGate(t *testing.T) {
 	require.Equal(t, types.SpotPauseSourceAuto, state.PauseSource)
 }
 
-func TestSpotMarketLifecycleDoesNotBlockExitToFunding(t *testing.T) {
+func TestSpotMarketLifecycleDoesNotUnblockSpotToPerpetualTransfer(t *testing.T) {
 	for _, status := range []types.ClobPair_Status{
 		types.ClobPair_STATUS_CANCEL_ONLY,
 		types.ClobPair_STATUS_FINAL_SETTLEMENT,
@@ -359,7 +359,7 @@ func TestSpotMarketLifecycleDoesNotBlockExitToFunding(t *testing.T) {
 
 			owner := sampletest.AccAddress()
 			spotId := satypes.SubaccountId{Owner: owner, Number: 1}
-			fundingId := satypes.SubaccountId{Owner: owner, Number: 2}
+			perpId := satypes.SubaccountId{Owner: owner, Number: 2}
 			ks.SubaccountsKeeper.SetSubaccount(ks.Ctx, satypes.Subaccount{
 				Id: &spotId, AccountType: satypes.AccountType_ACCOUNT_TYPE_SPOT,
 				AssetPositions: []*satypes.AssetPosition{{
@@ -368,22 +368,22 @@ func TestSpotMarketLifecycleDoesNotBlockExitToFunding(t *testing.T) {
 				}},
 			})
 			ks.SubaccountsKeeper.SetSubaccount(ks.Ctx, satypes.Subaccount{
-				Id: &fundingId, AccountType: satypes.AccountType_ACCOUNT_TYPE_FUNDING,
+				Id: &perpId, AccountType: satypes.AccountType_ACCOUNT_TYPE_PERPETUAL,
+				AssetPositions: []*satypes.AssetPosition{{
+					AssetId: assettypes.AssetUsdc.Id, Quantums: dtypes.NewInt(1),
+					StatefulReservedQuantums: dtypes.ZeroInt(),
+				}},
 			})
 			ks.SubaccountsKeeper.SetTypedSubaccount(
 				ks.Ctx, owner, satypes.AccountType_ACCOUNT_TYPE_SPOT, spotId,
 			)
-			ks.SubaccountsKeeper.SetTypedSubaccount(
-				ks.Ctx, owner, satypes.AccountType_ACCOUNT_TYPE_FUNDING, fundingId,
-			)
 
-			require.NoError(t, ks.SubaccountsKeeper.TransferFundsFromSubaccountToSubaccount(
-				ks.Ctx, spotId, fundingId, assettypes.AssetUsdc.Id, big.NewInt(100),
-			))
-			require.Empty(t, ks.SubaccountsKeeper.GetSubaccount(ks.Ctx, spotId).AssetPositions)
-			funding := ks.SubaccountsKeeper.GetSubaccount(ks.Ctx, fundingId)
-			require.Len(t, funding.AssetPositions, 1)
-			require.Equal(t, int64(100), funding.AssetPositions[0].Quantums.BigInt().Int64())
+			err = ks.SubaccountsKeeper.TransferFundsFromSubaccountToSubaccount(
+				ks.Ctx, spotId, perpId, assettypes.AssetUsdc.Id, big.NewInt(100),
+			)
+			require.ErrorIs(t, err, satypes.ErrTypedTransferRouteNotAllowed)
+			require.Equal(t, int64(100), ks.SubaccountsKeeper.GetSubaccount(ks.Ctx, spotId).GetUsdcPosition().Int64())
+			require.Equal(t, int64(1), ks.SubaccountsKeeper.GetSubaccount(ks.Ctx, perpId).GetUsdcPosition().Int64())
 		})
 	}
 }

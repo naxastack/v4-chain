@@ -7,6 +7,7 @@ import (
 
 	abcitypes "github.com/cometbft/cometbft/abci/types"
 	sdktypes "github.com/cosmos/cosmos-sdk/types"
+	"github.com/dydxprotocol/v4-chain/protocol/dtypes"
 	testapp "github.com/dydxprotocol/v4-chain/protocol/testutil/app"
 	clobtestutils "github.com/dydxprotocol/v4-chain/protocol/testutil/clob"
 	"github.com/dydxprotocol/v4-chain/protocol/testutil/constants"
@@ -22,8 +23,7 @@ import (
 )
 
 // collateralDrain moves USDC from a perpetual trading account to that owner's
-// canonical FUNDING subaccount. Bank withdrawal cannot drain perpetual
-// collateral after the D2 funding path.
+// canonical perpetual drain subaccount via transfer.
 type collateralDrain struct {
 	From   satypes.SubaccountId
 	Amount uint64
@@ -206,7 +206,7 @@ func TestConditionalOrderRemoval(t *testing.T) {
 					func(genesisState *satypes.GenesisState) {
 						genesisState.Subaccounts = tc.subaccounts
 						if tc.collateralDrain != nil {
-							addCanonicalFundingSubaccount(genesisState, tc.collateralDrain.From)
+							addCanonicalDrainSubaccount(genesisState, tc.collateralDrain.From)
 						}
 					},
 				)
@@ -707,7 +707,7 @@ func TestOrderRemoval(t *testing.T) {
 					func(genesisState *satypes.GenesisState) {
 						genesisState.Subaccounts = tc.subaccounts
 						if tc.collateralDrain != nil {
-							addCanonicalFundingSubaccount(genesisState, tc.collateralDrain.From)
+							addCanonicalDrainSubaccount(genesisState, tc.collateralDrain.From)
 						}
 					},
 				)
@@ -882,23 +882,27 @@ func TestOrderRemoval_MultipleReplayOperationsDuringPrepareCheckState(t *testing
 	_ = tApp.AdvanceToBlock(4, testapp.AdvanceToBlockOptions{})
 }
 
-// canonicalFundingSubaccountNumber matches other e2e fixtures that create a
-// per-owner FUNDING account without colliding with Num0 trading accounts.
-const canonicalFundingSubaccountNumber = uint32(127)
+// canonicalDrainSubaccountNumber matches other e2e fixtures that create a
+// per-owner perpetual drain account without colliding with Num0 trading accounts.
+const canonicalDrainSubaccountNumber = uint32(127)
 
-func addCanonicalFundingSubaccount(genesisState *satypes.GenesisState, owner satypes.SubaccountId) {
-	fundingID := &satypes.SubaccountId{
+func addCanonicalDrainSubaccount(genesisState *satypes.GenesisState, owner satypes.SubaccountId) {
+	drainID := &satypes.SubaccountId{
 		Owner:  owner.Owner,
-		Number: canonicalFundingSubaccountNumber,
+		Number: canonicalDrainSubaccountNumber,
 	}
+	// Empty PERPETUAL accounts are pruned from state; keep a dust balance so the drain
+	// destination survives genesis and remains a valid perpetual↔perpetual transfer target.
 	genesisState.Subaccounts = append(genesisState.Subaccounts, satypes.Subaccount{
-		Id:          fundingID,
-		AccountType: satypes.AccountType_ACCOUNT_TYPE_FUNDING,
-	})
-	genesisState.TypedSubaccounts = append(genesisState.TypedSubaccounts, satypes.TypedSubaccount{
-		Owner:        owner.Owner,
-		AccountType:  satypes.AccountType_ACCOUNT_TYPE_FUNDING,
-		SubaccountId: fundingID,
+		Id:          drainID,
+		AccountType: satypes.AccountType_ACCOUNT_TYPE_PERPETUAL,
+		AssetPositions: []*satypes.AssetPosition{
+			{
+				AssetId:                  constants.Usdc.Id,
+				Quantums:                 dtypes.NewInt(1),
+				StatefulReservedQuantums: dtypes.ZeroInt(),
+			},
+		},
 	})
 }
 
@@ -918,7 +922,7 @@ func checkTxCollateralDrain(
 			Sender: drain.From,
 			Recipient: satypes.SubaccountId{
 				Owner:  drain.From.Owner,
-				Number: canonicalFundingSubaccountNumber,
+				Number: canonicalDrainSubaccountNumber,
 			},
 			AssetId: constants.Usdc.Id,
 			Amount:  drain.Amount,

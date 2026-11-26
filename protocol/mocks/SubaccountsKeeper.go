@@ -6,6 +6,7 @@ import (
 	big "math/big"
 
 	margin "github.com/dydxprotocol/v4-chain/protocol/lib/margin"
+	spot "github.com/dydxprotocol/v4-chain/protocol/indexer/spot/v1"
 	mock "github.com/stretchr/testify/mock"
 
 	rand "math/rand"
@@ -75,12 +76,12 @@ func (_m *SubaccountsKeeper) DepositFundsFromAccountToSubaccount(ctx types.Conte
 	return r0
 }
 
-// DepositFundsToFundingAccount provides a mock function with given fields: ctx, fromAccount, toSubaccountId, assetId, amount
-func (_m *SubaccountsKeeper) DepositFundsToFundingAccount(ctx types.Context, fromAccount types.AccAddress, toSubaccountId subaccountstypes.SubaccountId, assetId uint32, amount *big.Int) error {
+// DepositFundsFromBankToSubaccount provides a mock function with given fields: ctx, fromAccount, toSubaccountId, assetId, amount
+func (_m *SubaccountsKeeper) DepositFundsFromBankToSubaccount(ctx types.Context, fromAccount types.AccAddress, toSubaccountId subaccountstypes.SubaccountId, assetId uint32, amount *big.Int) error {
 	ret := _m.Called(ctx, fromAccount, toSubaccountId, assetId, amount)
 
 	if len(ret) == 0 {
-		panic("no return value specified for DepositFundsToFundingAccount")
+		panic("no return value specified for DepositFundsFromBankToSubaccount")
 	}
 
 	var r0 error
@@ -93,12 +94,12 @@ func (_m *SubaccountsKeeper) DepositFundsToFundingAccount(ctx types.Context, fro
 	return r0
 }
 
-// WithdrawFundsFromFundingAccount provides a mock function with given fields: ctx, fromSubaccountId, toAccount, assetId, amount
-func (_m *SubaccountsKeeper) WithdrawFundsFromFundingAccount(ctx types.Context, fromSubaccountId subaccountstypes.SubaccountId, toAccount types.AccAddress, assetId uint32, amount *big.Int) error {
+// WithdrawFundsFromSubaccountToBank provides a mock function with given fields: ctx, fromSubaccountId, toAccount, assetId, amount
+func (_m *SubaccountsKeeper) WithdrawFundsFromSubaccountToBank(ctx types.Context, fromSubaccountId subaccountstypes.SubaccountId, toAccount types.AccAddress, assetId uint32, amount *big.Int) error {
 	ret := _m.Called(ctx, fromSubaccountId, toAccount, assetId, amount)
 
 	if len(ret) == 0 {
-		panic("no return value specified for WithdrawFundsFromFundingAccount")
+		panic("no return value specified for WithdrawFundsFromSubaccountToBank")
 	}
 
 	var r0 error
@@ -106,6 +107,20 @@ func (_m *SubaccountsKeeper) WithdrawFundsFromFundingAccount(ctx types.Context, 
 		r0 = rf(ctx, fromSubaccountId, toAccount, assetId, amount)
 	} else {
 		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// BusinessAccountRef provides a mock function with given fields: ctx, id
+func (_m *SubaccountsKeeper) BusinessAccountRef(ctx types.Context, id subaccountstypes.SubaccountId) *spot.AccountRef {
+	ret := _m.Called(ctx, id)
+
+	var r0 *spot.AccountRef
+	if rf, ok := ret.Get(0).(func(types.Context, subaccountstypes.SubaccountId) *spot.AccountRef); ok {
+		r0 = rf(ctx, id)
+	} else if ret.Get(0) != nil {
+		r0 = ret.Get(0).(*spot.AccountRef)
 	}
 
 	return r0

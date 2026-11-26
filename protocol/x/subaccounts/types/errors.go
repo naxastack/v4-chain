@@ -48,7 +48,8 @@ var (
 	ErrGenesisTypedAccountInvalid      = errorsmod.Register(ModuleName, 208, "genesis typed account mapping is invalid")
 	ErrGenesisBusinessCursorInvalid    = errorsmod.Register(ModuleName, 209, "genesis business account cursor is invalid")
 	ErrStatefulReservedQuantumsInvalid = errorsmod.Register(ModuleName, 210, "stateful reserved quantums exceed asset quantums")
-	ErrAccountTypeImmutable            = errorsmod.Register(ModuleName, 211, "subaccount account type cannot be changed")
+	ErrAccountTypeImmutable = errorsmod.Register(ModuleName, 211, "subaccount account type cannot be changed")
+	// 212 reserved: former ErrFundingPortalDisabled
 
 	// 300 - 399: asset position related.
 	ErrAssetPositionsOutOfOrder       = errorsmod.Register(ModuleName, 300, "asset positions are out of order")
@@ -88,12 +89,12 @@ var (
 		ModuleName, 504, "typed transfer route is not allowed")
 	ErrTypedTransferMappingInvalid = errorsmod.Register(
 		ModuleName, 505, "typed transfer account mapping is invalid")
-	ErrFundingSubaccountNotFound = errorsmod.Register(
-		ModuleName, 506, "funding subaccount does not exist")
-	ErrFundingSubaccountRequired = errorsmod.Register(
-		ModuleName, 507, "bank transfer requires a funding subaccount")
-	ErrFundingDepositOwnerMismatch = errorsmod.Register(
-		ModuleName, 508, "deposit sender must match the funding subaccount owner")
+	ErrBankTransferSubaccountNotFound = errorsmod.Register(
+		ModuleName, 506, "bank transfer subaccount does not exist")
+	ErrBankTransferSubaccountRequired = errorsmod.Register(
+		ModuleName, 507, "bank transfer requires a SPOT or PERPETUAL subaccount")
+	ErrDepositOwnerMismatch = errorsmod.Register(
+		ModuleName, 508, "deposit sender must match the subaccount owner")
 	ErrSpotOrderEpochOverflow = errorsmod.Register(
 		ModuleName, 509, "spot order epoch overflow")
 	ErrGenesisSpotOrderEpochInvalid = errorsmod.Register(

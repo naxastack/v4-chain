@@ -51,7 +51,7 @@ module.exports = function createRuntime(ctx) {
       for (const a of expected.spot_accounts) {
         if (a.transition === 'removed') continue;
         const node = current.get(`${a.owner}/${a.number}`); assert(node, 'node account missing');
-        const type = { ACCOUNT_TYPE_SPOT: '2', ACCOUNT_TYPE_FUNDING: '3', ACCOUNT_TYPE_PERPETUAL: '1' }[(node.account_type || node.accountType)] || String(node.account_type || node.accountType);
+        const type = { ACCOUNT_TYPE_SPOT: '2', ACCOUNT_TYPE_PERPETUAL: '1' }[(node.account_type || node.accountType)] || String(node.account_type || node.accountType);
         assert.equal(type, a.accountType);
       }
       for (const position of expected.spot_asset_positions) {

@@ -64,18 +64,18 @@ func TestParallelAnteHandler_ClobAndOther(t *testing.T) {
 						},
 					})
 
-					fundingId := &satypes.SubaccountId{Owner: owner, Number: 1}
+					spotId := &satypes.SubaccountId{Owner: owner, Number: 1}
 					genesisState.Subaccounts = append(genesisState.Subaccounts, satypes.Subaccount{
-						Id:          fundingId,
-						AccountType: satypes.AccountType_ACCOUNT_TYPE_FUNDING,
+						Id:          spotId,
+						AccountType: satypes.AccountType_ACCOUNT_TYPE_SPOT,
 						AssetPositions: []*satypes.AssetPosition{
 							&constants.Usdc_Asset_500_000,
 						},
 					})
 					genesisState.TypedSubaccounts = append(genesisState.TypedSubaccounts, satypes.TypedSubaccount{
 						Owner:        owner,
-						AccountType:  satypes.AccountType_ACCOUNT_TYPE_FUNDING,
-						SubaccountId: fundingId,
+						AccountType:  satypes.AccountType_ACCOUNT_TYPE_SPOT,
+						SubaccountId: spotId,
 					})
 				}
 			},

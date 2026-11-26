@@ -48,13 +48,20 @@ func TestCreateSubaccountRejectsInvalidAndDuplicateRequests(t *testing.T) {
 
 	_, err = server.CreateSubaccount(goCtx, &types.MsgCreateSubaccount{
 		Owner:       owner,
-		AccountType: types.AccountType_ACCOUNT_TYPE_FUNDING,
+		AccountType: types.AccountType(3),
+	})
+	require.ErrorIs(t, err, types.ErrInvalidAccountType)
+	require.Equal(t, uint32(1), k.GetNextBusinessSubaccountNumber(ctx, owner))
+
+	_, err = server.CreateSubaccount(goCtx, &types.MsgCreateSubaccount{
+		Owner:       owner,
+		AccountType: types.AccountType_ACCOUNT_TYPE_SPOT,
 	})
 	require.NoError(t, err)
 
 	_, err = server.CreateSubaccount(goCtx, &types.MsgCreateSubaccount{
 		Owner:       owner,
-		AccountType: types.AccountType_ACCOUNT_TYPE_FUNDING,
+		AccountType: types.AccountType_ACCOUNT_TYPE_SPOT,
 	})
 	require.ErrorIs(t, err, types.ErrAccountTypeAlreadyExists)
 	require.Equal(t, uint32(2), k.GetNextBusinessSubaccountNumber(ctx, owner))

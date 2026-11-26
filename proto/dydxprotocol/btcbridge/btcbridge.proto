@@ -288,6 +288,11 @@ message MsgSubmitHeadersResponse {
 }
 // Query exposes bounded header state, never asset issuance permission.
 service Query {
+  // UserOperationReadiness exposes existing root/fence checks, not execution approval.
+  rpc UserOperationReadiness(QueryUserOperationReadinessRequest) returns (QueryUserOperationReadinessResponse) {
+    option (google.api.http).get = "/naxa/btcbridge/v1/user-operation-readiness";
+  }
+
   rpc WithdrawalPaymentCandidates(QueryWithdrawalPaymentCandidatesRequest) returns (QueryWithdrawalPaymentCandidatesResponse) {
     option (google.api.http).get = "/naxa/btcbridge/v1/withdrawal/payment-candidates";
   }
@@ -813,3 +818,16 @@ message MsgSettleWithdrawalPayment {
 message MsgSettleWithdrawalPaymentResponse { bool included_only = 1; bool displaced = 2; }
 message QueryWithdrawalSettlementRequest { bytes permit_id = 1; }
 message QueryWithdrawalSettlementResponse { string phase = 1; bool displaced = 2; }
+
+// QueryUserOperationReadinessRequest contains no transaction or private material.
+message QueryUserOperationReadinessRequest {}
+// QueryUserOperationReadinessResponse is a same-height precheck; execution remains authoritative.
+message QueryUserOperationReadinessResponse {
+  string chain_id = 1;
+  int64 height = 2;
+  bool address_root_ready = 3;
+  string address_root_reason = 4;
+  bool redemption_fence_ready = 5;
+  string redemption_fence_reason = 6;
+  uint64 minimum_deposit_sat = 7;
+}

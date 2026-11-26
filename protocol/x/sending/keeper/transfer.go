@@ -92,7 +92,7 @@ func (k Keeper) ProcessDepositToSubaccount(
 	}
 
 	cacheCtx, write := ctx.CacheContext()
-	if err := k.subaccountsKeeper.DepositFundsToFundingAccount(
+	if err := k.subaccountsKeeper.DepositFundsFromBankToSubaccount(
 		cacheCtx,
 		senderAccAddress,
 		msgDepositToSubaccount.Recipient,
@@ -110,7 +110,13 @@ func (k Keeper) ProcessDepositToSubaccount(
 			k.GenerateDepositEvent(msgDepositToSubaccount),
 		),
 	)
-	k.emitBusinessTransfer(cacheCtx, &spot.AccountRef{Owner: msgDepositToSubaccount.Sender, EndpointKind: "bank"}, fundingRef(msgDepositToSubaccount.Recipient), msgDepositToSubaccount.AssetId, new(big.Int).SetUint64(msgDepositToSubaccount.Quantums))
+	k.emitBusinessTransfer(
+		cacheCtx,
+		&spot.AccountRef{Owner: msgDepositToSubaccount.Sender, EndpointKind: "bank"},
+		k.businessRef(cacheCtx, msgDepositToSubaccount.Recipient),
+		msgDepositToSubaccount.AssetId,
+		new(big.Int).SetUint64(msgDepositToSubaccount.Quantums),
+	)
 	write()
 
 	metrics.EmitTelemetryWithLabelsForExecMode(
@@ -151,7 +157,7 @@ func (k Keeper) ProcessWithdrawFromSubaccount(
 	}
 
 	cacheCtx, write := ctx.CacheContext()
-	if err := k.subaccountsKeeper.WithdrawFundsFromFundingAccount(
+	if err := k.subaccountsKeeper.WithdrawFundsFromSubaccountToBank(
 		cacheCtx,
 		msgWithdrawFromSubaccount.Sender,
 		recipientAccAddress,
@@ -169,7 +175,13 @@ func (k Keeper) ProcessWithdrawFromSubaccount(
 			k.GenerateWithdrawEvent(msgWithdrawFromSubaccount),
 		),
 	)
-	k.emitBusinessTransfer(cacheCtx, fundingRef(msgWithdrawFromSubaccount.Sender), &spot.AccountRef{Owner: msgWithdrawFromSubaccount.Recipient, EndpointKind: "bank"}, msgWithdrawFromSubaccount.AssetId, new(big.Int).SetUint64(msgWithdrawFromSubaccount.Quantums))
+	k.emitBusinessTransfer(
+		cacheCtx,
+		k.businessRef(cacheCtx, msgWithdrawFromSubaccount.Sender),
+		&spot.AccountRef{Owner: msgWithdrawFromSubaccount.Recipient, EndpointKind: "bank"},
+		msgWithdrawFromSubaccount.AssetId,
+		new(big.Int).SetUint64(msgWithdrawFromSubaccount.Quantums),
+	)
 	write()
 
 	telemetry.SetGaugeWithLabels(

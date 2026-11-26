@@ -16,6 +16,7 @@ func (k Keeper) hasSubaccount(ctx sdk.Context, id types.SubaccountId) bool {
 // validateTypedTransfer validates business-account routing and returns whether
 // the transfer uses the typed-account path. Transfers between perpetual or
 // legacy unspecified accounts retain the existing behavior.
+// FUNDING routes are disabled; SPOT↔PERPETUAL remains forbidden (use bank).
 func (k Keeper) validateTypedTransfer(
 	ctx sdk.Context,
 	senderID types.SubaccountId,
@@ -38,36 +39,16 @@ func (k Keeper) validateTypedTransfer(
 	if senderID.Owner != recipientID.Owner {
 		return true, types.ErrTypedTransferOwnerMismatch
 	}
-	var validateAsset func(sdk.Context, uint32) error
-	switch {
-	case senderType == types.AccountType_ACCOUNT_TYPE_FUNDING &&
-		recipientType == types.AccountType_ACCOUNT_TYPE_SPOT:
-		validateAsset = k.assetsKeeper.ValidateAssetForSpotTrading
-	case senderType == types.AccountType_ACCOUNT_TYPE_SPOT &&
-		recipientType == types.AccountType_ACCOUNT_TYPE_FUNDING:
-		validateAsset = k.assetsKeeper.ValidateAssetForWithdrawal
-	case senderType == types.AccountType_ACCOUNT_TYPE_FUNDING &&
-		recipientType == types.AccountType_ACCOUNT_TYPE_PERPETUAL:
-		validateAsset = k.assetsKeeper.ValidateAssetForPerpetual
-	case senderType == types.AccountType_ACCOUNT_TYPE_PERPETUAL &&
-		recipientType == types.AccountType_ACCOUNT_TYPE_FUNDING:
-		validateAsset = k.assetsKeeper.ValidateAssetForWithdrawal
-	default:
-		return true, errorsmod.Wrapf(
-			types.ErrTypedTransferRouteNotAllowed,
-			"%s to %s",
-			senderType.String(),
-			recipientType.String(),
-		)
-	}
 
-	if senderIsBusiness && !k.isCanonicalBusinessSubaccount(ctx, senderID, senderType) {
-		return true, types.ErrTypedTransferMappingInvalid
-	}
-	if recipientIsBusiness && !k.isCanonicalBusinessSubaccount(ctx, recipientID, recipientType) {
-		return true, types.ErrTypedTransferMappingInvalid
-	}
-	return true, validateAsset(ctx, assetID)
+	// No subaccount↔subaccount business routes remain after disabling FUNDING.
+	// SPOT↔PERPETUAL and any FUNDING edge must go through bank.
+	_ = assetID
+	return true, errorsmod.Wrapf(
+		types.ErrTypedTransferRouteNotAllowed,
+		"%s to %s",
+		senderType.String(),
+		recipientType.String(),
+	)
 }
 
 func (k Keeper) isCanonicalBusinessSubaccount(
@@ -89,7 +70,6 @@ func (k Keeper) getTransferAccountType(
 	}
 	for _, accountType := range []types.AccountType{
 		types.AccountType_ACCOUNT_TYPE_SPOT,
-		types.AccountType_ACCOUNT_TYPE_FUNDING,
 	} {
 		mappedID, exists := k.GetTypedSubaccount(ctx, id.Owner, accountType)
 		if exists && mappedID == id {

@@ -1,13 +1,15 @@
 package types
 
-// IsBusinessAccountType reports whether the account type can be explicitly created.
+// IsBusinessAccountType reports whether the account type is a business subaccount
+// type that participates in typed transfer / indexer business paths.
 func (accountType AccountType) IsBusinessAccountType() bool {
-	return accountType == AccountType_ACCOUNT_TYPE_SPOT || accountType == AccountType_ACCOUNT_TYPE_FUNDING
+	return accountType == AccountType_ACCOUNT_TYPE_SPOT
 }
 
 // ValidateBusinessAccountType validates an account type for explicit creation.
+// Only SPOT may be created.
 func ValidateBusinessAccountType(accountType AccountType) error {
-	if !accountType.IsBusinessAccountType() {
+	if accountType != AccountType_ACCOUNT_TYPE_SPOT {
 		return ErrInvalidAccountType
 	}
 	return nil
@@ -18,8 +20,7 @@ func ValidateBusinessAccountType(accountType AccountType) error {
 func ValidateAccountTypeTransition(current AccountType, next AccountType) error {
 	if next != AccountType_ACCOUNT_TYPE_UNSPECIFIED &&
 		next != AccountType_ACCOUNT_TYPE_PERPETUAL &&
-		next != AccountType_ACCOUNT_TYPE_SPOT &&
-		next != AccountType_ACCOUNT_TYPE_FUNDING {
+		next != AccountType_ACCOUNT_TYPE_SPOT {
 		return ErrInvalidAccountType
 	}
 	if current != AccountType_ACCOUNT_TYPE_UNSPECIFIED && current != next {

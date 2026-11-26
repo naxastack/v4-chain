@@ -19,7 +19,6 @@ func TestSubaccount_AccountTypeProtoRoundTrip(t *testing.T) {
 	tests := map[string]types.AccountType{
 		"perpetual": types.AccountType_ACCOUNT_TYPE_PERPETUAL,
 		"spot":      types.AccountType_ACCOUNT_TYPE_SPOT,
-		"funding":   types.AccountType_ACCOUNT_TYPE_FUNDING,
 	}
 
 	for name, accountType := range tests {

@@ -1,62 +1,59 @@
 syntax = "proto3";
 package dydxprotocol.subaccounts;
 
+import "cosmos/base/query/v1beta1/pagination.proto";
 import "cosmos_proto/cosmos.proto";
+import "dydxprotocol/subaccounts/subaccount.proto";
 import "gogoproto/gogo.proto";
 import "google/api/annotations.proto";
-import "cosmos/base/query/v1beta1/pagination.proto";
-import "dydxprotocol/subaccounts/subaccount.proto";
 
 option go_package = "github.com/dydxprotocol/v4-chain/protocol/x/subaccounts/types";
 
 // Query defines the gRPC querier service.
 service Query {
+  // BusinessAccounts returns the two explicitly typed accounts of an owner.
+  rpc BusinessAccounts(QueryBusinessAccountsRequest) returns (QueryBusinessAccountsResponse) {
+    option (google.api.http).get = "/dydxprotocol/subaccounts/business_accounts/{owner}";
+  }
+
   // Queries a Subaccount by id
   rpc Subaccount(QueryGetSubaccountRequest) returns (QuerySubaccountResponse) {
-    option (google.api.http).get =
-        "/dydxprotocol/subaccounts/subaccount/{owner}/{number}";
+    option (google.api.http).get = "/dydxprotocol/subaccounts/subaccount/{owner}/{number}";
   }
 
   // Queries a list of Subaccount items.
-  rpc SubaccountAll(QueryAllSubaccountRequest)
-      returns (QuerySubaccountAllResponse) {
+  rpc SubaccountAll(QueryAllSubaccountRequest) returns (QuerySubaccountAllResponse) {
     option (google.api.http).get = "/dydxprotocol/subaccounts/subaccount";
   }
 
   // Queries information about whether withdrawal and transfers are blocked, and
   // if so which block they are re-enabled on.
-  rpc GetWithdrawalAndTransfersBlockedInfo(
-      QueryGetWithdrawalAndTransfersBlockedInfoRequest)
-      returns (QueryGetWithdrawalAndTransfersBlockedInfoResponse) {
+  rpc GetWithdrawalAndTransfersBlockedInfo(QueryGetWithdrawalAndTransfersBlockedInfoRequest) returns (QueryGetWithdrawalAndTransfersBlockedInfoResponse) {
     option (google.api.http).get =
-        "/dydxprotocol/subaccounts/withdrawals_and_transfers_blocked_info/"
-        "{perpetual_id}";
+      "/dydxprotocol/subaccounts/withdrawals_and_transfers_blocked_info/"
+      "{perpetual_id}";
   }
 
   // Queries the collateral pool account address for a perpetual id.
-  rpc CollateralPoolAddress(QueryCollateralPoolAddressRequest)
-      returns (QueryCollateralPoolAddressResponse) {
-    option (google.api.http).get =
-        "/dydxprotocol/subaccounts/collateral_pool_address/{perpetual_id}";
+  rpc CollateralPoolAddress(QueryCollateralPoolAddressRequest) returns (QueryCollateralPoolAddressResponse) {
+    option (google.api.http).get = "/dydxprotocol/subaccounts/collateral_pool_address/{perpetual_id}";
   }
 
   // Queries the current spot short-term order epoch for one asset.
-  rpc SpotOrderEpoch(QuerySpotOrderEpochRequest)
-      returns (QuerySpotOrderEpochResponse) {
-    option (google.api.http).get =
-        "/dydxprotocol/subaccounts/spot_order_epoch/{owner}/{number}/{asset_id}";
+  rpc SpotOrderEpoch(QuerySpotOrderEpochRequest) returns (QuerySpotOrderEpochResponse) {
+    option (google.api.http).get = "/dydxprotocol/subaccounts/spot_order_epoch/{owner}/{number}/{asset_id}";
   }
 }
 
 // QueryGetSubaccountRequest is request type for the Query RPC method.
 message QueryGetSubaccountRequest {
-  string owner = 1 [ (cosmos_proto.scalar) = "cosmos.AddressString" ];
+  string owner = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   uint32 number = 2;
 }
 
 // QuerySubaccountResponse is response type for the Query RPC method.
 message QuerySubaccountResponse {
-  Subaccount subaccount = 1 [ (gogoproto.nullable) = false ];
+  Subaccount subaccount = 1 [(gogoproto.nullable) = false];
 }
 
 // QueryAllSubaccountRequest is request type for the Query RPC method.
@@ -66,7 +63,7 @@ message QueryAllSubaccountRequest {
 
 // QuerySubaccountAllResponse is response type for the Query RPC method.
 message QuerySubaccountAllResponse {
-  repeated Subaccount subaccount = 1 [ (gogoproto.nullable) = false ];
+  repeated Subaccount subaccount = 1 [(gogoproto.nullable) = false];
   cosmos.base.query.v1beta1.PageResponse pagination = 2;
 }
 
@@ -88,23 +85,46 @@ message QueryGetWithdrawalAndTransfersBlockedInfoResponse {
 // QueryCollateralPoolAddressRequest is the request type for fetching the
 // account address of the collateral pool associated with the passed in
 // perpetual id.
-message QueryCollateralPoolAddressRequest { uint32 perpetual_id = 1; }
+message QueryCollateralPoolAddressRequest {
+  uint32 perpetual_id = 1;
+}
 
 // QueryCollateralPoolAddressResponse is a response type for fetching the
 // account address of the collateral pool associated with the passed in
 // perpetual id.
 message QueryCollateralPoolAddressResponse {
-  string collateral_pool_address = 1
-      [ (cosmos_proto.scalar) = "cosmos.AddressString" ];
+  string collateral_pool_address = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
 }
 
 // QuerySpotOrderEpochRequest identifies one subaccount asset.
 message QuerySpotOrderEpochRequest {
-  string owner = 1 [ (cosmos_proto.scalar) = "cosmos.AddressString" ];
+  string owner = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   uint32 number = 2;
   uint32 asset_id = 3;
 }
 
 // QuerySpotOrderEpochResponse contains the current short-term order epoch.
-// A missing record returns zero. Funding accounts do not store an epoch.
-message QuerySpotOrderEpochResponse { uint64 epoch = 1; }
+// A missing record returns zero. Only SPOT accounts store an epoch.
+message QuerySpotOrderEpochResponse {
+  uint64 epoch = 1;
+}
+
+// QueryBusinessAccountsRequest identifies one owner without scanning accounts.
+message QueryBusinessAccountsRequest {
+  string owner = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+}
+
+// BusinessAccountLookup distinguishes an absent account from account number zero.
+message BusinessAccountLookup {
+  bool found = 1;
+  SubaccountId id = 2;
+}
+
+// QueryBusinessAccountsResponse reports identities and the actual query context.
+message QueryBusinessAccountsResponse {
+  string chain_id = 1;
+  uint64 height = 2;
+  reserved 3;
+  reserved "funding";
+  BusinessAccountLookup spot = 4 [(gogoproto.nullable) = false];
+}

@@ -231,7 +231,7 @@ func TestValidateSubaccountCandidate(t *testing.T) {
 		{
 			name: "empty business account is valid",
 			subaccount: types.Subaccount{
-				AccountType: types.AccountType_ACCOUNT_TYPE_FUNDING,
+				AccountType: types.AccountType_ACCOUNT_TYPE_SPOT,
 			},
 		},
 		{

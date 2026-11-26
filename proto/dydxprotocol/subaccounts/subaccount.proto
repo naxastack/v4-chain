@@ -21,7 +21,8 @@ enum AccountType {
   ACCOUNT_TYPE_UNSPECIFIED = 0;
   ACCOUNT_TYPE_PERPETUAL = 1;
   ACCOUNT_TYPE_SPOT = 2;
-  ACCOUNT_TYPE_FUNDING = 3;
+  reserved 3;
+  reserved "ACCOUNT_TYPE_FUNDING";
 }
 
 // Subaccount defines a single sub-account for a given address.

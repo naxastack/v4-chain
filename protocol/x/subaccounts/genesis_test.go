@@ -61,7 +61,7 @@ func assertSubaccountUpdateEventsInIndexerBlock(
 
 func TestGenesisPreservesTypedMappingsAndBusinessCursors(t *testing.T) {
 	spotOwner := "dydx1spotowner0000000000000000000000000000000"
-	fundingOwner := "dydx1fundingowner0000000000000000000000000000"
+	spotOwner2 := "dydx1spotowner200000000000000000000000000000"
 	genesisState := types.GenesisState{
 		Subaccounts: []types.Subaccount{
 			{
@@ -70,18 +70,18 @@ func TestGenesisPreservesTypedMappingsAndBusinessCursors(t *testing.T) {
 				AssetPositions: testutil.CreateUsdcAssetPositions(big.NewInt(1_000)),
 			},
 			{
-				Id:             &types.SubaccountId{Owner: fundingOwner, Number: 1},
-				AccountType:    types.AccountType_ACCOUNT_TYPE_FUNDING,
+				Id:             &types.SubaccountId{Owner: spotOwner2, Number: 1},
+				AccountType:    types.AccountType_ACCOUNT_TYPE_SPOT,
 				AssetPositions: testutil.CreateUsdcAssetPositions(big.NewInt(2_000)),
 			},
 		},
 		TypedSubaccounts: []types.TypedSubaccount{
 			{Owner: spotOwner, AccountType: types.AccountType_ACCOUNT_TYPE_SPOT, SubaccountId: &types.SubaccountId{Owner: spotOwner, Number: 1}},
-			{Owner: fundingOwner, AccountType: types.AccountType_ACCOUNT_TYPE_FUNDING, SubaccountId: &types.SubaccountId{Owner: fundingOwner, Number: 1}},
+			{Owner: spotOwner2, AccountType: types.AccountType_ACCOUNT_TYPE_SPOT, SubaccountId: &types.SubaccountId{Owner: spotOwner2, Number: 1}},
 		},
 		BusinessNumberCursors: []types.BusinessSubaccountNumberCursor{
 			{Owner: spotOwner, NextNumber: 2},
-			{Owner: fundingOwner, NextNumber: 2},
+			{Owner: spotOwner2, NextNumber: 2},
 		},
 	}
 

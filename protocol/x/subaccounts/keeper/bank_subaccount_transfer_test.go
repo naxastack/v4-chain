@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestFundingAccountDepositAndWithdrawal(t *testing.T) {
+func TestBankSpotDepositAndWithdrawal(t *testing.T) {
 	ctx, k, _, _, _, bankKeeper, assetsKeeper, _, _, _, _ :=
 		keepertest.SubaccountsKeepers(t, true)
 	require.NoError(t, keepertest.CreateUsdcAsset(ctx, assetsKeeper))
@@ -31,39 +31,41 @@ func TestFundingAccountDepositAndWithdrawal(t *testing.T) {
 		*bankKeeper,
 	))
 
-	fundingID := types.SubaccountId{Owner: owner, Number: 1}
+	spotID := types.SubaccountId{Owner: owner, Number: 1}
 	k.SetSubaccount(ctx, types.Subaccount{
-		Id:          &fundingID,
-		AccountType: types.AccountType_ACCOUNT_TYPE_FUNDING,
+		Id:          &spotID,
+		AccountType: types.AccountType_ACCOUNT_TYPE_SPOT,
 	})
-	k.SetTypedSubaccount(ctx, owner, types.AccountType_ACCOUNT_TYPE_FUNDING, fundingID)
+	k.SetTypedSubaccount(ctx, owner, types.AccountType_ACCOUNT_TYPE_SPOT, spotID)
 
-	require.NoError(t, k.DepositFundsToFundingAccount(
+	require.NoError(t, k.DepositFundsFromBankToSubaccount(
 		ctx,
 		ownerAddress,
-		fundingID,
+		spotID,
 		constants.Usdc.Id,
 		big.NewInt(500),
 	))
-	fundingSubaccount := k.GetSubaccount(ctx, fundingID)
-	require.Equal(t, int64(500), fundingSubaccount.GetUsdcPosition().Int64())
+	spotSubaccount := k.GetSubaccount(ctx, spotID)
+	require.Equal(t, int64(500), spotSubaccount.GetUsdcPosition().Int64())
 	require.Equal(t, int64(500), bankKeeper.GetBalance(ctx, ownerAddress, constants.Usdc.Denom).Amount.Int64())
 	require.Equal(t, int64(500), bankKeeper.GetBalance(ctx, types.ModuleAddress, constants.Usdc.Denom).Amount.Int64())
 
-	require.NoError(t, k.WithdrawFundsFromFundingAccount(
+	epochBefore := k.GetSpotOrderEpoch(ctx, spotID, constants.Usdc.Id)
+	require.NoError(t, k.WithdrawFundsFromSubaccountToBank(
 		ctx,
-		fundingID,
+		spotID,
 		recipientAddress,
 		constants.Usdc.Id,
 		big.NewInt(200),
 	))
-	fundingSubaccount = k.GetSubaccount(ctx, fundingID)
-	require.Equal(t, int64(300), fundingSubaccount.GetUsdcPosition().Int64())
+	spotSubaccount = k.GetSubaccount(ctx, spotID)
+	require.Equal(t, int64(300), spotSubaccount.GetUsdcPosition().Int64())
 	require.Equal(t, int64(300), bankKeeper.GetBalance(ctx, types.ModuleAddress, constants.Usdc.Denom).Amount.Int64())
 	require.Equal(t, int64(200), bankKeeper.GetBalance(ctx, recipientAddress, constants.Usdc.Denom).Amount.Int64())
+	require.Equal(t, epochBefore+1, k.GetSpotOrderEpoch(ctx, spotID, constants.Usdc.Id))
 }
 
-func TestFundingAccountDepositValidationAndRollback(t *testing.T) {
+func TestBankSpotDepositValidationAndRollback(t *testing.T) {
 	ctx, k, _, _, _, bankKeeper, assetsKeeper, _, _, _, _ :=
 		keepertest.SubaccountsKeepers(t, true)
 	require.NoError(t, keepertest.CreateUsdcAsset(ctx, assetsKeeper))
@@ -77,45 +79,53 @@ func TestFundingAccountDepositValidationAndRollback(t *testing.T) {
 		sdk.NewCoins(sdk.NewCoin(constants.Usdc.Denom, sdkmath.NewInt(100))),
 		*bankKeeper,
 	))
-	fundingID := types.SubaccountId{Owner: owner, Number: 1}
+	spotID := types.SubaccountId{Owner: owner, Number: 1}
 
-	err := k.DepositFundsToFundingAccount(
+	err := k.DepositFundsFromBankToSubaccount(
 		ctx,
 		ownerAddress,
-		fundingID,
+		spotID,
 		constants.Usdc.Id,
 		big.NewInt(10),
 	)
-	require.ErrorIs(t, err, types.ErrFundingSubaccountNotFound)
+	require.ErrorIs(t, err, types.ErrBankTransferSubaccountNotFound)
 
-	k.SetSubaccount(ctx, types.Subaccount{Id: &fundingID, AccountType: types.AccountType_ACCOUNT_TYPE_FUNDING})
-	k.SetTypedSubaccount(ctx, owner, types.AccountType_ACCOUNT_TYPE_FUNDING, fundingID)
+	k.SetSubaccount(ctx, types.Subaccount{Id: &spotID, AccountType: types.AccountType_ACCOUNT_TYPE_SPOT})
+	k.SetTypedSubaccount(ctx, owner, types.AccountType_ACCOUNT_TYPE_SPOT, spotID)
 
 	otherAddress := sdk.MustAccAddressFromBech32(sampletest.AccAddress())
-	err = k.DepositFundsToFundingAccount(
+	err = k.DepositFundsFromBankToSubaccount(
 		ctx,
 		otherAddress,
-		fundingID,
+		spotID,
 		constants.Usdc.Id,
 		big.NewInt(10),
 	)
-	require.ErrorIs(t, err, types.ErrFundingDepositOwnerMismatch)
+	require.ErrorIs(t, err, types.ErrDepositOwnerMismatch)
 
-	err = k.DepositFundsToFundingAccount(
+	err = k.DepositFundsFromBankToSubaccount(
 		ctx,
 		ownerAddress,
-		fundingID,
+		spotID,
 		constants.Usdc.Id,
 		big.NewInt(200),
 	)
 	require.Error(t, err)
-	fundingSubaccount := k.GetSubaccount(ctx, fundingID)
-	require.Zero(t, fundingSubaccount.GetUsdcPosition().Sign())
+	spotSubaccount := k.GetSubaccount(ctx, spotID)
+	require.Zero(t, spotSubaccount.GetUsdcPosition().Sign())
 	require.Equal(t, int64(100), bankKeeper.GetBalance(ctx, ownerAddress, constants.Usdc.Denom).Amount.Int64())
 	require.Zero(t, bankKeeper.GetBalance(ctx, types.ModuleAddress, constants.Usdc.Denom).Amount.Int64())
 }
 
-func TestFundingWithdrawalAllowedWhenDepositsPaused(t *testing.T) {
+func TestCreateInvalidBusinessAccountTypeRejected(t *testing.T) {
+	require.ErrorIs(t,
+		types.ValidateBusinessAccountType(types.AccountType_ACCOUNT_TYPE_PERPETUAL),
+		types.ErrInvalidAccountType,
+	)
+	require.NoError(t, types.ValidateBusinessAccountType(types.AccountType_ACCOUNT_TYPE_SPOT))
+}
+
+func TestSpotWithdrawalAllowedWhenDepositsPaused(t *testing.T) {
 	ctx, k, _, _, _, bankKeeper, assetsKeeper, _, _, _, _ :=
 		keepertest.SubaccountsKeepers(t, true)
 	require.NoError(t, keepertest.CreateUsdcAsset(ctx, assetsKeeper))
@@ -123,19 +133,19 @@ func TestFundingWithdrawalAllowedWhenDepositsPaused(t *testing.T) {
 
 	owner := sampletest.AccAddress()
 	ownerAddress := sdk.MustAccAddressFromBech32(owner)
-	fundingID := types.SubaccountId{Owner: owner, Number: 1}
-	k.SetSubaccount(ctx, types.Subaccount{Id: &fundingID, AccountType: types.AccountType_ACCOUNT_TYPE_FUNDING})
-	k.SetTypedSubaccount(ctx, owner, types.AccountType_ACCOUNT_TYPE_FUNDING, fundingID)
+	spotID := types.SubaccountId{Owner: owner, Number: 1}
+	k.SetSubaccount(ctx, types.Subaccount{Id: &spotID, AccountType: types.AccountType_ACCOUNT_TYPE_SPOT})
+	k.SetTypedSubaccount(ctx, owner, types.AccountType_ACCOUNT_TYPE_SPOT, spotID)
 	require.NoError(t, banktest.FundAccount(
 		ctx,
 		ownerAddress,
 		sdk.NewCoins(sdk.NewCoin(constants.Usdc.Denom, sdkmath.NewInt(100))),
 		*bankKeeper,
 	))
-	require.NoError(t, k.DepositFundsToFundingAccount(
+	require.NoError(t, k.DepositFundsFromBankToSubaccount(
 		ctx,
 		ownerAddress,
-		fundingID,
+		spotID,
 		constants.Usdc.Id,
 		big.NewInt(100),
 	))
@@ -146,23 +156,23 @@ func TestFundingWithdrawalAllowedWhenDepositsPaused(t *testing.T) {
 	policy.SpotTradingEnabled = false
 	require.NoError(t, assetsKeeper.UpdateAssetPolicy(ctx, policy))
 
-	err := k.DepositFundsToFundingAccount(
+	err := k.DepositFundsFromBankToSubaccount(
 		ctx,
 		ownerAddress,
-		fundingID,
+		spotID,
 		constants.Usdc.Id,
 		big.NewInt(1),
 	)
-	require.ErrorIs(t, err, assettypes.ErrAssetDepositsDisabled)
+	require.ErrorIs(t, err, assettypes.ErrAssetSpotTradingDisabled)
 
-	require.NoError(t, k.WithdrawFundsFromFundingAccount(
+	require.NoError(t, k.WithdrawFundsFromSubaccountToBank(
 		ctx,
-		fundingID,
+		spotID,
 		ownerAddress,
 		constants.Usdc.Id,
 		big.NewInt(100),
 	))
-	fundingSubaccount := k.GetSubaccount(ctx, fundingID)
-	require.Zero(t, fundingSubaccount.GetUsdcPosition().Sign())
+	spotSubaccount := k.GetSubaccount(ctx, spotID)
+	require.Zero(t, spotSubaccount.GetUsdcPosition().Sign())
 	require.Equal(t, int64(100), bankKeeper.GetBalance(ctx, ownerAddress, constants.Usdc.Denom).Amount.Int64())
 }
