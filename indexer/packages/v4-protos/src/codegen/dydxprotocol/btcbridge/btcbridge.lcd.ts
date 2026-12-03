@@ -1,6 +1,6 @@
 import { setPaginationParams } from "../../helpers";
 import { LCDClient } from "@osmonauts/lcd";
-import { QueryWithdrawalPaymentCandidatesRequest, QueryWithdrawalPaymentCandidatesResponseSDKType, QueryWithdrawalPermitRequest, QueryWithdrawalPermitResponseSDKType, QueryWithdrawalSignAttemptRequest, QueryWithdrawalSignAttemptResponseSDKType, QueryWithdrawalSignedRequest, QueryWithdrawalSignedResponseSDKType, QueryWithdrawalSettlementRequest, QueryWithdrawalSettlementResponseSDKType, QueryWithdrawalParamsRequest, QueryWithdrawalParamsResponseSDKType, QueryWithdrawalRequest, QueryWithdrawalResponseSDKType, QueryWithdrawalsRequest, QueryWithdrawalsResponseSDKType, QueryWithdrawalPlanRequest, QueryWithdrawalPlanResponseSDKType, QueryWithdrawalInputRequest, QueryWithdrawalInputResponseSDKType, QueryRegistryManifestV2Request, QueryRegistryManifestV2ResponseSDKType, QueryRegistryRevisionsV2Request, QueryRegistryRevisionsV2ResponseSDKType, QueryTSSAddressPolicyRequest, QueryTSSAddressPolicyResponseSDKType, QueryTSSStateRequest, QueryTSSStateResponseSDKType, QueryDepositClassificationRequest, QueryDepositClassificationResponseSDKType, QueryCreditRequest, QueryCreditResponseSDKType, QueryReserveSummaryRequest, QueryReserveSummaryResponseSDKType, QuerySourceRequest, QuerySourceResponseSDKType, QueryJournalRequest, QueryJournalResponseSDKType, QueryStatusRequest, QueryStatusResponseSDKType, QueryHeaderRequest, QueryHeaderResponseSDKType, QueryDepositAddressRequest, QueryDepositAddressResponseSDKType, QueryLookupScriptRequest, QueryLookupScriptResponseSDKType, QueryRegistrySnapshotRequest, QueryRegistrySnapshotResponseSDKType, QueryRegistryChangesRequest, QueryRegistryChangesResponseSDKType, QueryTxEvidenceRequest, QueryTxEvidenceResponseSDKType } from "./btcbridge";
+import { QueryUserOperationReadinessRequest, QueryUserOperationReadinessResponseSDKType, QueryWithdrawalPaymentCandidatesRequest, QueryWithdrawalPaymentCandidatesResponseSDKType, QueryWithdrawalPermitRequest, QueryWithdrawalPermitResponseSDKType, QueryWithdrawalSignAttemptRequest, QueryWithdrawalSignAttemptResponseSDKType, QueryWithdrawalSignedRequest, QueryWithdrawalSignedResponseSDKType, QueryWithdrawalSettlementRequest, QueryWithdrawalSettlementResponseSDKType, QueryWithdrawalParamsRequest, QueryWithdrawalParamsResponseSDKType, QueryWithdrawalRequest, QueryWithdrawalResponseSDKType, QueryWithdrawalsRequest, QueryWithdrawalsResponseSDKType, QueryWithdrawalPlanRequest, QueryWithdrawalPlanResponseSDKType, QueryWithdrawalInputRequest, QueryWithdrawalInputResponseSDKType, QueryRegistryManifestV2Request, QueryRegistryManifestV2ResponseSDKType, QueryRegistryRevisionsV2Request, QueryRegistryRevisionsV2ResponseSDKType, QueryTSSAddressPolicyRequest, QueryTSSAddressPolicyResponseSDKType, QueryTSSStateRequest, QueryTSSStateResponseSDKType, QueryDepositClassificationRequest, QueryDepositClassificationResponseSDKType, QueryCreditRequest, QueryCreditResponseSDKType, QueryReserveSummaryRequest, QueryReserveSummaryResponseSDKType, QuerySourceRequest, QuerySourceResponseSDKType, QueryJournalRequest, QueryJournalResponseSDKType, QueryStatusRequest, QueryStatusResponseSDKType, QueryHeaderRequest, QueryHeaderResponseSDKType, QueryDepositAddressRequest, QueryDepositAddressResponseSDKType, QueryLookupScriptRequest, QueryLookupScriptResponseSDKType, QueryRegistrySnapshotRequest, QueryRegistrySnapshotResponseSDKType, QueryRegistryChangesRequest, QueryRegistryChangesResponseSDKType, QueryTxEvidenceRequest, QueryTxEvidenceResponseSDKType } from "./btcbridge";
 export class LCDQueryClient {
   req: LCDClient;
 
@@ -10,6 +10,7 @@ export class LCDQueryClient {
     requestClient: LCDClient;
   }) {
     this.req = requestClient;
+    this.userOperationReadiness = this.userOperationReadiness.bind(this);
     this.withdrawalPaymentCandidates = this.withdrawalPaymentCandidates.bind(this);
     this.withdrawalPermit = this.withdrawalPermit.bind(this);
     this.withdrawalSignAttempt = this.withdrawalSignAttempt.bind(this);
@@ -36,6 +37,13 @@ export class LCDQueryClient {
     this.registrySnapshot = this.registrySnapshot.bind(this);
     this.registryChanges = this.registryChanges.bind(this);
     this.txEvidence = this.txEvidence.bind(this);
+  }
+  /* UserOperationReadiness exposes existing root/fence checks, not execution approval. */
+
+
+  async userOperationReadiness(_params: QueryUserOperationReadinessRequest = {}): Promise<QueryUserOperationReadinessResponseSDKType> {
+    const endpoint = `naxa/btcbridge/v1/user-operation-readiness`;
+    return await this.req.get<QueryUserOperationReadinessResponseSDKType>(endpoint);
   }
   /* WithdrawalPaymentCandidates */
 

@@ -1,5 +1,5 @@
 import { PageRequest, PageRequestSDKType, PageResponse, PageResponseSDKType } from "../../cosmos/base/query/v1beta1/pagination";
-import { Subaccount, SubaccountSDKType } from "./subaccount";
+import { Subaccount, SubaccountSDKType, SubaccountId, SubaccountIdSDKType } from "./subaccount";
 import * as _m0 from "protobufjs/minimal";
 import { DeepPartial, Long } from "../../helpers";
 /** QueryGetSubaccountRequest is request type for the Query RPC method. */
@@ -91,11 +91,6 @@ export interface QueryGetWithdrawalAndTransfersBlockedInfoResponseSDKType {
  */
 
 export interface QueryCollateralPoolAddressRequest {
-  /**
-   * QueryCollateralPoolAddressRequest is the request type for fetching the
-   * account address of the collateral pool associated with the passed in
-   * perpetual id.
-   */
   perpetualId: number;
 }
 /**
@@ -105,11 +100,6 @@ export interface QueryCollateralPoolAddressRequest {
  */
 
 export interface QueryCollateralPoolAddressRequestSDKType {
-  /**
-   * QueryCollateralPoolAddressRequest is the request type for fetching the
-   * account address of the collateral pool associated with the passed in
-   * perpetual id.
-   */
   perpetual_id: number;
 }
 /**
@@ -146,27 +136,55 @@ export interface QuerySpotOrderEpochRequestSDKType {
 }
 /**
  * QuerySpotOrderEpochResponse contains the current short-term order epoch.
- * A missing record returns zero. Funding accounts do not store an epoch.
+ * A missing record returns zero. Only SPOT accounts store an epoch.
  */
 
 export interface QuerySpotOrderEpochResponse {
-  /**
-   * QuerySpotOrderEpochResponse contains the current short-term order epoch.
-   * A missing record returns zero. Funding accounts do not store an epoch.
-   */
   epoch: Long;
 }
 /**
  * QuerySpotOrderEpochResponse contains the current short-term order epoch.
- * A missing record returns zero. Funding accounts do not store an epoch.
+ * A missing record returns zero. Only SPOT accounts store an epoch.
  */
 
 export interface QuerySpotOrderEpochResponseSDKType {
-  /**
-   * QuerySpotOrderEpochResponse contains the current short-term order epoch.
-   * A missing record returns zero. Funding accounts do not store an epoch.
-   */
   epoch: Long;
+}
+/** QueryBusinessAccountsRequest identifies one owner without scanning accounts. */
+
+export interface QueryBusinessAccountsRequest {
+  owner: string;
+}
+/** QueryBusinessAccountsRequest identifies one owner without scanning accounts. */
+
+export interface QueryBusinessAccountsRequestSDKType {
+  owner: string;
+}
+/** BusinessAccountLookup distinguishes an absent account from account number zero. */
+
+export interface BusinessAccountLookup {
+  found: boolean;
+  id?: SubaccountId;
+}
+/** BusinessAccountLookup distinguishes an absent account from account number zero. */
+
+export interface BusinessAccountLookupSDKType {
+  found: boolean;
+  id?: SubaccountIdSDKType;
+}
+/** QueryBusinessAccountsResponse reports identities and the actual query context. */
+
+export interface QueryBusinessAccountsResponse {
+  chainId: string;
+  height: Long;
+  spot?: BusinessAccountLookup;
+}
+/** QueryBusinessAccountsResponse reports identities and the actual query context. */
+
+export interface QueryBusinessAccountsResponseSDKType {
+  chain_id: string;
+  height: Long;
+  spot?: BusinessAccountLookupSDKType;
 }
 
 function createBaseQueryGetSubaccountRequest(): QueryGetSubaccountRequest {
@@ -674,6 +692,171 @@ export const QuerySpotOrderEpochResponse = {
   fromPartial(object: DeepPartial<QuerySpotOrderEpochResponse>): QuerySpotOrderEpochResponse {
     const message = createBaseQuerySpotOrderEpochResponse();
     message.epoch = object.epoch !== undefined && object.epoch !== null ? Long.fromValue(object.epoch) : Long.UZERO;
+    return message;
+  }
+
+};
+
+function createBaseQueryBusinessAccountsRequest(): QueryBusinessAccountsRequest {
+  return {
+    owner: ""
+  };
+}
+
+export const QueryBusinessAccountsRequest = {
+  encode(message: QueryBusinessAccountsRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.owner !== "") {
+      writer.uint32(10).string(message.owner);
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryBusinessAccountsRequest {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryBusinessAccountsRequest();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.owner = reader.string();
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<QueryBusinessAccountsRequest>): QueryBusinessAccountsRequest {
+    const message = createBaseQueryBusinessAccountsRequest();
+    message.owner = object.owner ?? "";
+    return message;
+  }
+
+};
+
+function createBaseBusinessAccountLookup(): BusinessAccountLookup {
+  return {
+    found: false,
+    id: undefined
+  };
+}
+
+export const BusinessAccountLookup = {
+  encode(message: BusinessAccountLookup, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.found === true) {
+      writer.uint32(8).bool(message.found);
+    }
+
+    if (message.id !== undefined) {
+      SubaccountId.encode(message.id, writer.uint32(18).fork()).ldelim();
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): BusinessAccountLookup {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseBusinessAccountLookup();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.found = reader.bool();
+          break;
+
+        case 2:
+          message.id = SubaccountId.decode(reader, reader.uint32());
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<BusinessAccountLookup>): BusinessAccountLookup {
+    const message = createBaseBusinessAccountLookup();
+    message.found = object.found ?? false;
+    message.id = object.id !== undefined && object.id !== null ? SubaccountId.fromPartial(object.id) : undefined;
+    return message;
+  }
+
+};
+
+function createBaseQueryBusinessAccountsResponse(): QueryBusinessAccountsResponse {
+  return {
+    chainId: "",
+    height: Long.UZERO,
+    spot: undefined
+  };
+}
+
+export const QueryBusinessAccountsResponse = {
+  encode(message: QueryBusinessAccountsResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.chainId !== "") {
+      writer.uint32(10).string(message.chainId);
+    }
+
+    if (!message.height.isZero()) {
+      writer.uint32(16).uint64(message.height);
+    }
+
+    if (message.spot !== undefined) {
+      BusinessAccountLookup.encode(message.spot, writer.uint32(34).fork()).ldelim();
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryBusinessAccountsResponse {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryBusinessAccountsResponse();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.chainId = reader.string();
+          break;
+
+        case 2:
+          message.height = (reader.uint64() as Long);
+          break;
+
+        case 4:
+          message.spot = BusinessAccountLookup.decode(reader, reader.uint32());
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<QueryBusinessAccountsResponse>): QueryBusinessAccountsResponse {
+    const message = createBaseQueryBusinessAccountsResponse();
+    message.chainId = object.chainId ?? "";
+    message.height = object.height !== undefined && object.height !== null ? Long.fromValue(object.height) : Long.UZERO;
+    message.spot = object.spot !== undefined && object.spot !== null ? BusinessAccountLookup.fromPartial(object.spot) : undefined;
     return message;
   }
 

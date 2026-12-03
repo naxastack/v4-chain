@@ -32,14 +32,14 @@ import (
 )
 
 // SetSubaccount set a specific subaccount in the store from its index.
-// Note that empty subaccounts are removed from state.
+// Keep empty SPOT accounts and explicitly opened default PERPETUAL accounts.
 func (k Keeper) SetSubaccount(ctx sdk.Context, subaccount types.Subaccount) {
 	store := prefix.NewStore(ctx.KVStore(k.storeKey), []byte(types.SubaccountKeyPrefix))
 	key := subaccount.Id.ToStateKey()
 
 	if len(subaccount.PerpetualPositions) == 0 && len(subaccount.AssetPositions) == 0 &&
 		(subaccount.AccountType == types.AccountType_ACCOUNT_TYPE_UNSPECIFIED ||
-			subaccount.AccountType == types.AccountType_ACCOUNT_TYPE_PERPETUAL) {
+			(subaccount.AccountType == types.AccountType_ACCOUNT_TYPE_PERPETUAL && subaccount.Id.Number != 0)) {
 		if store.Has(key) {
 			store.Delete(key)
 		}

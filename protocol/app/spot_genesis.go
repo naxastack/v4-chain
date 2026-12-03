@@ -101,7 +101,11 @@ func (app *App) ValidateSpotGenesis(ctx sdk.Context) error {
 		return fmt.Errorf("reservation aggregate references a missing asset position")
 	}
 
-	for _, mapping := range app.SubaccountsKeeper.GetAllTypedSubaccounts(ctx) {
+	mappings, err := app.SubaccountsKeeper.GetAllTypedSubaccounts(ctx)
+	if err != nil {
+		return err
+	}
+	for _, mapping := range mappings {
 		if mapping.SubaccountId == nil {
 			return fmt.Errorf("typed account mapping for %s has no subaccount id", mapping.Owner)
 		}

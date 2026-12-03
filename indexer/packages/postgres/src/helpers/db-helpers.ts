@@ -197,6 +197,10 @@ export async function migrate() {
 
 export async function teardown() {
   await dropAllDydxFunctions();
+  await closeConnections();
+}
+
+export async function closeConnections(): Promise<void> {
   await knexPrimary.destroy();
   if (config.IS_USING_DB_READONLY) {
     await knexReadReplica.getConnection().destroy();

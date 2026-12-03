@@ -1,6 +1,6 @@
 import { setPaginationParams } from "../../helpers";
 import { LCDClient } from "@osmonauts/lcd";
-import { QueryGetSubaccountRequest, QuerySubaccountResponseSDKType, QueryAllSubaccountRequest, QuerySubaccountAllResponseSDKType, QueryGetWithdrawalAndTransfersBlockedInfoRequest, QueryGetWithdrawalAndTransfersBlockedInfoResponseSDKType, QueryCollateralPoolAddressRequest, QueryCollateralPoolAddressResponseSDKType, QuerySpotOrderEpochRequest, QuerySpotOrderEpochResponseSDKType } from "./query";
+import { QueryBusinessAccountsRequest, QueryBusinessAccountsResponseSDKType, QueryGetSubaccountRequest, QuerySubaccountResponseSDKType, QueryAllSubaccountRequest, QuerySubaccountAllResponseSDKType, QueryGetWithdrawalAndTransfersBlockedInfoRequest, QueryGetWithdrawalAndTransfersBlockedInfoResponseSDKType, QueryCollateralPoolAddressRequest, QueryCollateralPoolAddressResponseSDKType, QuerySpotOrderEpochRequest, QuerySpotOrderEpochResponseSDKType } from "./query";
 export class LCDQueryClient {
   req: LCDClient;
 
@@ -10,11 +10,19 @@ export class LCDQueryClient {
     requestClient: LCDClient;
   }) {
     this.req = requestClient;
+    this.businessAccounts = this.businessAccounts.bind(this);
     this.subaccount = this.subaccount.bind(this);
     this.subaccountAll = this.subaccountAll.bind(this);
     this.getWithdrawalAndTransfersBlockedInfo = this.getWithdrawalAndTransfersBlockedInfo.bind(this);
     this.collateralPoolAddress = this.collateralPoolAddress.bind(this);
     this.spotOrderEpoch = this.spotOrderEpoch.bind(this);
+  }
+  /* BusinessAccounts returns the two explicitly typed accounts of an owner. */
+
+
+  async businessAccounts(params: QueryBusinessAccountsRequest): Promise<QueryBusinessAccountsResponseSDKType> {
+    const endpoint = `dydxprotocol/subaccounts/business_accounts/${params.owner}`;
+    return await this.req.get<QueryBusinessAccountsResponseSDKType>(endpoint);
   }
   /* Queries a Subaccount by id */
 

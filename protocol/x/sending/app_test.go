@@ -23,6 +23,7 @@ import (
 	indexerevents "github.com/dydxprotocol/v4-chain/protocol/indexer/events"
 	"github.com/dydxprotocol/v4-chain/protocol/indexer/indexer_manager"
 	"github.com/dydxprotocol/v4-chain/protocol/indexer/msgsender"
+	spot "github.com/dydxprotocol/v4-chain/protocol/indexer/spot/v1"
 	"github.com/dydxprotocol/v4-chain/protocol/testutil/constants"
 	sample_testutil "github.com/dydxprotocol/v4-chain/protocol/testutil/sample"
 	testutil "github.com/dydxprotocol/v4-chain/protocol/testutil/util"
@@ -509,25 +510,7 @@ func TestMsgDepositToSubaccount(t *testing.T) {
 					Height: 3,
 					Time:   ctx.BlockTime(),
 					Events: []*indexer_manager.IndexerTendermintEvent{
-						{
-							Subtype:             indexerevents.SubtypeSubaccountUpdate,
-							OrderingWithinBlock: &indexer_manager.IndexerTendermintEvent_TransactionIndex{},
-							EventIndex:          0,
-							Version:             indexerevents.SubaccountUpdateEventVersion,
-							DataBytes: indexer_manager.GetBytes(
-								indexerevents.NewSubaccountUpdateEvent(
-									&tc.subaccountId,
-									[]*satypes.PerpetualPosition{},
-									[]*satypes.AssetPosition{
-										{
-											AssetId:  assetstypes.AssetUsdc.Id,
-											Quantums: dtypes.NewIntFromBigInt(subaccountQuantumsAfterDeposit),
-										},
-									},
-									nil, // no funding payment should have occurred
-								),
-							),
-						},
+						spotBalanceEvent(tc.subaccountId, tc.asset.Id, subaccountQuantumsAfterDeposit.String(), 0, 0),
 						{
 							Subtype:             indexerevents.SubtypeTransfer,
 							OrderingWithinBlock: &indexer_manager.IndexerTendermintEvent_TransactionIndex{},
@@ -542,6 +525,13 @@ func TestMsgDepositToSubaccount(t *testing.T) {
 								),
 							),
 						},
+						spotTransferEvent(
+							bankAccountRef(tc.accountAccAddress.String()),
+							spotSubaccountRef(tc.subaccountId),
+							tc.asset.Id,
+							tc.quantums.String(),
+							2,
+						),
 					},
 					TxHashes: []string{string(lib.GetTxHash(CheckTx_MsgDepositToSubaccount.GetTx()))},
 				},
@@ -734,29 +724,12 @@ func TestMsgWithdrawFromSubaccount(t *testing.T) {
 					Height: 3,
 					Time:   ctx.BlockTime(),
 					Events: []*indexer_manager.IndexerTendermintEvent{
-						{
-							Subtype:             indexerevents.SubtypeSubaccountUpdate,
-							OrderingWithinBlock: &indexer_manager.IndexerTendermintEvent_TransactionIndex{},
-							EventIndex:          0,
-							Version:             indexerevents.SubaccountUpdateEventVersion,
-							DataBytes: indexer_manager.GetBytes(
-								indexerevents.NewSubaccountUpdateEvent(
-									&tc.subaccountId,
-									[]*satypes.PerpetualPosition{},
-									[]*satypes.AssetPosition{
-										{
-											AssetId:  assetstypes.AssetUsdc.Id,
-											Quantums: dtypes.NewIntFromBigInt(subaccountQuantumsAfterWithdraw),
-										},
-									},
-									nil, // no funding payment should have occurred
-								),
-							),
-						},
+						spotBalanceEvent(tc.subaccountId, tc.asset.Id, subaccountQuantumsAfterWithdraw.String(), 0, 0),
+						spotBalanceEvent(tc.subaccountId, tc.asset.Id, subaccountQuantumsAfterWithdraw.String(), 1, 1),
 						{
 							Subtype:             indexerevents.SubtypeTransfer,
 							OrderingWithinBlock: &indexer_manager.IndexerTendermintEvent_TransactionIndex{},
-							EventIndex:          1,
+							EventIndex:          2,
 							Version:             indexerevents.TransferEventVersion,
 							DataBytes: indexer_manager.GetBytes(
 								indexerevents.NewWithdrawEvent(
@@ -767,6 +740,13 @@ func TestMsgWithdrawFromSubaccount(t *testing.T) {
 								),
 							),
 						},
+						spotTransferEvent(
+							spotSubaccountRef(tc.subaccountId),
+							bankAccountRef(tc.accountAccAddress.String()),
+							tc.asset.Id,
+							tc.quantums.String(),
+							3,
+						),
 					},
 					TxHashes: []string{string(lib.GetTxHash(CheckTx_MsgWithdrawFromSubaccount.GetTx()))},
 				},
@@ -848,6 +828,64 @@ func getSubaccountAssetQuantums(
 		}
 	}
 	return big.NewInt(0) // by default, subaccount has 0 of this `asset`.
+}
+
+func spotSubaccountRef(id satypes.SubaccountId) *spot.AccountRef {
+	return &spot.AccountRef{
+		Owner:        id.Owner,
+		Number:       id.Number,
+		AccountType:  uint32(satypes.AccountType_ACCOUNT_TYPE_SPOT),
+		EndpointKind: "subaccount",
+	}
+}
+
+func bankAccountRef(owner string) *spot.AccountRef {
+	return &spot.AccountRef{Owner: owner, EndpointKind: "bank"}
+}
+
+func spotBalanceEvent(
+	id satypes.SubaccountId,
+	assetID uint32,
+	total string,
+	orderEpoch uint64,
+	eventIndex uint32,
+) *indexer_manager.IndexerTendermintEvent {
+	return &indexer_manager.IndexerTendermintEvent{
+		Subtype:             indexerevents.SubtypeSpotBalance,
+		OrderingWithinBlock: &indexer_manager.IndexerTendermintEvent_TransactionIndex{},
+		EventIndex:          eventIndex,
+		Version:             indexerevents.SpotEventVersion,
+		DataBytes: indexer_manager.GetBytes(&spot.BusinessBalanceEventV1{
+			Account:                  spotSubaccountRef(id),
+			AssetId:                  assetID,
+			TotalQuantums:            total,
+			StatefulReservedQuantums: "0",
+			OrderEpoch:               orderEpoch,
+		}),
+	}
+}
+
+func spotTransferEvent(
+	sender *spot.AccountRef,
+	recipient *spot.AccountRef,
+	assetID uint32,
+	amount string,
+	eventIndex uint32,
+) *indexer_manager.IndexerTendermintEvent {
+	return &indexer_manager.IndexerTendermintEvent{
+		Subtype:             indexerevents.SubtypeSpotTransfer,
+		OrderingWithinBlock: &indexer_manager.IndexerTendermintEvent_TransactionIndex{},
+		EventIndex:          eventIndex,
+		Version:             indexerevents.SpotEventVersion,
+		DataBytes: indexer_manager.GetBytes(&spot.BusinessTransferEventV1{
+			Sender:                sender,
+			Recipient:             recipient,
+			AssetId:               assetID,
+			AmountQuantums:        amount,
+			Reason:                "user_transfer",
+			LegacyTransferEmitted: true,
+		}),
+	}
 }
 
 func withCanonicalSpotSubaccount(

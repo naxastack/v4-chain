@@ -1222,7 +1222,7 @@ func New(
 		},
 	)
 	accountplusModule := accountplusmodule.NewAppModule(appCodec, app.AccountPlusKeeper)
-	app.BtcBridgeKeeper = btcbridgekeeper.NewKeeper(keys[btcbridgetypes.StoreKey]).WithIssuance(app.AssetsKeeper, btcIssuerBank).WithRedemption(btcIssuerBank).WithIndexerEvents(app.IndexerEventManager).WithTSSAuthority(lib.GovModuleAddress.String()).WithTSSTaskVerifier(btcbridgekeeper.VerifyTSSManifest)
+	app.BtcBridgeKeeper = btcbridgekeeper.NewKeeper(keys[btcbridgetypes.StoreKey]).WithIssuance(app.AssetsKeeper, btcIssuerBank).WithRedemption(btcIssuerBank).WithBusinessSubaccounts(app.SubaccountsKeeper).WithIndexerEvents(app.IndexerEventManager).WithTSSAuthority(lib.GovModuleAddress.String()).WithTSSTaskVerifier(btcbridgekeeper.VerifyTSSManifest)
 	btcbridgeModule := btcbridgemodule.NewAppModule(app.BtcBridgeKeeper)
 
 	clobFlags := clobflags.GetClobFlagValuesFromOptions(appOpts)

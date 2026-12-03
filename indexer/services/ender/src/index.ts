@@ -1,7 +1,7 @@
 import { logger, startBugsnag, wrapBackgroundTask } from '@dydxprotocol-indexer/base';
-import { stopConsumer, startConsumer } from '@dydxprotocol-indexer/kafka';
+import { disconnect, stopConsumer, startConsumer } from '@dydxprotocol-indexer/kafka';
 import {
-  assetRefresher, perpetualMarketRefresher, liquidityTierRefresher,
+  assetRefresher, dbHelpers, perpetualMarketRefresher, liquidityTierRefresher,
 } from '@dydxprotocol-indexer/postgres';
 
 import { initializeAllCaches } from './caches/block-cache';
@@ -14,6 +14,9 @@ import {
   redisClient,
 } from './helpers/redis/redis-controller';
 import { stopRecoveryLoop } from './lib/reliable-consumer';
+
+const priceRefresh = new AbortController();
+let priceRefreshTask: Promise<void> | undefined;
 
 async function startKafka(): Promise<void> {
   logger.info({
@@ -33,7 +36,8 @@ async function startKafka(): Promise<void> {
   // The two exceptions are the aggregated properties of perpetual_markets and the
   // OrderbookMidPriceMemoryCache
   await initializeAllCaches();
-  wrapBackgroundTask(OrderbookMidPriceMemoryCache.start(), true, 'startUpdateOrderbookMidPrices');
+  priceRefreshTask = OrderbookMidPriceMemoryCache.start(priceRefresh.signal);
+  wrapBackgroundTask(priceRefreshTask, true, 'startUpdateOrderbookMidPrices');
 
   await connect();
   await startConsumer();
@@ -44,14 +48,18 @@ async function startKafka(): Promise<void> {
   });
 }
 
-process.on('SIGTERM', async () => {
+process.once('SIGTERM', async () => {
   logger.info({
     at: 'index#SIGTERM',
     message: 'Received SIGTERM, shutting down',
   });
+  priceRefresh.abort();
   await stopRecoveryLoop();
   await stopConsumer();
+  await priceRefreshTask;
+  await disconnect();
   redisClient.quit();
+  await dbHelpers.closeConnections();
 });
 
 async function start(): Promise<void> {

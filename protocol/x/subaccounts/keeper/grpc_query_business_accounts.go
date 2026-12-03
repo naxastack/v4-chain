@@ -21,7 +21,10 @@ func (k Keeper) BusinessAccounts(c context.Context, req *types.QueryBusinessAcco
 		return nil, status.Error(codes.Internal, "invalid query height")
 	}
 	lookup := func(kind types.AccountType) (types.BusinessAccountLookup, error) {
-		id, found := k.GetTypedSubaccount(ctx, req.Owner, kind)
+		id, found, err := k.readTypedSubaccount(ctx, req.Owner, kind)
+		if err != nil {
+			return types.BusinessAccountLookup{}, status.Error(codes.FailedPrecondition, err.Error())
+		}
 		if !found {
 			return types.BusinessAccountLookup{}, nil
 		}

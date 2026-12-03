@@ -204,7 +204,12 @@ func TestAppModuleBasic_GetQueryCmd(t *testing.T) {
 	for _, child := range cmd.Commands() {
 		names = append(names, child.Name())
 	}
-	require.ElementsMatch(t, []string{"list-subaccount", "show-subaccount", "spot-order-epoch"}, names)
+	require.ElementsMatch(t, []string{
+		"business-accounts",
+		"list-subaccount",
+		"show-subaccount",
+		"spot-order-epoch",
+	}, names)
 }
 
 func TestAppModule_Name(t *testing.T) {

@@ -129,13 +129,31 @@ func emitRegistry(ctx sdk.Context, kind string, r registry.Result) {
 	ctx.EventManager().EmitEvent(sdk.NewEvent(kind, sdk.NewAttribute("recipient", r.Record.Entry.Recipient), sdk.NewAttribute("request_id", strconv.FormatUint(r.Record.RequestID, 10)), sdk.NewAttribute("registry_version", strconv.FormatUint(r.Version, 10))))
 }
 func (m msgServer) RequestDepositAddress(goCtx context.Context, msg *types.MsgRequestDepositAddress) (*types.MsgRequestDepositAddressResponse, error) {
+	ctx := sdk.UnwrapSDKContext(goCtx)
+	cache, write := ctx.CacheContext()
+	response, err := m.requestDepositAddress(cache, msg)
+	if err != nil {
+		return nil, err
+	}
+	if m.businessSubaccounts != nil {
+		if _, _, err = m.businessSubaccounts.EnsureSpotSubaccount(cache, msg.Sender); err != nil {
+			return nil, err
+		}
+		if _, _, err = m.businessSubaccounts.EnsureDefaultPerpetualSubaccount(cache, msg.Sender); err != nil {
+			return nil, err
+		}
+	}
+	write()
+	return response, nil
+}
+
+func (m msgServer) requestDepositAddress(ctx sdk.Context, msg *types.MsgRequestDepositAddress) (*types.MsgRequestDepositAddressResponse, error) {
 	if msg == nil {
 		return nil, types.ErrGenerationEvidence
 	}
 	if e := msg.ValidateBasic(); e != nil {
 		return nil, e
 	}
-	ctx := sdk.UnwrapSDKContext(goCtx)
 	p, e := m.ModuleParams(ctx)
 	if e != nil {
 		return nil, registryError(e)

@@ -127,7 +127,8 @@ func TestTSSDerivedRequestUsesOneSDKTransaction(t *testing.T) {
 		t.Fatal(e)
 	}
 	sender := sdk.AccAddress(bytes.Repeat([]byte{4}, 20)).String()
-	server := NewMsgServerImpl(k)
+	accounts := &depositAddressAccounts{}
+	server := NewMsgServerImpl(k.WithBusinessSubaccounts(accounts))
 	request := &types.MsgRequestDepositAddress{Sender: sender, Network: "regtest", RuleVersion: 1}
 	outer, _ := ctx.CacheContext()
 	r, e := server.RequestDepositAddress(outer, request)
@@ -138,6 +139,15 @@ func TestTSSDerivedRequestUsesOneSDKTransaction(t *testing.T) {
 	if e != nil || q.Address.Status != "NotRequested" {
 		t.Fatal("escaped outer transaction", q, e)
 	}
+	accounts.perpError = types.ErrDisabled
+	if _, e = server.RequestDepositAddress(ctx, request); e != types.ErrDisabled {
+		t.Fatal("expected injected account error", e)
+	}
+	q, e = NewQueryServer(k).DepositAddress(ctx, &types.QueryDepositAddressRequest{Recipient: sender})
+	if e != nil || q.Address.Status != "NotRequested" {
+		t.Fatal("address escaped account failure", q, e)
+	}
+	accounts.perpError = nil
 	r, e = server.RequestDepositAddress(ctx, request)
 	if e != nil {
 		t.Fatal(e)

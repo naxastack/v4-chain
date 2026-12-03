@@ -21,6 +21,11 @@ func (k Keeper) DepositFundsFromBankToSubaccount(
 	if fromAccount.String() != toSubaccountID.Owner {
 		return types.ErrDepositOwnerMismatch
 	}
+	if toSubaccountID.Number == 0 && !k.hasSubaccount(cacheCtx, toSubaccountID) {
+		if _, _, err := k.EnsureDefaultPerpetualSubaccount(cacheCtx, toSubaccountID.Owner); err != nil {
+			return err
+		}
+	}
 	if err := k.validateBankDepositSubaccount(cacheCtx, toSubaccountID); err != nil {
 		return err
 	}

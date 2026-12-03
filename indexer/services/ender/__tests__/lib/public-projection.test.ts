@@ -230,4 +230,21 @@ describe('T02 public projection real PostgreSQL', () => {
     expect(await rows('btc_addresses')).toHaveLength(1);
     expect(await rows('orders')).toHaveLength(0);
   });
+  it('consumes one SPOT open and rolls back a perpetual account event', async () => {
+    const perp = {
+      owner: 'perp-only', number: 0, accountType: 1, endpointKind: 'subaccount',
+    };
+    await project(1, [account()]);
+    const created = await rows('spot_accounts');
+    expect(created).toHaveLength(1);
+    expect(created[0].owner).toBe('alice');
+    expect(String(created[0].number)).toBe('2');
+    expect(String(created[0].accountType)).toBe('2');
+    await project(2, [account()]);
+    expect(await rows('spot_accounts')).toHaveLength(1);
+    await expect(project(3, [account(perp)])).rejects.toThrow(/Invalid business account/);
+    expect(await rows('spot_accounts')).toHaveLength(1);
+    expect((await rows('spot_accounts'))[0].owner).toBe('alice');
+    expect(await rows('blocks')).toHaveLength(2);
+  });
 });

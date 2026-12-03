@@ -1,10 +1,12 @@
 import { Rpc } from "../../helpers";
 import * as _m0 from "protobufjs/minimal";
 import { QueryClient, createProtobufRpcClient } from "@cosmjs/stargate";
-import { QueryWithdrawalPaymentCandidatesRequest, QueryWithdrawalPaymentCandidatesResponse, QueryWithdrawalPermitRequest, QueryWithdrawalPermitResponse, QueryWithdrawalSignAttemptRequest, QueryWithdrawalSignAttemptResponse, QueryWithdrawalSignedRequest, QueryWithdrawalSignedResponse, QueryWithdrawalSettlementRequest, QueryWithdrawalSettlementResponse, QueryWithdrawalParamsRequest, QueryWithdrawalParamsResponse, QueryWithdrawalRequest, QueryWithdrawalResponse, QueryWithdrawalsRequest, QueryWithdrawalsResponse, QueryWithdrawalPlanRequest, QueryWithdrawalPlanResponse, QueryWithdrawalInputRequest, QueryWithdrawalInputResponse, QueryRegistryManifestV2Request, QueryRegistryManifestV2Response, QueryRegistryRevisionsV2Request, QueryRegistryRevisionsV2Response, QueryTSSAddressPolicyRequest, QueryTSSAddressPolicyResponse, QueryTSSStateRequest, QueryTSSStateResponse, QueryDepositClassificationRequest, QueryDepositClassificationResponse, QueryCreditRequest, QueryCreditResponse, QueryReserveSummaryRequest, QueryReserveSummaryResponse, QuerySourceRequest, QuerySourceResponse, QueryJournalRequest, QueryJournalResponse, QueryStatusRequest, QueryStatusResponse, QueryHeaderRequest, QueryHeaderResponse, QueryDepositAddressRequest, QueryDepositAddressResponse, QueryLookupScriptRequest, QueryLookupScriptResponse, QueryRegistrySnapshotRequest, QueryRegistrySnapshotResponse, QueryRegistryChangesRequest, QueryRegistryChangesResponse, QueryTxEvidenceRequest, QueryTxEvidenceResponse } from "./btcbridge";
+import { QueryUserOperationReadinessRequest, QueryUserOperationReadinessResponse, QueryWithdrawalPaymentCandidatesRequest, QueryWithdrawalPaymentCandidatesResponse, QueryWithdrawalPermitRequest, QueryWithdrawalPermitResponse, QueryWithdrawalSignAttemptRequest, QueryWithdrawalSignAttemptResponse, QueryWithdrawalSignedRequest, QueryWithdrawalSignedResponse, QueryWithdrawalSettlementRequest, QueryWithdrawalSettlementResponse, QueryWithdrawalParamsRequest, QueryWithdrawalParamsResponse, QueryWithdrawalRequest, QueryWithdrawalResponse, QueryWithdrawalsRequest, QueryWithdrawalsResponse, QueryWithdrawalPlanRequest, QueryWithdrawalPlanResponse, QueryWithdrawalInputRequest, QueryWithdrawalInputResponse, QueryRegistryManifestV2Request, QueryRegistryManifestV2Response, QueryRegistryRevisionsV2Request, QueryRegistryRevisionsV2Response, QueryTSSAddressPolicyRequest, QueryTSSAddressPolicyResponse, QueryTSSStateRequest, QueryTSSStateResponse, QueryDepositClassificationRequest, QueryDepositClassificationResponse, QueryCreditRequest, QueryCreditResponse, QueryReserveSummaryRequest, QueryReserveSummaryResponse, QuerySourceRequest, QuerySourceResponse, QueryJournalRequest, QueryJournalResponse, QueryStatusRequest, QueryStatusResponse, QueryHeaderRequest, QueryHeaderResponse, QueryDepositAddressRequest, QueryDepositAddressResponse, QueryLookupScriptRequest, QueryLookupScriptResponse, QueryRegistrySnapshotRequest, QueryRegistrySnapshotResponse, QueryRegistryChangesRequest, QueryRegistryChangesResponse, QueryTxEvidenceRequest, QueryTxEvidenceResponse } from "./btcbridge";
 /** Query exposes bounded header state, never asset issuance permission. */
 
 export interface Query {
+  /** UserOperationReadiness exposes existing root/fence checks, not execution approval. */
+  userOperationReadiness(request?: QueryUserOperationReadinessRequest): Promise<QueryUserOperationReadinessResponse>;
   withdrawalPaymentCandidates(request: QueryWithdrawalPaymentCandidatesRequest): Promise<QueryWithdrawalPaymentCandidatesResponse>;
   withdrawalPermit(request: QueryWithdrawalPermitRequest): Promise<QueryWithdrawalPermitResponse>;
   withdrawalSignAttempt(request: QueryWithdrawalSignAttemptRequest): Promise<QueryWithdrawalSignAttemptResponse>;
@@ -61,6 +63,7 @@ export class QueryClientImpl implements Query {
 
   constructor(rpc: Rpc) {
     this.rpc = rpc;
+    this.userOperationReadiness = this.userOperationReadiness.bind(this);
     this.withdrawalPaymentCandidates = this.withdrawalPaymentCandidates.bind(this);
     this.withdrawalPermit = this.withdrawalPermit.bind(this);
     this.withdrawalSignAttempt = this.withdrawalSignAttempt.bind(this);
@@ -87,6 +90,12 @@ export class QueryClientImpl implements Query {
     this.registrySnapshot = this.registrySnapshot.bind(this);
     this.registryChanges = this.registryChanges.bind(this);
     this.txEvidence = this.txEvidence.bind(this);
+  }
+
+  userOperationReadiness(request: QueryUserOperationReadinessRequest = {}): Promise<QueryUserOperationReadinessResponse> {
+    const data = QueryUserOperationReadinessRequest.encode(request).finish();
+    const promise = this.rpc.request("dydxprotocol.btcbridge.Query", "UserOperationReadiness", data);
+    return promise.then(data => QueryUserOperationReadinessResponse.decode(new _m0.Reader(data)));
   }
 
   withdrawalPaymentCandidates(request: QueryWithdrawalPaymentCandidatesRequest): Promise<QueryWithdrawalPaymentCandidatesResponse> {
@@ -250,6 +259,10 @@ export const createRpcQueryExtension = (base: QueryClient) => {
   const rpc = createProtobufRpcClient(base);
   const queryService = new QueryClientImpl(rpc);
   return {
+    userOperationReadiness(request?: QueryUserOperationReadinessRequest): Promise<QueryUserOperationReadinessResponse> {
+      return queryService.userOperationReadiness(request);
+    },
+
     withdrawalPaymentCandidates(request: QueryWithdrawalPaymentCandidatesRequest): Promise<QueryWithdrawalPaymentCandidatesResponse> {
       return queryService.withdrawalPaymentCandidates(request);
     },

@@ -61,7 +61,10 @@ func ExportGenesis(ctx sdk.Context, k keeper.Keeper) *types.GenesisState {
 	genesis := types.DefaultGenesis()
 
 	genesis.Subaccounts = k.GetAllSubaccount(ctx)
-	typedSubaccounts := k.GetAllTypedSubaccounts(ctx)
+	typedSubaccounts, err := k.GetAllTypedSubaccounts(ctx)
+	if err != nil {
+		panic(err)
+	}
 	if len(typedSubaccounts) > 0 {
 		genesis.TypedSubaccounts = typedSubaccounts
 	}

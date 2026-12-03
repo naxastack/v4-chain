@@ -1758,6 +1758,34 @@ export interface QueryWithdrawalSettlementResponseSDKType {
   phase: string;
   displaced: boolean;
 }
+/** QueryUserOperationReadinessRequest contains no transaction or private material. */
+
+export interface QueryUserOperationReadinessRequest {}
+/** QueryUserOperationReadinessRequest contains no transaction or private material. */
+
+export interface QueryUserOperationReadinessRequestSDKType {}
+/** QueryUserOperationReadinessResponse is a same-height precheck; execution remains authoritative. */
+
+export interface QueryUserOperationReadinessResponse {
+  chainId: string;
+  height: Long;
+  addressRootReady: boolean;
+  addressRootReason: string;
+  redemptionFenceReady: boolean;
+  redemptionFenceReason: string;
+  minimumDepositSat: Long;
+}
+/** QueryUserOperationReadinessResponse is a same-height precheck; execution remains authoritative. */
+
+export interface QueryUserOperationReadinessResponseSDKType {
+  chain_id: string;
+  height: Long;
+  address_root_ready: boolean;
+  address_root_reason: string;
+  redemption_fence_ready: boolean;
+  redemption_fence_reason: string;
+  minimum_deposit_sat: Long;
+}
 
 function createBaseParams(): Params {
   return {
@@ -10683,6 +10711,145 @@ export const QueryWithdrawalSettlementResponse = {
     const message = createBaseQueryWithdrawalSettlementResponse();
     message.phase = object.phase ?? "";
     message.displaced = object.displaced ?? false;
+    return message;
+  }
+
+};
+
+function createBaseQueryUserOperationReadinessRequest(): QueryUserOperationReadinessRequest {
+  return {};
+}
+
+export const QueryUserOperationReadinessRequest = {
+  encode(_: QueryUserOperationReadinessRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryUserOperationReadinessRequest {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryUserOperationReadinessRequest();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(_: DeepPartial<QueryUserOperationReadinessRequest>): QueryUserOperationReadinessRequest {
+    const message = createBaseQueryUserOperationReadinessRequest();
+    return message;
+  }
+
+};
+
+function createBaseQueryUserOperationReadinessResponse(): QueryUserOperationReadinessResponse {
+  return {
+    chainId: "",
+    height: Long.ZERO,
+    addressRootReady: false,
+    addressRootReason: "",
+    redemptionFenceReady: false,
+    redemptionFenceReason: "",
+    minimumDepositSat: Long.UZERO
+  };
+}
+
+export const QueryUserOperationReadinessResponse = {
+  encode(message: QueryUserOperationReadinessResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.chainId !== "") {
+      writer.uint32(10).string(message.chainId);
+    }
+
+    if (!message.height.isZero()) {
+      writer.uint32(16).int64(message.height);
+    }
+
+    if (message.addressRootReady === true) {
+      writer.uint32(24).bool(message.addressRootReady);
+    }
+
+    if (message.addressRootReason !== "") {
+      writer.uint32(34).string(message.addressRootReason);
+    }
+
+    if (message.redemptionFenceReady === true) {
+      writer.uint32(40).bool(message.redemptionFenceReady);
+    }
+
+    if (message.redemptionFenceReason !== "") {
+      writer.uint32(50).string(message.redemptionFenceReason);
+    }
+
+    if (!message.minimumDepositSat.isZero()) {
+      writer.uint32(56).uint64(message.minimumDepositSat);
+    }
+
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryUserOperationReadinessResponse {
+    const reader = input instanceof _m0.Reader ? input : new _m0.Reader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryUserOperationReadinessResponse();
+
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+
+      switch (tag >>> 3) {
+        case 1:
+          message.chainId = reader.string();
+          break;
+
+        case 2:
+          message.height = (reader.int64() as Long);
+          break;
+
+        case 3:
+          message.addressRootReady = reader.bool();
+          break;
+
+        case 4:
+          message.addressRootReason = reader.string();
+          break;
+
+        case 5:
+          message.redemptionFenceReady = reader.bool();
+          break;
+
+        case 6:
+          message.redemptionFenceReason = reader.string();
+          break;
+
+        case 7:
+          message.minimumDepositSat = (reader.uint64() as Long);
+          break;
+
+        default:
+          reader.skipType(tag & 7);
+          break;
+      }
+    }
+
+    return message;
+  },
+
+  fromPartial(object: DeepPartial<QueryUserOperationReadinessResponse>): QueryUserOperationReadinessResponse {
+    const message = createBaseQueryUserOperationReadinessResponse();
+    message.chainId = object.chainId ?? "";
+    message.height = object.height !== undefined && object.height !== null ? Long.fromValue(object.height) : Long.ZERO;
+    message.addressRootReady = object.addressRootReady ?? false;
+    message.addressRootReason = object.addressRootReason ?? "";
+    message.redemptionFenceReady = object.redemptionFenceReady ?? false;
+    message.redemptionFenceReason = object.redemptionFenceReason ?? "";
+    message.minimumDepositSat = object.minimumDepositSat !== undefined && object.minimumDepositSat !== null ? Long.fromValue(object.minimumDepositSat) : Long.UZERO;
     return message;
   }
 

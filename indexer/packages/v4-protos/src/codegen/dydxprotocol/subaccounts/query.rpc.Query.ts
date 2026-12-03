@@ -1,11 +1,14 @@
 import { Rpc } from "../../helpers";
 import * as _m0 from "protobufjs/minimal";
 import { QueryClient, createProtobufRpcClient } from "@cosmjs/stargate";
-import { QueryGetSubaccountRequest, QuerySubaccountResponse, QueryAllSubaccountRequest, QuerySubaccountAllResponse, QueryGetWithdrawalAndTransfersBlockedInfoRequest, QueryGetWithdrawalAndTransfersBlockedInfoResponse, QueryCollateralPoolAddressRequest, QueryCollateralPoolAddressResponse, QuerySpotOrderEpochRequest, QuerySpotOrderEpochResponse } from "./query";
+import { QueryBusinessAccountsRequest, QueryBusinessAccountsResponse, QueryGetSubaccountRequest, QuerySubaccountResponse, QueryAllSubaccountRequest, QuerySubaccountAllResponse, QueryGetWithdrawalAndTransfersBlockedInfoRequest, QueryGetWithdrawalAndTransfersBlockedInfoResponse, QueryCollateralPoolAddressRequest, QueryCollateralPoolAddressResponse, QuerySpotOrderEpochRequest, QuerySpotOrderEpochResponse } from "./query";
 /** Query defines the gRPC querier service. */
 
 export interface Query {
+  /** BusinessAccounts returns the two explicitly typed accounts of an owner. */
+  businessAccounts(request: QueryBusinessAccountsRequest): Promise<QueryBusinessAccountsResponse>;
   /** Queries a Subaccount by id */
+
   subaccount(request: QueryGetSubaccountRequest): Promise<QuerySubaccountResponse>;
   /** Queries a list of Subaccount items. */
 
@@ -28,11 +31,18 @@ export class QueryClientImpl implements Query {
 
   constructor(rpc: Rpc) {
     this.rpc = rpc;
+    this.businessAccounts = this.businessAccounts.bind(this);
     this.subaccount = this.subaccount.bind(this);
     this.subaccountAll = this.subaccountAll.bind(this);
     this.getWithdrawalAndTransfersBlockedInfo = this.getWithdrawalAndTransfersBlockedInfo.bind(this);
     this.collateralPoolAddress = this.collateralPoolAddress.bind(this);
     this.spotOrderEpoch = this.spotOrderEpoch.bind(this);
+  }
+
+  businessAccounts(request: QueryBusinessAccountsRequest): Promise<QueryBusinessAccountsResponse> {
+    const data = QueryBusinessAccountsRequest.encode(request).finish();
+    const promise = this.rpc.request("dydxprotocol.subaccounts.Query", "BusinessAccounts", data);
+    return promise.then(data => QueryBusinessAccountsResponse.decode(new _m0.Reader(data)));
   }
 
   subaccount(request: QueryGetSubaccountRequest): Promise<QuerySubaccountResponse> {
@@ -72,6 +82,10 @@ export const createRpcQueryExtension = (base: QueryClient) => {
   const rpc = createProtobufRpcClient(base);
   const queryService = new QueryClientImpl(rpc);
   return {
+    businessAccounts(request: QueryBusinessAccountsRequest): Promise<QueryBusinessAccountsResponse> {
+      return queryService.businessAccounts(request);
+    },
+
     subaccount(request: QueryGetSubaccountRequest): Promise<QuerySubaccountResponse> {
       return queryService.subaccount(request);
     },

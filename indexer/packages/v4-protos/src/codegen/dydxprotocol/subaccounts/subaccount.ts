@@ -8,7 +8,6 @@ export enum AccountType {
   ACCOUNT_TYPE_UNSPECIFIED = 0,
   ACCOUNT_TYPE_PERPETUAL = 1,
   ACCOUNT_TYPE_SPOT = 2,
-  // 3 reserved: former ACCOUNT_TYPE_FUNDING
   UNRECOGNIZED = -1,
 }
 /** AccountType identifies the business purpose of a subaccount. */
@@ -17,7 +16,6 @@ export enum AccountTypeSDKType {
   ACCOUNT_TYPE_UNSPECIFIED = 0,
   ACCOUNT_TYPE_PERPETUAL = 1,
   ACCOUNT_TYPE_SPOT = 2,
-  // 3 reserved: former ACCOUNT_TYPE_FUNDING
   UNRECOGNIZED = -1,
 }
 export function accountTypeFromJSON(object: any): AccountType {

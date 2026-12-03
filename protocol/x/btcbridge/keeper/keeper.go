@@ -15,6 +15,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/dydxprotocol/v4-chain/protocol/bitcoin/headers"
 	"github.com/dydxprotocol/v4-chain/protocol/x/btcbridge/types"
+	satypes "github.com/dydxprotocol/v4-chain/protocol/x/subaccounts/types"
 )
 
 var ErrUninitialized = errors.New("Bitcoin header module not initialized")
@@ -39,14 +40,25 @@ type SubmitResult struct {
 	Transition       headers.Transition
 	RecoveryRequired bool
 }
+type BusinessSubaccounts interface {
+	EnsureSpotSubaccount(sdk.Context, string) (satypes.SubaccountId, bool, error)
+	EnsureDefaultPerpetualSubaccount(sdk.Context, string) (satypes.SubaccountId, bool, error)
+}
+
+func (k Keeper) WithBusinessSubaccounts(accounts BusinessSubaccounts) Keeper {
+	k.businessSubaccounts = accounts
+	return k
+}
+
 type Keeper struct {
-	indexerEvents   BTCIndexerEvents
-	redemptionBank  RedemptionBank
-	tssTaskVerifier func(string, types.TSSCeremony) error
-	tssAuthority    string
-	storeKey        storetypes.StoreKey
-	assets          AssetReader
-	bank            IssuerBank
+	businessSubaccounts BusinessSubaccounts
+	indexerEvents       BTCIndexerEvents
+	redemptionBank      RedemptionBank
+	tssTaskVerifier     func(string, types.TSSCeremony) error
+	tssAuthority        string
+	storeKey            storetypes.StoreKey
+	assets              AssetReader
+	bank                IssuerBank
 }
 
 func NewKeeper(key storetypes.StoreKey) Keeper {

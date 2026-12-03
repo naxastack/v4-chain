@@ -1,8 +1,9 @@
+import { setTimeout as delay } from 'node:timers/promises';
+
 import { logger, stats } from '@dydxprotocol-indexer/base';
 import {
   PerpetualMarketFromDatabase,
   perpetualMarketRefresher,
-  loopHelpers,
 } from '@dydxprotocol-indexer/postgres';
 import { OrderbookMidPricesCache } from '@dydxprotocol-indexer/redis';
 
@@ -18,12 +19,16 @@ let orderbookMidPriceCache: OrderbookMidPriceCache = {};
 /**
  * Refresh loop to cache the list of all perpetual markets from the database in-memory.
  */
-export async function start(): Promise<void> {
-  await loopHelpers.startUpdateLoop(
-    updateOrderbookMidPrices,
-    config.ORDERBOOK_MID_PRICE_REFRESH_INTERVAL_MS,
-    'updateOrderbookMidPrices',
-  );
+export async function start(signal: AbortSignal): Promise<void> {
+  while (!signal.aborted) {
+    await updateOrderbookMidPrices();
+    if (signal.aborted) return;
+    try {
+      await delay(config.ORDERBOOK_MID_PRICE_REFRESH_INTERVAL_MS, undefined, { signal });
+    } catch (error) {
+      if (!signal.aborted) throw error;
+    }
+  }
 }
 
 export function getOrderbookMidPrice(ticker: string): string | undefined {
